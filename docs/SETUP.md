@@ -154,7 +154,7 @@ Linux 桌面端支持登录、受管 Agent、本地 HTTP/SOCKS5 代理、TUN 和
 sudo apt-get update
 sudo apt-get install -y build-essential pkg-config file libssl-dev \
   libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev \
-  libxdo-dev patchelf rpm iproute2 curl xdg-utils libcap2-bin
+  libxdo-dev patchelf rpm iproute2 nftables curl xdg-utils libcap2-bin
 
 cd desktop-agent-ui
 npm ci
@@ -191,6 +191,13 @@ getcap /usr/bin/desktop-agent-ui
 `CAP_NET_ADMIN` 用于创建网卡和管理路由，`CAP_NET_RAW` 用于绑定物理出口网卡。
 应用在启动 TUN 前检查有效 capabilities 和 `/dev/net/tun` 访问权限，缺少权限会显示
 操作提示。不会自动通过 sudo 重启整个桌面应用。
+
+Ubuntu 使用 systemd-resolved 的本地 DNS 入口（例如 `127.0.0.53`）时，Agent 会读取
+其真实上游列表并安装 DNS 捕获路由；上游同时是默认网关时也会捕获，不改写系统 DNS。
+对 resolved 绑定物理网卡的请求，使用 nftables 的 output route 规则触发路由重查。
+规则只匹配 resolved 服务账号、DNS 上游地址及 TCP/UDP 53 端口，停止 TUN 时删除。
+开启 TUN 后会尝试清理 resolved 缓存。可执行 `resolvectl query example.com` 验证
+总览中的 DNS 记录；浏览器的加密 DNS 和已缓存的回答不会产生普通 DNS 查询记录。
 
 每次升级替换可执行文件后需重新授予 capabilities；卸载前如需撤销，可执行
 `sudo setcap -r /usr/bin/desktop-agent-ui`。开发构建重新编译后也需重新授权并直接启动

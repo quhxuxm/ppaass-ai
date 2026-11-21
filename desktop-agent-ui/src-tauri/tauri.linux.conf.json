@@ -10,6 +10,7 @@
       "deb": {
         "depends": [
           "iproute2",
+          "nftables",
           "curl",
           "xdg-utils",
           "libayatana-appindicator3-1"
@@ -18,6 +19,7 @@
       "rpm": {
         "depends": [
           "iproute",
+          "nftables",
           "curl",
           "xdg-utils",
           "libayatana-appindicator-gtk3"

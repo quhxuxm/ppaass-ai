@@ -325,9 +325,16 @@ fn windows_captures_dns_servers_without_changing_adapter_dns() {
     assert!(should_capture_default_gateway_dns_route());
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
 #[test]
-fn non_windows_keeps_default_gateway_dns_route_conservative() {
+fn linux_captures_upstream_dns_even_when_it_is_the_default_gateway() {
+    assert!(should_install_dns_capture_host_routes());
+    assert!(should_capture_default_gateway_dns_route());
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
+#[test]
+fn other_platforms_keep_default_gateway_dns_route_conservative() {
     assert!(!should_capture_default_gateway_dns_route());
 }
 

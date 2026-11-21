@@ -48,6 +48,8 @@ pub struct RouteGuard {
     mgr: RouteManager,
     installed: Vec<Route>,
     lease: RouteLease,
+    #[cfg(target_os = "linux")]
+    linux_dns_guard: Option<super::super::dns::linux::routing::LinuxDnsRouteGuard>,
     #[cfg(target_os = "macos")]
     pf_dns_guard: Option<MacosPfDnsGuard>,
 }
@@ -122,6 +124,8 @@ impl RouteGuard {
             mgr,
             installed: Vec::new(),
             lease,
+            #[cfg(target_os = "linux")]
+            linux_dns_guard: None,
             #[cfg(target_os = "macos")]
             pf_dns_guard: None,
         };
@@ -241,6 +245,11 @@ impl RouteGuard {
                 pf_token_observer,
             )?);
         }
+        #[cfg(target_os = "linux")]
+        {
+            guard.linux_dns_guard =
+                super::super::dns::linux::routing::LinuxDnsRouteGuard::install(&dns_servers)?;
+        }
         flush_system_dns_cache();
 
         // macOS：在劫持默认路由前安装 ifscope 默认路由。
@@ -288,6 +297,16 @@ impl RouteGuard {
 
     pub(crate) fn cleanup(&mut self) -> Result<()> {
         let mut cleanup_errors = Vec::new();
+
+        #[cfg(target_os = "linux")]
+        if let Some(guard) = self.linux_dns_guard.as_mut() {
+            match guard.cleanup() {
+                Ok(()) => {
+                    self.linux_dns_guard.take();
+                }
+                Err(error) => cleanup_errors.push(error.to_string()),
+            }
+        }
 
         #[cfg(target_os = "macos")]
         if let Some(pf_dns_guard) = self.pf_dns_guard.as_mut() {

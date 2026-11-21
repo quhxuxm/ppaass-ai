@@ -114,7 +114,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential pkg-config file libssl-dev \
             libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev \
-            libxdo-dev patchelf rpm iproute2 curl xdg-utils
+            libxdo-dev patchelf rpm iproute2 nftables curl xdg-utils
 
       - name: Install desktop dependencies
         run: npm ci

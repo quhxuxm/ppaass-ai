@@ -1,9 +1,11 @@
-#[cfg(not(any(target_os = "macos", windows)))]
+#[cfg(not(any(target_os = "macos", target_os = "linux", windows)))]
 use std::fs;
 use std::net::IpAddr;
 use std::path::PathBuf;
 use tracing::warn;
 
+#[cfg(target_os = "linux")]
+pub mod linux;
 #[cfg(target_os = "macos")]
 pub mod macos;
 #[cfg(windows)]
@@ -64,7 +66,12 @@ pub(super) fn system_dns_servers() -> Vec<SystemDnsServer> {
     servers
 }
 
-#[cfg(all(not(target_os = "macos"), not(windows)))]
+#[cfg(target_os = "linux")]
+pub(super) fn system_dns_servers() -> Vec<SystemDnsServer> {
+    linux::system_dns_servers()
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "linux", windows)))]
 pub(super) fn system_dns_servers() -> Vec<SystemDnsServer> {
     let mut servers = fs::read_to_string("/etc/resolv.conf")
         .map(|content| {
@@ -102,7 +109,12 @@ pub(super) fn flush_system_dns_cache() {
     macos::flush_dns_cache();
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(target_os = "linux")]
+pub(super) fn flush_system_dns_cache() {
+    linux::flush_system_dns_cache();
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
 pub(super) fn flush_system_dns_cache() {}
 
 pub fn parse_dns_server_ips(output: &str) -> Vec<IpAddr> {
