@@ -30,9 +30,9 @@ integration test。仓库检查会拒绝在 `src/` 中放置 `#[test]`、`#[cfg(
 ./scripts/check-source-line-limits.sh
 bash ./scripts/test-proxy-deployment-layout.sh
 
-# Rust workspace：构建所有 target 并执行所有 crate 的集成测试
-cargo build --workspace --all-targets --release --locked
-cargo test --workspace --locked
+# 核心 Rust crate：构建所有 target 并执行集成测试
+cargo build --workspace --exclude desktop-agent-ui --all-targets --release --locked
+cargo test --workspace --exclude desktop-agent-ui --locked
 ```
 
 若改动 Registry 前端，继续执行：
@@ -53,7 +53,8 @@ npm test
 cargo test --manifest-path src-tauri/Cargo.toml --locked
 ```
 
-桌面应用的完整打包（Windows、macOS 或 Linux）还需要相应平台上的 Tauri 依赖；
+桌面 Rust 测试也使用仓库根目录的 `Cargo.lock`。桌面应用的完整打包
+（Windows、macOS 或 Linux）还需要相应平台上的 Tauri 依赖；
 Linux 依赖与 TUN 权限设置见[Linux 桌面运行说明](SETUP.md#linux-desktop)：
 
 ```bash
@@ -73,9 +74,9 @@ npm run tauri build
 
 | 任务 | 环境与工具链 | 实际检查 |
 | --- | --- | --- |
-| Rust workspace | Debian Bookworm、Rust 1.98.1 | 结构/部署布局检查、`cargo build --workspace --all-targets --release --locked`、`cargo test --workspace --locked` |
+| Rust workspace | Debian Bookworm、Rust 1.100.1 | 结构/部署布局检查、核心 Rust crate 的锁定构建与测试 |
 | Registry frontend | Debian Bookworm、Node 24 | `npm ci`、`npm test`、`npm run build` |
-| Desktop build | Windows、macOS 与 Ubuntu 24.04、Node 22、Rust 1.95.0 | 桌面前端测试、Tauri Rust 测试、Tauri 打包；Windows 与 Linux 安装包保留为 14 天 artifact |
+| Desktop build | Windows、macOS 与 Ubuntu 24.04、Node 22、Rust 1.100.1 | 桌面前端测试、Tauri Rust 测试、Tauri 打包；Windows 与 Linux 安装包保留为 14 天 artifact |
 | Android agent | Debian Bookworm、JDK 17、Android API 35、NDK 28.2.13676358、Rust 1.95.0 | Gradle 单元测试/lint、native Rust 测试、三种 ABI 的 native build、debug APK artifact |
 
 ### 3.2 端到端集成工作流

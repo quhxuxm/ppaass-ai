@@ -9,7 +9,7 @@
 
 | 项目 | 用途 |
 | --- | --- |
-| Rust 1.98.1 | 与主要 CI 和发布工作流一致的 Rust 工具链 |
+| Rust 1.100.1 | 与核心 Rust 和桌面 CI 一致的 Rust 工具链 |
 | C/C++ 编译工具、`pkg-config`、OpenSSL 开发库 | 构建 Rust 网络与加密依赖 |
 | Node.js 24 | 构建 Proxy Registry Vue 前端 |
 | Node.js 22.12+ + Tauri 平台依赖 | 运行 Desktop UI；支持 macOS、Windows 和 Linux |
@@ -31,8 +31,8 @@ node --version
 在仓库根目录执行：
 
 ```bash
-# 构建所有 Rust workspace target，并严格使用 Cargo.lock
-cargo build --workspace --all-targets --release --locked
+# 构建核心 Rust crate 的所有 target，并严格使用 Cargo.lock
+cargo build --workspace --exclude desktop-agent-ui --all-targets --release --locked
 
 # 构建 Registry Web 前端
 cd proxy-registry/frontend
@@ -159,7 +159,7 @@ sudo apt-get install -y build-essential pkg-config file libssl-dev \
 cd desktop-agent-ui
 npm ci
 npm run tauri dev
-# 构建 deb、rpm 和 AppImage，输出位于 src-tauri/target/release/bundle/
+# 构建 deb、rpm 和 AppImage，输出位于仓库根目录的 target/release/bundle/
 npm run tauri build
 ```
 

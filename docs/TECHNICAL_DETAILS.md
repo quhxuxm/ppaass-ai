@@ -246,7 +246,7 @@ Entry 是独立数据面服务：部署时不连接 Registry、不安装 Caddy�
 
 - `scripts/check-source-line-limits.sh`：受管源码/配置文件不超过 400 物理行。
 - `scripts/check-rust-test-layout.sh`：Rust 测试仅在 crate 顶层 `tests/`，并通过公开 API 测试生产代码。
-- `cargo test --workspace --locked`：协议、控制面、Entry、Registry、Agent 及集成测试。
+- `cargo test --workspace --exclude desktop-agent-ui --locked` 运行核心 Rust 测试，桌面 Rust 测试使用 `cargo test -p desktop-agent-ui --locked`。
 - `run-tests.sh`：启动 mock target，运行端到端/性能/最高吞吐场景，生成 HTML、JSON、Markdown 报告。
 - GitHub Actions：unit、integration、clippy、前端、Desktop、Android 构建/测试，以及 CodeScan/Checkmarx 扫描。
 

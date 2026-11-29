@@ -7,38 +7,36 @@ license = "MIT"
 repository = ""
 edition = "2021"
 
-[workspace]
-
 [build-dependencies]
-tauri-build = { version = "2.6.3", features = [] }
+tauri-build.workspace = true
 
 [dependencies]
-common = { path = "../../common" }
-desktop-agent-be = { path = "../../desktop-agent-be" }
-mimalloc = "0.1.52"
-protocol = { path = "../../protocol" }
-reqwest = { version = "0.12", default-features = false, features = ["cookies", "json", "rustls-tls"] }
-serde = { version = "1.0.228", features = ["derive"] }
-serde_json = "1.0.150"
-sha2 = "0.11.0"
-tauri = { version = "2.11.3", features = ["image-png", "tray-icon"] }
-tauri-plugin-notification = "2"
-tauri-plugin-single-instance = "2.4.2"
-tempfile = "3.27.0"
-tokio = { version = "1.52.3", features = ["full", "tracing"] }
-tokio-util = { version = "0.7.18", features = ["codec", "io"] }
-toml = "1.1.2"
-toml_edit = "0.25.12"
-tracing = { version = "0.1.44", features = ["attributes"] }
-tracing-subscriber = { version = "0.3.23", features = ["env-filter", "json"] }
-url = "2.5"
-zeroize = "1.8"
+common.workspace = true
+desktop-agent-be.workspace = true
+mimalloc.workspace = true
+protocol.workspace = true
+reqwest = { workspace = true, features = ["cookies"] }
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tauri = { workspace = true, features = ["image-png", "tray-icon"] }
+tauri-plugin-notification.workspace = true
+tauri-plugin-single-instance.workspace = true
+tempfile.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+toml.workspace = true
+toml_edit.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+url.workspace = true
+zeroize.workspace = true
 
 [target.'cfg(windows)'.dependencies]
-getrandom = "0.3.4"
-windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_System_Threading", "Win32_UI_Shell"] }
-windows-service = "0.8.1"
+getrandom.workspace = true
+windows-sys = { workspace = true, features = ["Win32_System_Threading"] }
+windows-service.workspace = true
 
 [dev-dependencies]
-rcgen = "0.13"
-tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+rcgen.workspace = true
+tokio-rustls.workspace = true
