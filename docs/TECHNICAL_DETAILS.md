@@ -7,7 +7,7 @@
 ```mermaid
 flowchart LR
   subgraph clients[客户端]
-    desktop[Desktop Agent\nTauri + Vue + Rust]
+    desktop[Desktop Agent\nGPUI + gpuikit + Rust]
     android[Android Agent\nJava + VpnService + Rust JNI]
   end
   subgraph registry[控制面：Proxy Registry]
@@ -42,7 +42,7 @@ flowchart LR
 | `protocol` | Agent–Entry 消息、编解码、TCP/UDP 加密传输 | Rust、serde/bitcode、tokio-util codec、RSA、AES-GCM、HKDF |
 | `common` | 客户端认证连接、Yamux、DNS、socket 绑定、TUN 控制和 tracing | Tokio、tokio-yamux、socket2 |
 | `desktop-agent-be` | Desktop 本地代理、TUN、直连和抓包 | Tokio、Hyper、fast-socks5、tun-rs、netstack-smoltcp |
-| `desktop-agent-ui` | Windows/macOS 桌面壳和管理界面 | Tauri 2、Vue 3、TypeScript、PrimeVue |
+| `desktop-agent-ui` | 桌面壳和管理界面 | Rust、GPUI、gpuikit、tray-icon |
 | `android-agent` | Android VPN/显式代理、登录和原生桥接 | Java、`VpnService`、JNI、Rust cdylib |
 | `proxy-entry` | 数据面认证、目标连接、中继、快照同步和访问上报 | Tokio、Tokio Yamux、Reqwest、SQLx/SQLite |
 | `proxy-registry` | 账号/密钥/节点/审计/访问控制面和 Web UI | Axum、SQLx/SQLite、Argon2id、Vue 3、PrimeVue |
@@ -110,12 +110,14 @@ flowchart LR
 
 ### 4.1 Desktop Agent
 
-Desktop UI 的 Vue 层位于 `desktop-agent-ui/src/`，Tauri/Rust 壳位于 `desktop-agent-ui/src-tauri/src/`。Tauri 后端负责：
+Desktop UI 是 GPUI/gpuikit 原生 Rust 应用：视图与动作位于 `desktop-agent-ui/src/ui/`，
+命令和后台任务位于 `desktop-agent-ui/src/app/`，Agent 运行时位于 `desktop-agent-ui/src/runtime.rs`。
+UI 进程负责：
 
-- 从本地受管配置读取 Registry URL，调用原生登录 API，保存受限的私钥和 Agent token；Vue WebView 不接触密码、cookie、token 或 PEM。
-- 依据账号权限对命令和配置做二次校验，启动/停止 `desktop-agent`，并推送状态、日志、流量和 DNS 记录给 UI。
+- 从本地受管配置读取 Registry URL，调用原生登录 API，保存受限的私钥和 Agent token；密钥、密码、cookie 和 PEM 不进入日志或界面文本。
+- 依据账号权限对命令和配置做二次校验，启动/停止 `desktop-agent`，并推送状态、日志、流量和 DNS 记录给界面。
 - 解析 PCAP，以协议层、方向、端点、流重组及 HTTP/TLS/DNS/QUIC 摘要呈现抓包数据。
-- 提供前台/托盘控制、诊断、Entry 选择和加密测速；TUN 在 macOS 可交给特权 helper，Windows 有服务运行支持。
+- 提供前台/托盘控制、诊断、Entry 选择、密钥轮换和加密测速；TUN 在 macOS 可交给特权 helper，Windows 有服务运行支持。系统托盘、关闭到托盘、单实例恢复和新管理员申请通知都在同一 Rust 进程内实现。
 
 `desktop-agent-be` 的 `AgentServer` 将本地 TCP 首包分流至 HTTP 或 SOCKS5 handler。HTTP CONNECT、普通 HTTP 和 SOCKS5 TCP 都建立到 Entry 的独立 TCP 代理连接；Desktop SOCKS5 UDP ASSOCIATE、TUN UDP 和 Proxy DNS 复用 UDP relay 语义。TUN 部分在 `tun_handler/` 中处理设备、路由保护、DNS、TCP/IP 用户态网络栈、直连 UDP 及 PCAP writer。
 
@@ -234,7 +236,7 @@ Desktop 在 per-user app-data 目录保存凭据（Unix 目录 0700、私钥 060
 
 所有 Rust 服务使用 `tracing`；Desktop Agent 与 Entry 支持非阻塞文件 appender。Desktop 后端维护流量快照和 DNS resolution record，UI 据此显示状态。PCAP 写入走专用缓冲 writer 和有界、非阻塞复制队列，以不牺牲转发吞吐为前提。
 
-PCAP 文件为 DLT_RAW：TUN 记录真实 IP 包；显式 HTTP/SOCKS5 连接生成仅用于 PCAP 的合成 raw IP/TCP 包。Tauri 后端可重组 TCP 流并解析有限的 HTTP、TLS、DNS 和 QUIC 元信息；应用 TLS payload 不会因抓包而被解密。
+PCAP 文件为 DLT_RAW：TUN 记录真实 IP 包；显式 HTTP/SOCKS5 连接生成仅用于 PCAP 的合成 raw IP/TCP 包。Desktop 后端可重组 TCP 流并解析有限的 HTTP、TLS、DNS 和 QUIC 元信息；应用 TLS payload 不会因抓包而被解密。
 
 ## 9. 生产拓扑、构建与验证
 
@@ -259,7 +261,7 @@ Entry 是独立数据面服务：部署时不连接 Registry、不安装 Caddy�
 | 入口协议、TUN、直连与抓包 | `desktop-agent-be/src/server.rs`、`http_handler.rs`、`socks5_handler.rs`、`tun_handler/` |
 | Entry 授权、UDP session、控制同步 | `proxy-entry/src/control_plane/`、`native_udp/`、`user_manager.rs` |
 | Registry 业务/API/迁移 | `proxy-registry/src/api/`、`store/repository.rs`、`store/sqlite/` |
-| Desktop 体验/原生命令 | `desktop-agent-ui/src/`、`desktop-agent-ui/src-tauri/src/` |
+| Desktop 体验/原生命令 | `desktop-agent-ui/src/ui/`、`desktop-agent-ui/src/app/` |
 | Android UI、VPN 和 JNI | `android-agent/app/src/main/java/`、`android-agent/native/src/` |
 | 部署和 CI | `deploy/`、`.github/workflows/`、`docs/GITHUB_ACTIONS_DEPLOYMENT.md` |
 

@@ -44,22 +44,19 @@ npm test
 npm run build
 ```
 
-若改动桌面前端或其凭据/配置逻辑，执行：
+若改动桌面 UI、凭据或配置逻辑，执行：
 
 ```bash
-cd desktop-agent-ui
-npm ci
-npm test
-cargo test --manifest-path src-tauri/Cargo.toml --locked
+cargo test -p desktop-agent-ui --locked
 ```
 
-桌面 Rust 测试也使用仓库根目录的 `Cargo.lock`。桌面应用的完整打包
-（Windows、macOS 或 Linux）还需要相应平台上的 Tauri 依赖；
+桌面测试使用仓库根目录的 `Cargo.lock`。完整打包脚本需在对应平台执行；
 Linux 依赖与 TUN 权限设置见[Linux 桌面运行说明](SETUP.md#linux-desktop)：
 
 ```bash
-cd desktop-agent-ui
-npm run tauri build
+bash scripts/package-desktop-macos.sh
+bash scripts/package-desktop-linux.sh
+pwsh scripts/package-desktop-windows.ps1
 ```
 
 若改动 Android Java/Kotlin 或 native Rust，按第 6 节的 Android 命令运行。部署脚本、发布
@@ -76,7 +73,7 @@ npm run tauri build
 | --- | --- | --- |
 | Rust workspace | Debian Bookworm、Rust 1.100.1 | 结构/部署布局检查、核心 Rust crate 的锁定构建与测试 |
 | Registry frontend | Debian Bookworm、Node 24 | `npm ci`、`npm test`、`npm run build` |
-| Desktop build | Windows、macOS 与 Ubuntu 24.04、Node 22、Rust 1.100.1 | 桌面前端测试、Tauri Rust 测试、Tauri 打包；Windows 与 Linux 安装包保留为 14 天 artifact |
+| Desktop build | Windows、macOS 与 Ubuntu 24.04、Rust 1.100.1 | GPUI Rust 测试、macOS dmg、Windows NSIS、Linux deb/tar.gz 打包；产物保留为 14 天 artifact |
 | Android agent | Debian Bookworm、JDK 17、Android API 35、NDK 28.2.13676358、Rust 1.95.0 | Gradle 单元测试/lint、native Rust 测试、三种 ABI 的 native build、debug APK artifact |
 
 ### 3.2 端到端集成工作流

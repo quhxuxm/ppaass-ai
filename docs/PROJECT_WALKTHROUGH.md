@@ -23,7 +23,7 @@ ppaass-ai/
 ├── proxy-control-protocol/ # Registry ↔ Entry 控制面 DTO 和协议契约
 ├── protocol/            # Agent <-> Proxy 流协议与原生 UDP 数据报协议、编解码、加密、压缩
 ├── common/              # Agent/Proxy 复用的客户端握手、传输选择、Yamux、工具
-├── desktop-agent-ui/    # Tauri 2 + Vue 3 桌面 UI，内嵌 desktop-agent-be 运行
+├── desktop-agent-ui/    # GPUI + gpuikit 原生桌面 UI，内嵌 desktop-agent-be 运行
 ├── android-agent/       # Android VpnService + Rust JNI native Agent
 ├── tests/               # mock target、mock client、集成测试、性能测试和报告
 ├── config/              # local/remote 示例配置
@@ -642,21 +642,21 @@ Proxy Entry 收到通过认证的 Connect 请求后，直接按目标地址建�
 
 技术栈：
 
-- Vue 3 + TypeScript + PrimeVue。
-- Tauri 2 Rust 后端。
-- UI 后端直接依赖 `desktop-agent-be` crate。
+- GPUI / gpuikit 原生 Rust 界面，无 WebView。
+- 同一进程内嵌 `desktop-agent-be`，通过 `AppServices` 事件通道刷新界面。
+- 系统托盘（`tray-icon`）、单实例恢复和桌面通知（`notify-rust`）。
 
 主线文件：
 
-- `desktop-agent-ui/src/App.vue`
-- `desktop-agent-ui/src/composables/useDesktopAgent.ts`
-- `desktop-agent-ui/src-tauri/src/app.rs`
-- `desktop-agent-ui/src-tauri/src/agent.rs`
-- `desktop-agent-ui/src-tauri/src/config.rs`
+- `desktop-agent-ui/src/ui/root.rs`
+- `desktop-agent-ui/src/ui/workspace/mod.rs`
+- `desktop-agent-ui/src/ui/workspace/views/`
+- `desktop-agent-ui/src/app/`
+- `desktop-agent-ui/src/services.rs`
 
 ```mermaid
 flowchart LR
-    Vue["Vue 页面"] --> Transport["UDP transport: auto / udp / tcp"]
+    UI["GPUI 视图"] --> Transport["UDP transport: auto / udp / tcp"]
     Transport -->|"udp"| SessionCount["显示 udp_session_pool_size 1-8"]
     Transport -->|"tcp"| YamuxConfig["隐藏原生 UDP session 数<br/>使用 UDP Yamux 配置"]
     Transport -->|"auto"| AutoMode["显示原生 UDP 与 TCP/Yamux 配置<br/>单 slot 超时才回退"]
@@ -664,14 +664,14 @@ flowchart LR
     AutoMode --> YamuxConfig
     RuntimeState{"Agent 正在运行?"} -->|"是"| Locked["锁定 transport_mode"]
     RuntimeState -->|"否"| Editable["允许修改并保存"]
-    Vue --> RuntimeState
-    Vue -->|"invoke"| TauriCmd["Tauri commands"]
-    TauriCmd --> Config["读写 agent.toml"]
-    TauriCmd --> Runtime["AgentRuntime"]
+    UI --> RuntimeState
+    UI -->|"动作"| Commands["app 命令"]
+    Commands --> Config["读写 agent.toml"]
+    Commands --> Runtime["AgentRuntime"]
     Runtime --> Thread["后台线程"]
     Thread --> Embedded["desktop_agent_be::run_agent"]
-    TauriCmd --> Diagnostics["curl / TUN 诊断"]
-    TauriCmd --> Telemetry["流量和 DNS 记录"]
+    Commands --> Diagnostics["TUN / 连通性诊断"]
+    Commands --> Telemetry["流量和 DNS 记录"]
 ```
 
 重要设计：
@@ -682,7 +682,8 @@ flowchart LR
 - 传输模式提供“自动”“原生加密 UDP”“TCP/Yamux”：自动模式同时显示原生 UDP session 与 TCP/Yamux 配置，并仅在对应 slot 超时时回退；TCP 目标的说明始终是原有 direct framed TCP。Agent 启动后传输模式不能切换。
 - Windows 有 service / 计划任务路径。
 - macOS 有 TUN helper 检查和安装路径。
-- 前端有 fallback 数据，所以非 Tauri 浏览器里也能看到 UI 骨架。
+- macOS 与 Windows 关闭主窗口时最小化并保留托盘菜单；Linux 关闭时先停止 Agent 再退出。
+- 第二次启动会通过本地单实例通道恢复已有窗口；新管理员密钥申请触发系统通知。
 
 ## 16. Android Agent
 
@@ -828,7 +829,7 @@ cargo run -p desktop-agent-be --features integration-test-harness \
 9. `common/src/transport.rs`、`common/src/client_connection/udp.rs`、`protocol/src/udp_transport/*` 与 `desktop-agent-be/src/yamux_session/*`：分别看传输选择、原生 UDP client/packet protocol，以及 TCP/direct-framed 和 TCP-mode Yamux 流。
 10. `proxy-entry/src/connection/relay.rs`、`udp_relay.rs`：看数据搬运。
 11. `desktop-agent-be/src/tun_handler/*`：最后再读 TUN，因为它依赖前面所有概念。
-12. `desktop-agent-ui/src-tauri/src/app.rs` 和 `agent.rs`：看 UI 如何嵌入 Agent。
+12. `desktop-agent-ui/src/ui/root.rs`、`desktop-agent-ui/src/app/bootstrap.rs`：看原生 UI 如何嵌入 Agent。
 13. `android-agent/native/src/netstack.rs` 和 `yamux_session.rs`：看 Android 如何复用核心。
 14. `tests/src/integration_tests/`：用测试把理解闭环。
 

@@ -25,7 +25,7 @@ flowchart LR
 | 组件 | 目录 | 责任 |
 | --- | --- | --- |
 | Desktop Agent backend | `desktop-agent-be/` | HTTP/SOCKS5、TUN、direct-access、传输管理、TUN/DNS/PCAP 支撑 |
-| Desktop UI | `desktop-agent-ui/` | Tauri 2 + Vue 3 登录、配置、诊断、流量和抓包界面；嵌入 Agent 后端 |
+| Desktop UI | `desktop-agent-ui/` | GPUI + gpuikit 原生登录、配置、诊断、流量和抓包界面；嵌入 Agent 后端 |
 | Android Agent | `android-agent/` | Android UI、`VpnService`、JNI 和 Rust native TUN/代理实现 |
 | Proxy Entry | `proxy-entry/` | TCP/raw UDP 接入、用户认证、目标 TCP/UDP/DNS relay、授权快照与访问批次 |
 | Proxy Registry | `proxy-registry/` | Axum API、账户/设备/密钥/权限、Entry 目录、审计、Vue 管理前端 |
@@ -64,7 +64,7 @@ flowchart LR
 
 ## 安全与可用性原则
 
-- 用户私钥由受管 Agent 原生后端领取、校验和按平台权限保存，不返回 WebView，不记录到日志。
+- 用户私钥由受管 Agent 原生后端领取、校验和按平台权限保存，不返回界面层之外的进程，不记录到日志。
 - 原生 UDP 按数据报独立认证；它允许有限乱序，但不额外提供可靠重传或有序字节流语义。
 - Entry 在拿到第一份完整授权快照前 fail closed；随后 Registry 短暂不可达时可继续使用最后
   成功快照，恢复后整体应用授权变更。

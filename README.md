@@ -117,13 +117,11 @@ cargo run -p proxy-registry
 ```bash
 cargo run -p proxy-entry -- --config config/proxy-entry.toml
 
-# 另一个终端：启动 Desktop Tauri 应用并在 UI 中登录
-cd desktop-agent-ui
-npm ci
-npm run tauri dev
+# 另一个终端：启动 GPUI 原生 Desktop UI 并登录
+cargo run -p desktop-agent-ui
 ```
 
-Desktop UI 支持 Windows、macOS 和 Linux。Linux 构建依赖、安装包与 TUN 权限设置见
+Desktop UI 是 GPUI/gpuikit 原生应用，支持 Windows、macOS 和 Linux。Linux 构建依赖、安装包与 TUN 权限设置见
 [Linux 桌面运行说明](docs/SETUP.md#linux-desktop)。
 
 生产 Agent 从登录后的受管 profile 取得用户名、私钥和 Entry 地址。产品 `desktop-agent`
@@ -189,7 +187,7 @@ Environment 名称、必填 Secret、Caddy 健康检查、端口/防火墙、发
 
 ## 安全边界
 
-- 用户私钥只由受控 Agent 原生后端领取与保存，不能返回给 Vue WebView 或写入日志。
+- 用户私钥只由受控 Agent 原生后端领取与保存，不能返回给界面层之外的进程或写入日志。
 - Registry 负责账户、设备、私钥托管、访问审计和权威授权；Entry 只持有可用于认证的公开
   快照，并在首个完整快照前拒绝认证。
 - 原生 UDP 使用独立 AEAD 数据报、序号和重放窗口，不提供可靠有序语义；TCP 可靠性由其
@@ -202,7 +200,7 @@ Environment 名称、必填 Secret、Caddy 健康检查、端口/防火墙、发
 ```text
 ppaass-ai/
 ├── desktop-agent-be/       # 桌面 Agent 后端
-├── desktop-agent-ui/       # Tauri 2 + Vue 桌面应用
+├── desktop-agent-ui/       # GPUI + gpuikit 原生桌面应用
 ├── android-agent/          # Android VpnService 与 Rust native Agent
 ├── proxy-entry/            # 代理数据面、认证、目标 relay、授权副本
 ├── proxy-registry/         # 控制面、SQLite、API、管理前端

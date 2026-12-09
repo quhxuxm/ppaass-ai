@@ -12,7 +12,7 @@
 | Rust 1.100.1 | 与核心 Rust 和桌面 CI 一致的 Rust 工具链 |
 | C/C++ 编译工具、`pkg-config`、OpenSSL 开发库 | 构建 Rust 网络与加密依赖 |
 | Node.js 24 | 构建 Proxy Registry Vue 前端 |
-| Node.js 22.12+ + Tauri 平台依赖 | 运行 Desktop UI；支持 macOS、Windows 和 Linux |
+| GPUI 桌面依赖 | 构建 Desktop UI；macOS 需 Xcode 命令行工具，Windows 需 MSVC，Linux 见下文系统库 |
 | 浏览器或 Desktop UI | 注册、登录、密钥审批和启动受管 Agent |
 
 Android 开发还需要 JDK 17、Android Platform 35、Build Tools 35.0.0 和 NDK
@@ -133,52 +133,42 @@ Entry 在同一数值端口同时监听 TCP 与原生 UDP。它会使用 Control
 3. 启动 Desktop UI 并在 UI 中登录：
 
    ```bash
-   cd desktop-agent-ui
-   npm ci
-   npm run tauri dev
+   cargo run -p desktop-agent-ui
    ```
 
 4. 在 UI 中启动 Agent。登录后的原生后端领取受管用户名、私钥、Agent access token 和
-   已分配的 Entry 地址；它们不会暴露给 Vue WebView，也不应手动复制进仓库。
+   已分配的 Entry 地址；它们不会暴露给界面层之外的进程，也不应手动复制进仓库。
 
 产品 `desktop-agent` 命令行不会接受旧的公开 Proxy 地址参数，也不会在未认证状态下启动
 正常代理流量。若目的是集成测试，使用测试专用 harness，见[测试指南](TESTING.md#4-本地端到端测试)。
 
 ### Linux Desktop
 
-Linux 桌面端支持登录、受管 Agent、本地 HTTP/SOCKS5 代理、TUN 和托盘菜单。
-以下以 Ubuntu 24.04 / Debian 为例；其他发行版按
-[Tauri 官方前置依赖](https://v2.tauri.app/start/prerequisites/)安装对应开发包。
+Linux 桌面端使用 GPUI/gpuikit 原生界面，支持登录、受管 Agent、本地 HTTP/SOCKS5 代理、
+TUN 和托盘菜单。以下以 Ubuntu 24.04 / Debian 为例；其他发行版按相同库名安装开发包。
 
 ```bash
 sudo apt-get update
 sudo apt-get install -y build-essential pkg-config file libssl-dev \
-  libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev \
-  libxdo-dev patchelf rpm iproute2 nftables curl xdg-utils libcap2-bin
+  libgtk-3-dev libayatana-appindicator3-dev libxkbcommon-dev libxkbcommon-x11-dev \
+  libwayland-dev libx11-xcb-dev libxcb1-dev libxcb-render0-dev libxcb-shape0-dev \
+  libxcb-xfixes0-dev libfontconfig1-dev libfreetype6-dev libgl1-mesa-dev \
+  libegl1-mesa-dev libvulkan-dev libasound2-dev libdbus-1-dev libsecret-1-dev \
+  iproute2 nftables curl xdg-utils libcap2-bin
 
-cd desktop-agent-ui
-npm ci
-npm run tauri dev
-# 构建 deb、rpm 和 AppImage，输出位于仓库根目录的 target/release/bundle/
-npm run tauri build
+cargo run -p desktop-agent-ui
+# 构建 deb 与 tar.gz 安装包，输出位于仓库根目录 dist/linux/
+bash scripts/package-desktop-linux.sh
 ```
 
-首次构建前必须先安装上面的系统开发包；仅有 Node.js、Rust 或系统运行库不足以编译。
-可先执行 `pkg-config --modversion gtk+-3.0 webkit2gtk-4.1` 检查依赖是否可用。
-若出现 `pango.pc`、`gtk+-3.0.pc`、`webkit2gtk-4.1.pc` 找不到的错误，先重新执行
-上面的安装命令，再运行 `npm run tauri build`。
+GitHub Actions 的 Desktop build 同时构建 Windows、macOS、Ubuntu 24.04：Windows 产出
+NSIS 安装器，macOS 产出 dmg，Linux 产出 deb 与 tar.gz，均保留为 14 天 artifact。
+Linux 托盘依赖 AppIndicator；没有托盘扩展的桌面环境仍可使用主窗口。托盘菜单提供
+“显示”“启用 TUN 模式”“退出”；关闭主窗口会先停止 Agent、恢复路由再退出。
+macOS 与 Windows 关闭主窗口时保留进程并在系统托盘提供上述菜单，重复启动应用会恢复
+已有窗口。新管理员密钥申请会发送系统通知。托盘初始化失败时仍可使用主窗口。
 
-GitHub Actions 的 Desktop build 同时构建 Windows、macOS、Ubuntu 24.04；Linux
-安装包上传到 `ppaass-desktop-agent-linux` artifact。`wintun.dll` 仅打入 Windows 包。
-Linux UI 的默认配置与受管凭据位于用户数据目录
-`${XDG_DATA_HOME:-$HOME/.local/share}/com.ppaass.agent/`。
-
-[Tauri 的 Linux 托盘鼠标事件不可用](https://v2.tauri.app/learn/system-tray/)，
-使用托盘菜单中的“显示”“启用 TUN 模式”“退出”。为兼容没有托盘扩展的桌面环境，
-Linux 最小化保留在任务栏；关闭主窗口会先停止 Agent、恢复路由再退出。
-托盘初始化失败时仍可使用主窗口。
-
-HTTP/SOCKS5 模式无需管理员权限。TUN 默认关闭；开启前，安装 deb/rpm 包，退出应用，
+HTTP/SOCKS5 模式无需管理员权限。TUN 默认关闭；开启前，安装 deb 包，退出应用，
 为系统安装的可执行文件授予网络 capabilities，再以普通桌面用户重新打开：
 
 ```bash
@@ -200,8 +190,8 @@ Ubuntu 使用 systemd-resolved 的本地 DNS 入口（例如 `127.0.0.53`）时�
 总览中的 DNS 记录；浏览器的加密 DNS 和已缓存的回答不会产生普通 DNS 查询记录。
 
 每次升级替换可执行文件后需重新授予 capabilities；卸载前如需撤销，可执行
-`sudo setcap -r /usr/bin/desktop-agent-ui`。开发构建重新编译后也需重新授权并直接启动
-编译好的二进制。AppImage 本身位于只读挂载中，TUN 模式请使用安装后的 deb/rpm 版本。
+`sudo setcap -r /usr/bin/desktop-agent-ui`。开发构建或 tar.gz 解压后的可执行文件同样
+需要按实际路径重新授权；TUN 模式建议使用安装后的 deb 版本。
 容器、受限 capability bounding set 或 `nosuid` 挂载可能阻止 capabilities 生效，
 以应用读取的有效权限为准。
 

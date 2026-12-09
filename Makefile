@@ -11,6 +11,9 @@ build-agent:
 build-proxy-entry:
 	cargo build --release -p proxy-entry
 
+build-desktop-ui:
+	cargo build --release -p desktop-agent-ui
+
 ## Run Components
 run-agent:
 	cargo run --release -p desktop-agent-be --bin desktop-agent -- --config config/agent.toml
@@ -22,12 +25,18 @@ run-proxy-entry:
 dev-agent:
 	RUST_LOG=debug cargo run -p desktop-agent-be --bin desktop-agent -- --config config/agent.toml
 
+run-desktop-ui:
+	cargo run -p desktop-agent-ui
+
 dev-proxy-entry:
 	RUST_LOG=debug cargo run -p proxy-entry -- --config config/proxy-entry.toml
 
 ## Testing
 test:
 	cargo test --workspace --exclude desktop-agent-ui
+
+test-desktop:
+	cargo test -p desktop-agent-ui --locked
 
 test-integration:
 	./run-tests.sh integration
@@ -62,4 +71,4 @@ setup:
 	test -f config/agent.toml
 	test -f config/proxy-entry.toml
 
-.PHONY: build-all build-agent build-proxy-entry run-agent run-proxy-entry dev-agent dev-proxy-entry test fmt clippy check clean setup
+.PHONY: build-all build-agent build-proxy-entry build-desktop-ui run-agent run-proxy-entry run-desktop-ui dev-agent dev-proxy-entry test test-desktop fmt clippy check clean setup
