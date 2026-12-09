@@ -8,12 +8,9 @@ tokio = { workspace = true, features = ["io-util"] }
 tokio-yamux.workspace = true
 tokio-util.workspace = true
 serde.workspace = true
-config.workspace = true
 tracing.workspace = true
 thiserror.workspace = true
-anyhow.workspace = true
 arc-swap.workspace = true
-toml.workspace = true
 tracing-subscriber.workspace = true
 tracing-appender.workspace = true
 futures.workspace = true
@@ -28,3 +25,6 @@ sha2.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 windows-sys.workspace = true
+
+[dev-dependencies]
+toml.workspace = true

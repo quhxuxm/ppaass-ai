@@ -8,6 +8,25 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [vue()],
+    build: {
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            includeDependenciesRecursively: false,
+            groups: [
+              { name: 'primeuix', test: /[\\/]node_modules[\\/]@primeuix[\\/]/ },
+              {
+                name: 'primevue-table',
+                test: /[\\/]primevue[\\/]datatable[\\/]/,
+                priority: 10,
+              },
+              { name: 'primevue', test: /[\\/]node_modules[\\/](primevue|@primevue)[\\/]/ },
+              { name: 'vue', test: /[\\/]node_modules[\\/](vue|@vue)[\\/]/ },
+            ],
+          },
+        },
+      },
+    },
     server: {
       host: '127.0.0.1',
       port: 5173,

@@ -30,6 +30,7 @@ Entry 负责认证与目标中继，Proxy Registry 不承载代理数据。
 历史测试基线：
 
 - [最高吞吐历史基线与复测说明](docs/MAX_THROUGHPUT_REPORT.md)
+- [移除 rate limit 的本机吞吐对比](docs/RATE_LIMIT_THROUGHPUT_COMPARISON.md)
 
 ## 核心能力
 
@@ -67,7 +68,7 @@ flowchart LR
 
 ### 前置条件
 
-- Rust `1.98.1`（与主要 CI 和发布工作流一致）。
+- Rust `1.100.1`（与核心 Rust 和桌面 CI 一致）。
 - C/C++ 构建工具、`pkg-config` 和 OpenSSL 开发库。
 - Registry 前端需要 Node.js `24`；桌面 UI 在 CI 使用 Node.js `22`。
 - Android 构建还需要 JDK 17、Android Platform 35、Build Tools 35.0.0 和 NDK
@@ -76,8 +77,8 @@ flowchart LR
 ### 构建核心 workspace
 
 ```bash
-# 以锁定依赖构建全部 Rust crate
-cargo build --workspace --all-targets --release --locked
+# 以锁定依赖构建核心 Rust crate
+cargo build --workspace --exclude desktop-agent-ui --all-targets --release --locked
 
 # 单独构建数据面与控制面
 cargo build -p proxy-entry --release --locked
@@ -122,6 +123,9 @@ npm ci
 npm run tauri dev
 ```
 
+Desktop UI 支持 Windows、macOS 和 Linux。Linux 构建依赖、安装包与 TUN 权限设置见
+[Linux 桌面运行说明](docs/SETUP.md#linux-desktop)。
+
 生产 Agent 从登录后的受管 profile 取得用户名、私钥和 Entry 地址。产品 `desktop-agent`
 命令行不会接受旧的公开 Proxy 地址参数；需要固定地址的端到端测试必须使用测试专用
 `desktop-agent-integration-harness`，参见[测试指南](docs/TESTING.md#4-本地端到端测试)。
@@ -163,7 +167,7 @@ Proxy Entry 的主要配置为：
 ```bash
 ./scripts/check-source-line-limits.sh
 bash ./scripts/test-proxy-deployment-layout.sh
-cargo test --workspace --locked
+cargo test --workspace --exclude desktop-agent-ui --locked
 ```
 
 端到端测试需要启动 mock target、Proxy Entry 和测试专用 Agent harness。性能工具还可以测量

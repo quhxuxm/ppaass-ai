@@ -2,7 +2,7 @@
 
 ## Build All
 build-all:
-	cargo build --release --workspace
+	cargo build --release --workspace --exclude desktop-agent-ui
 
 ## Build Individual Components
 build-agent:
@@ -27,7 +27,7 @@ dev-proxy-entry:
 
 ## Testing
 test:
-	cargo test --workspace
+	cargo test --workspace --exclude desktop-agent-ui
 
 test-integration:
 	./run-tests.sh integration
@@ -46,10 +46,10 @@ fmt:
 	cargo fmt --all
 
 clippy:
-	cargo clippy --workspace -- -D warnings
+	cargo clippy --workspace --exclude desktop-agent-ui -- -D warnings
 
 check:
-	cargo check --workspace
+	cargo check --workspace --exclude desktop-agent-ui
 
 ## Clean
 clean:

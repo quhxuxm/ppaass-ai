@@ -770,7 +770,7 @@ flowchart LR
 典型运行顺序：
 
 ```bash
-cargo build --release --workspace --locked
+cargo build --release --workspace --exclude desktop-agent-ui --locked
 
 # 终端 1
 ./run-tests.sh mock-target

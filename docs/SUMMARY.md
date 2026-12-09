@@ -78,8 +78,8 @@ flowchart LR
 
 | 场景 | 入口 |
 | --- | --- |
-| 本地构建 | `cargo build --workspace --all-targets --release --locked` |
-| Rust 验证 | `cargo test --workspace --locked` |
+| 核心 Rust 构建 | `cargo build --workspace --exclude desktop-agent-ui --all-targets --release --locked` |
+| Rust 验证 | [核心与桌面测试命令](TESTING.md#2-合并前的最小验证集) |
 | 结构/部署契约 | `./scripts/check-source-line-limits.sh`、`bash ./scripts/test-proxy-deployment-layout.sh` |
 | 本地 Agent–Entry–mock 端到端 | [测试指南](TESTING.md#4-本地端到端测试) |
 | 前端与 Android 验证 | [测试指南](TESTING.md) |

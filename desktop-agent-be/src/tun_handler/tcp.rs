@@ -10,35 +10,22 @@ use super::network::{address_for_tun_target, reject_tun_target};
 use crate::error::{AgentError, Result};
 use crate::tcp_relay::{TcpRelayOptions, relay_tcp_bidirectional};
 use crate::telemetry;
-use crate::yamux_session::YamuxSessionManager;
-use common::{BindInterface, bind_socket_to_interface};
-use socket2::{Domain, Protocol, Socket, TcpKeepalive, Type};
 use std::future::Future;
 use std::net::SocketAddr;
-#[cfg(windows)]
-use std::os::windows::io::AsRawSocket;
-use std::time::Duration;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use tokio::net::{TcpSocket, TcpStream};
-use tokio::time::timeout;
 use tracing::debug;
-#[cfg(windows)]
-use windows_sys::Win32::Networking::WinSock::{IPPROTO_TCP, SOCKET, SOCKET_ERROR, setsockopt};
 
-/// macOS 待机恢复后 scoped route 可能短暂失效，避免直连卡到系统 TCP 超时。
-const DIRECT_TCP_CONNECT_TIMEOUT: Duration = Duration::from_secs(3);
-const DIRECT_TCP_SOCKET_BUFFER_SIZE: usize = 1024 * 1024;
-#[cfg(windows)]
-const DIRECT_TCP_MAX_RETRANSMIT_SECS: u32 = 30;
-#[cfg(windows)]
-const TCP_MAXRT: i32 = 5;
 const TUN_TCP_PREFETCH_LIMIT: usize = 64 * 1024;
 const TUN_TCP_PREFETCH_CHUNK: usize = 16 * 1024;
 
+mod direct;
 mod proxy_connect;
 
-use proxy_connect::connect_proxy_stream_with_tun_prefetch;
-pub use proxy_connect::{proxy_target_address, tls_client_hello_server_name};
+use direct::{DirectTcpRefreshContext, connect_direct_tcp_with_refresh};
+use proxy_connect::{connect_proxy_stream_with_tun_prefetch, prefetch_tls_sni_for_ip};
+pub use proxy_connect::{
+    direct_rule_tls_server_name, proxy_target_address, tls_client_hello_server_name,
+};
 
 pub(super) async fn handle_tun_tcp(
     mut client: netstack_smoltcp::TcpStream,
@@ -79,10 +66,6 @@ pub(super) async fn handle_tun_tcp(
         direct_target = Some(target);
     }
 
-    // 2. 缓存中已知 IP -> 域名映射且命中域名规则：仍然使用原始 IP 直连。
-    //    这里的域名只来自 proxy DNS 缓存，不触发 agent 本机 DNS 解析，也不再
-    //    从 TCP payload 读取 TLS SNI/HTTP Host。这样 TUN 数据面不会因为首包
-    //    嗅探和补发逻辑影响视频分片下载。
     if direct_target.is_none()
         && !proxy_dns_request
         && direct_checker.has_domain_direct_rules()
@@ -115,7 +98,30 @@ pub(super) async fn handle_tun_tcp(
         proxy_reason = Some(format!("缓存域名 {domain}"));
     }
 
-    if let Some(connect_target) = direct_target {
+    // Windows Teams/WebView2 可用 DoH，DNS 映射缺失时按 TLS SNI 判定直连。
+    let mut sni_prefetched = Vec::new();
+    if direct_target.is_none()
+        && !proxy_dns_request
+        && direct_checker.has_domain_direct_rules()
+        && address.port() == 443
+        && matches!(
+            address,
+            protocol::Address::Ipv4 { .. } | protocol::Address::Ipv6 { .. }
+        )
+    {
+        sni_prefetched = prefetch_tls_sni_for_ip(&mut client, &address).await?;
+        if let Some(host) = direct_rule_tls_server_name(&sni_prefetched, &direct_checker) {
+            debug!(
+                "TUN TCP TLS SNI 域名规则命中：{} ({host})，改为直连",
+                target
+            );
+            direct_target = Some(target);
+        }
+    }
+
+    if let Some(connect_target) =
+        direct_target.filter(|target| direct_egress.can_direct(target.ip()))
+    {
         // 直连规则命中时绕过 proxy，直接连接真实目标。
         let target_str = target_label.as_str();
         let direct_connect = connect_direct_tcp_with_refresh(DirectTcpRefreshContext {
@@ -126,8 +132,12 @@ pub(super) async fn handle_tun_tcp(
             udp_sessions: udp_sessions.as_ref(),
             tun_networks,
         });
-        let (mut target_stream, prefetched) =
+        let (mut target_stream, mut prefetched) =
             connect_with_tun_prefetch(&mut client, direct_connect, target_str).await?;
+        if !sni_prefetched.is_empty() {
+            sni_prefetched.append(&mut prefetched);
+            prefetched = sni_prefetched;
+        }
         write_prefetched(&mut target_stream, &prefetched).await?;
         match relay_tcp_bidirectional(
             &mut client,
@@ -150,6 +160,13 @@ pub(super) async fn handle_tun_tcp(
         return Ok(());
     }
 
+    if direct_target.is_some() {
+        debug!(
+            "TUN TCP 直连缺少同地址族物理源地址，回退 proxy：{}",
+            target_label
+        );
+    }
+
     // 默认路径通过 proxy session manager 获取已认证 proxy 流，再做双向拷贝。
     if proxy_dns_request {
         debug!("TUN TCP DNS -> 代理 -> {}", target_label);
@@ -160,13 +177,12 @@ pub(super) async fn handle_tun_tcp(
     if !proxy_dns_request {
         debug!("TUN TCP 代理目标：{}", proxy_label);
     }
-    // TUN TCP 不再抢读首包做 SNI/Host 嗅探。proxy 路径直接把原始字节流交给
-    // copy_bidirectional，中间没有“已读首段再补发”的状态，减少短连接分片卡顿点。
     let (connected, prefetched) = connect_proxy_stream_with_tun_prefetch(
         &mut client,
         tcp_sessions.as_ref(),
         proxy_address,
         &proxy_label,
+        sni_prefetched,
     )
     .await?;
     let mut proxy_io = connected.into_async_io();
@@ -263,124 +279,3 @@ where
     remote.flush().await?;
     Ok(())
 }
-
-async fn connect_direct_tcp(
-    target: SocketAddr,
-    bind_interface: Option<&BindInterface>,
-) -> std::io::Result<TcpStream> {
-    // TUN 直连也要绑定物理接口，否则系统默认路由已指向 TUN 时会出现自回环。
-    let socket = Socket::new(
-        Domain::for_address(target),
-        Type::STREAM,
-        Some(Protocol::TCP),
-    )?;
-    bind_socket_to_interface(&socket, bind_interface, target)?;
-    tune_direct_tcp_socket(&socket, target);
-    enable_direct_tcp_keepalive(&socket, target);
-    socket.set_nonblocking(true)?;
-
-    let socket = TcpSocket::from_std_stream(socket.into());
-    timeout(DIRECT_TCP_CONNECT_TIMEOUT, socket.connect(target))
-        .await
-        .map_err(|_| {
-            std::io::Error::new(
-                std::io::ErrorKind::TimedOut,
-                format!("TUN TCP 直连 {target} 超时"),
-            )
-        })?
-}
-
-struct DirectTcpRefreshContext<'a> {
-    target: SocketAddr,
-    target_str: &'a str,
-    direct_egress: &'a super::TunDirectEgress,
-    tcp_sessions: &'a YamuxSessionManager,
-    udp_sessions: &'a crate::yamux_session::YamuxSessionManager,
-    tun_networks: super::network::TunNetworks,
-}
-
-async fn connect_direct_tcp_with_refresh(
-    context: DirectTcpRefreshContext<'_>,
-) -> Result<TcpStream> {
-    let DirectTcpRefreshContext {
-        target,
-        target_str,
-        direct_egress,
-        tcp_sessions,
-        udp_sessions,
-        tun_networks,
-    } = context;
-    let initial_bind_interface = direct_egress.bind_interface(target.ip());
-    match connect_direct_tcp(target, initial_bind_interface.as_ref()).await {
-        Ok(stream) => Ok(stream),
-        Err(first_err) => {
-            debug!(
-                "TUN TCP 直连首次失败，刷新物理出口后重试：target={} bind_interface={:?} error={}",
-                target_str, initial_bind_interface, first_err
-            );
-            let refreshed_bind_interface = direct_egress
-                .refresh_after_direct_failure(target.ip(), tcp_sessions, udp_sessions, tun_networks)
-                .await;
-            match connect_direct_tcp(target, refreshed_bind_interface.as_ref()).await {
-                Ok(stream) => Ok(stream),
-                Err(retry_err) => {
-                    // 这里刻意不做 agent 侧域名解析兜底。
-                    // TUN 流量进来时系统/应用已经完成了解析，agent 看到的是原始目标 IP；
-                    // 如果直连失败后再用 agent 本机 DNS 重新解析域名，会改变客户端实际
-                    // 选择的 CDN/出口语义，也会和“域名由 proxy 端解析”的安全要求冲突。
-                    // 因此直连失败只刷新物理出口重试同一个 IP，不把域名解析拉回 agent。
-                    Err(AgentError::Connection(format!(
-                        "直连 {target_str} 失败：首次错误={first_err}；刷新物理出口后重试错误={retry_err}"
-                    )))
-                }
-            }
-        }
-    }
-}
-
-fn enable_direct_tcp_keepalive(socket: &Socket, target: SocketAddr) {
-    let keepalive = TcpKeepalive::new()
-        .with_time(Duration::from_secs(60))
-        .with_interval(Duration::from_secs(30))
-        .with_retries(4);
-
-    if let Err(err) = socket.set_tcp_keepalive(&keepalive) {
-        debug!("TUN TCP 直连 keepalive 设置失败 target={target}: {err}");
-    }
-}
-
-fn tune_direct_tcp_socket(socket: &Socket, target: SocketAddr) {
-    if let Err(error) = socket.set_tcp_nodelay(true) {
-        debug!("TUN TCP 直连 TCP_NODELAY 设置失败 target={target}: {error}");
-    }
-    if let Err(error) = socket.set_recv_buffer_size(DIRECT_TCP_SOCKET_BUFFER_SIZE) {
-        debug!("TUN TCP 直连接收缓冲设置失败 target={target}: {error}");
-    }
-    if let Err(error) = socket.set_send_buffer_size(DIRECT_TCP_SOCKET_BUFFER_SIZE) {
-        debug!("TUN TCP 直连发送缓冲设置失败 target={target}: {error}");
-    }
-    set_windows_direct_tcp_max_retransmit(socket, target);
-}
-
-#[cfg(windows)]
-fn set_windows_direct_tcp_max_retransmit(socket: &Socket, target: SocketAddr) {
-    let seconds = DIRECT_TCP_MAX_RETRANSMIT_SECS;
-    let result = unsafe {
-        setsockopt(
-            socket.as_raw_socket() as SOCKET,
-            IPPROTO_TCP,
-            TCP_MAXRT,
-            (&seconds as *const u32).cast(),
-            std::mem::size_of_val(&seconds) as i32,
-        )
-    };
-    if result == SOCKET_ERROR {
-        debug!(
-            "TUN TCP 直连 TCP_MAXRT 设置失败 target={target}: {}",
-            std::io::Error::last_os_error()
-        );
-    }
-}
-
-#[cfg(not(windows))]
-fn set_windows_direct_tcp_max_retransmit(_socket: &Socket, _target: SocketAddr) {}

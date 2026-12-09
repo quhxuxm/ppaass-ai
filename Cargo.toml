@@ -8,6 +8,7 @@ members = [
     "protocol",
     "tests",
     "android-agent/native",
+    "desktop-agent-ui/src-tauri",
 ]
 resolver = "2"
 
@@ -26,17 +27,17 @@ inherits = "release"
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
-authors = ["PPAASS Team"]
-license = "MIT"
 
 [workspace.dependencies]
+common = { path = "common" }
+desktop-agent-be = { path = "desktop-agent-be" }
+protocol = { path = "protocol" }
 tokio = { version = "1.53.1", features = ["full", "tracing"] }
 tokio-yamux = "0.3.20"
 tokio-util = { version = "0.7.19", features = ["codec", "io"] }
 serde = { version = "1.0.229", features = ["derive", "std", "rc"] }
 serde_json = { version = "1.0.151", features = ["std"] }
 bitcode = { version = "0.6.9", features = ["serde"] }
-config = "0.15.25"
 # clap 4.6.x pulls proc-macro2 1.0.106+, which conflicts with tun-rs 2.8.x's
 # Windows c2rust-bitfields proc-macro pins. Keep the newest compatible release.
 clap = { version = "=4.6.6", features = ["derive"] }
@@ -50,7 +51,6 @@ fast-socks5 = "1.0.0"
 hyper = { version = "1.11.0", features = ["full"] }
 hyper-util = { version = "0.1.20", features = ["full"] }
 http-body-util = "0.1.5"
-deadpool = "0.13.0"
 toml = "1.1.2"
 time = { version = "0.3.55", features = ["parsing"] }
 rsa = { version = "0.9.10", features = ["sha2"] }
@@ -74,8 +74,6 @@ pretty-hex = "0.4.2"
 hickory-proto = { version = "0.26.1", default-features = false, features = [
     "std",
 ] }
-ratatui = "0.30.2"
-crossterm = "0.29.0"
 hdrhistogram = "7.6.0"
 sysinfo = "0.39.6"
 async-socks5 = "0.6.0"
@@ -112,3 +110,12 @@ reqwest = { version = "0.13.4", default-features = false, features = [
 ] }
 url = "2.5.8"
 zeroize = "1.9.0"
+toml_edit = "0.25.12"
+tauri = "2.13.0"
+tauri-build = "2.8.0"
+tauri-plugin-notification = "2"
+tauri-plugin-single-instance = "2.4.2"
+getrandom = "0.3.4"
+windows-service = "0.8.1"
+rcgen = "0.13"
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
