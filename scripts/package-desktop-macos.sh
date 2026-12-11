@@ -8,13 +8,15 @@ OUT_DIR="$ROOT/dist/macos"
 APP_DIR="$OUT_DIR/$APP_NAME.app"
 
 rm -rf "$OUT_DIR"
-mkdir -p "$APP_DIR/Contents/MacOS" "$APP_DIR/Contents/Resources/config"
+mkdir -p "$APP_DIR/Contents/MacOS" "$APP_DIR/Contents/Resources/config" "$APP_DIR/Contents/Resources/icons"
 
 cargo build --release --locked -p desktop-agent-ui --manifest-path "$ROOT/Cargo.toml"
 
 cp "$ROOT/target/release/desktop-agent-ui" "$APP_DIR/Contents/MacOS/desktop-agent-ui"
 cp "$ROOT/config/agent.toml" "$APP_DIR/Contents/Resources/config/agent.toml"
 cp "$ROOT/desktop-agent-ui/icons/icon.icns" "$APP_DIR/Contents/Resources/icon.icns"
+cp "$ROOT/desktop-agent-ui/icons/app-icon.svg" "$APP_DIR/Contents/Resources/icons/app-icon.svg"
+cp "$ROOT/desktop-agent-ui/icons/icon.png" "$APP_DIR/Contents/Resources/icons/icon.png"
 
 cat > "$APP_DIR/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>

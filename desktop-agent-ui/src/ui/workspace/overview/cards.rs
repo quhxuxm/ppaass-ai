@@ -1,3 +1,4 @@
+use super::drag::OverviewCardDrag;
 use super::*;
 
 impl WorkspaceView {
@@ -26,15 +27,7 @@ impl WorkspaceView {
             "tun" => "TUN",
             _ => "共享策略",
         };
-        let subtitle = if key == "status" {
-            self.agent
-                .binary_path
-                .as_ref()
-                .map(|path| crate::logic::formatters::short_path(Some(path)))
-                .unwrap_or_else(|| "桌面代理".to_string())
-        } else {
-            String::new()
-        };
+        let subtitle = String::new();
         let badge = match key {
             "status" => Some((
                 if self.agent.running {
@@ -88,47 +81,7 @@ impl WorkspaceView {
         };
 
         let content: AnyElement = match key {
-            "status" => {
-                let tiles = [
-                    ("当前转发", active_forwarding_label(summary)),
-                    ("代理入口", summary.listen_addr.clone()),
-                    (
-                        "传输策略",
-                        transport_mode_label(&summary.transport_mode).to_string(),
-                    ),
-                    ("压缩", summary.compression_mode.clone()),
-                    ("日志", summary.log_level.clone()),
-                ];
-                let mut grid = Vec::new();
-                for (label, value) in tiles {
-                    grid.push(
-                        div()
-                            .flex()
-                            .flex_col()
-                            .gap_1()
-                            .min_w(px(140.0))
-                            .flex_1()
-                            .p_2()
-                            .rounded(px(8.0))
-                            .bg(accent.opacity(0.05))
-                            .child(div().text_xs().text_color(fg_muted).child(label))
-                            .child(
-                                div()
-                                    .text_sm()
-                                    .font_weight(gpui::FontWeight::MEDIUM)
-                                    .text_color(fg)
-                                    .child(value),
-                            )
-                            .into_any_element(),
-                    );
-                }
-                div()
-                    .flex()
-                    .flex_wrap()
-                    .gap_2()
-                    .children(grid)
-                    .into_any_element()
-            }
+            "status" => super::status::status_card(summary, border, fg, fg_muted, accent),
             "proxy" => kv_list(
                 &[
                     ("监听", summary.listen_addr.clone()),
@@ -179,47 +132,38 @@ impl WorkspaceView {
             ),
         };
 
-        let prev_key = card.key.clone();
-        let next_key = card.key.clone();
+        let drag_key = card.key.clone();
+        let drag_label = title.to_string();
+        let target_key = card.key.clone();
         let mut trailing = div().flex().items_center().gap_2();
-        trailing = trailing.child(
-            div()
-                .flex()
-                .items_center()
-                .gap_1()
-                .child(
-                    div()
-                        .id(SharedString::from(format!("card-prev-{key}")))
-                        .px(px(5.0))
-                        .rounded(px(5.0))
-                        .text_xs()
-                        .text_color(fg_muted)
-                        .cursor_pointer()
-                        .child("‹")
-                        .on_click(cx.listener(move |view, _: &ClickEvent, _, cx| {
-                            view.prefs.update(cx, |prefs, cx| {
-                                prefs.move_overview_card(&prev_key, -1, cx)
-                            });
-                        })),
-                )
-                .child(
-                    div()
-                        .id(SharedString::from(format!("card-next-{key}")))
-                        .px(px(5.0))
-                        .rounded(px(5.0))
-                        .text_xs()
-                        .text_color(fg_muted)
-                        .cursor_pointer()
-                        .child("›")
-                        .on_click(cx.listener(move |view, _: &ClickEvent, _, cx| {
-                            view.prefs
-                                .update(cx, |prefs, cx| prefs.move_overview_card(&next_key, 1, cx));
-                        })),
-                ),
-        );
         if let Some((label, color)) = badge {
             trailing = trailing.child(crate::ui::widgets::badge(label, color));
         }
+        trailing = trailing.child(
+            div()
+                .id(SharedString::from(format!("card-drag-{key}")))
+                .flex()
+                .items_center()
+                .justify_center()
+                .size(px(28.0))
+                .rounded(px(7.0))
+                .cursor_pointer()
+                .text_color(fg_muted)
+                .hover(move |style| style.bg(accent.opacity(0.12)).text_color(accent))
+                .child(
+                    gpuikit::DefaultIcons::move_()
+                        .flex_none()
+                        .size(px(16.0))
+                        .text_color(fg_muted),
+                )
+                .on_drag(
+                    OverviewCardDrag {
+                        key: drag_key,
+                        label: drag_label,
+                    },
+                    super::drag::card_drag_ghost,
+                ),
+        );
         let header = div()
             .flex()
             .items_start()
@@ -231,8 +175,8 @@ impl WorkspaceView {
                     .flex_col()
                     .child(
                         div()
-                            .text_sm()
-                            .font_weight(gpui::FontWeight::SEMIBOLD)
+                            .text_size(px(18.0))
+                            .font_weight(gpui::FontWeight::BOLD)
                             .text_color(fg)
                             .child(title),
                     )
@@ -247,12 +191,17 @@ impl WorkspaceView {
             .flex()
             .flex_col()
             .gap_3()
-            .p_4()
-            .rounded(px(12.0))
+            .p_5()
+            .rounded(px(14.0))
             .border_1()
             .border_color(border)
             .bg(surface)
             .when(card.span < 12, |this| this.flex_1())
+            .on_drop(cx.listener(move |view, drag: &OverviewCardDrag, _, cx| {
+                view.prefs.update(cx, |prefs, cx| {
+                    prefs.reorder_overview_card(&drag.key, &target_key, cx)
+                });
+            }))
             .child(header)
             .child(content)
             .into_any_element()

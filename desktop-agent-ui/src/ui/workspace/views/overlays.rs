@@ -8,6 +8,9 @@ use crate::ui::widgets::{accent_button, badge, ghost_button};
 
 impl WorkspaceView {
     pub(crate) fn overlay_layer(&mut self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        if self.topbar_more_open {
+            return Some(self.topbar_more_menu(cx));
+        }
         if self.proxy_open {
             return Some(self.proxy_dialog(cx));
         }

@@ -19,6 +19,8 @@ use desktop_agent_be::telemetry::DnsResolutionRecord;
 
 mod cards;
 mod dns;
+mod drag;
+mod status;
 
 impl WorkspaceView {
     pub(super) fn render_overview(&mut self, cx: &mut Context<Self>) -> AnyElement {

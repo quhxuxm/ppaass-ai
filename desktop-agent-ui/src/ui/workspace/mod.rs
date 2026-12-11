@@ -125,6 +125,7 @@ pub struct WorkspaceView {
     pub(super) rule_draft: String,
     pub(super) rule_group: &'static str,
     pub(super) rule_draft_input: Entity<InputState>,
+    pub(super) topbar_more_open: bool,
     pub(super) proxy_open: bool,
     pub(super) proxy_loading: bool,
     pub(super) proxy_switching: bool,

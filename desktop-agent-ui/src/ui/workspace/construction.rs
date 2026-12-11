@@ -75,6 +75,7 @@ impl WorkspaceView {
             rule_draft: String::new(),
             rule_group: "wildcard",
             rule_draft_input: cx.new(InputState::new_singleline),
+            topbar_more_open: false,
             proxy_open: false,
             proxy_loading: false,
             proxy_switching: false,

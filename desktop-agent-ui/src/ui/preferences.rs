@@ -100,6 +100,24 @@ impl Preferences {
         cx.notify();
     }
 
+    pub fn reorder_overview_card(&mut self, from: &str, to: &str, cx: &mut Context<Self>) {
+        if from == to {
+            return;
+        }
+        let mut order = self.overview_card_order();
+        let Some(from_index) = order.iter().position(|item| item == from) else {
+            return;
+        };
+        let Some(to_index) = order.iter().position(|item| item == to) else {
+            return;
+        };
+        let key = order.remove(from_index);
+        order.insert(to_index, key);
+        self.settings.overview_card_order = order;
+        self.persist();
+        cx.notify();
+    }
+
     fn persist(&self) {
         if let Err(error) = save(self.services.paths(), &self.settings) {
             tracing::warn!(%error, "保存界面设置失败");
