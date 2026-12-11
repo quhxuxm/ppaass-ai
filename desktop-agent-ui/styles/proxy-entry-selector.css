@@ -35,15 +35,30 @@
   align-items: center;
   gap: 12px;
 }
- .proxy-entry-dialog {
-  height: auto;
+
+.proxy-entry-dialog .proxy-entry-actions .p-button {
+  min-width: 0;
+  min-height: 0;
+  height: 2.01em;
+  border-radius: 6px;
+  padding: 0.375rem 0.625rem;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.app-light .proxy-entry-dialog .proxy-entry-actions .p-button-info {
+  color: #0ea5e9;
+  border-color: #bae6fd;
+}
+.proxy-entry-dialog {
+  height: fit-content;
   max-height: calc(100dvh - 48px);
   display: flex;
   flex-direction: column;
   overflow: hidden;
   border: 1px solid var(--app-border);
 }
- .proxy-entry-dialog .p-dialog-content {
+.proxy-entry-dialog .p-dialog-content {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
@@ -106,24 +121,6 @@
   cursor: pointer;
   outline: none;
   transition: border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
-}
-
-.proxy-entry-option:hover,
-.proxy-entry-option:focus-visible {
-  border-color: #8ea7ef;
-  box-shadow: 0 0 0 3px rgba(65, 105, 225, 0.09);
-}
-
-.proxy-entry-option.current {
-  border-color: color-mix(in srgb, var(--app-success) 72%, var(--app-border));
-  background: color-mix(in srgb, var(--app-success) 9%, var(--app-surface));
-  box-shadow: inset 3px 0 0 var(--app-success);
-}
-
-.proxy-entry-option.pending {
-  border-color: var(--app-primary);
-  background: color-mix(in srgb, var(--app-primary) 10%, var(--app-surface));
-  box-shadow: inset 3px 0 0 var(--app-primary);
 }
 
 .proxy-entry-option-copy {

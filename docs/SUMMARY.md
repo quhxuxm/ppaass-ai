@@ -25,7 +25,7 @@ flowchart LR
 | 组件 | 目录 | 责任 |
 | --- | --- | --- |
 | Desktop Agent backend | `desktop-agent-be/` | HTTP/SOCKS5、TUN、direct-access、传输管理、TUN/DNS/PCAP 支撑 |
-| Desktop UI | `desktop-agent-ui/` | Tauri 2 + Leptos 登录、配置、诊断、流量和抓包界面；嵌入 Agent 后端 |
+| Desktop UI | `desktop-agent-ui/` | Tauri 2 + Dioxus 登录、配置、诊断、流量和抓包界面；嵌入 Agent 后端 |
 | Android Agent | `android-agent/` | Android UI、`VpnService`、JNI 和 Rust native TUN/代理实现 |
 | Proxy Entry | `proxy-entry/` | TCP/raw UDP 接入、用户认证、目标 TCP/UDP/DNS relay、授权快照与访问批次 |
 | Proxy Registry | `proxy-registry/` | Axum API、账户/设备/密钥/权限、Entry 目录、审计、Vue 管理前端 |

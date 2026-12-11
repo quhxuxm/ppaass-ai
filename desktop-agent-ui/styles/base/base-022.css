@@ -24,12 +24,6 @@ html.app-light .rule-chip-remove {
   color: var(--theme-primary-strong);
 }
 
-html.app-light .preset-list .p-button {
-  border-color: rgba(var(--theme-primary-rgb), 0.18) !important;
-  background: #ffffff !important;
-  color: var(--theme-primary-strong) !important;
-}
-
 /* DNS 记录与 Android 状态页保持同一层级：固定工具栏、连续列表和固定圆角外框。 */
 .dns-record-content {
   display: grid;
@@ -182,18 +176,6 @@ html.app-dark .dns-record-frame .dns-record-row {
 html.app-light .dns-record-frame .dns-record-row:last-child,
 html.app-dark .dns-record-frame .dns-record-row:last-child {
   border-bottom: 0;
-}
-
-.dns-record-frame .dns-record-row.interactive:hover,
-.dns-record-frame .dns-record-row.interactive:focus-visible {
-  border-color: var(--app-border-soft);
-  background: color-mix(in srgb, var(--app-primary) 5%, var(--app-surface));
-  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--app-primary) 55%, transparent);
-}
-
-.dns-record-frame .dns-record-row.interactive.selected,
-html.app-dark .dns-record-frame .dns-record-row.interactive.selected {
-  background: color-mix(in srgb, var(--app-primary) 9%, var(--app-surface));
 }
 
 .dns-record-frame .dns-record-row.interactive.direct {

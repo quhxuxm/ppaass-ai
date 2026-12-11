@@ -73,58 +73,14 @@ body,
     0 8px 18px rgba(60, 110, 200, 0.1);
 }
 
-.nav-button.p-button.active {
-  background:
-    linear-gradient(135deg, rgba(60, 110, 200, 0.12), rgba(35, 167, 125, 0.08)),
-    rgba(255, 255, 255, 0.76) !important;
-  box-shadow:
-    inset 3px 0 0 rgba(60, 110, 200, 0.42),
-    0 8px 18px rgba(60, 110, 200, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
-}
-
 .p-button.p-button-primary,
 .toolbar .p-button.p-button-primary {
   border: 1px solid rgba(229, 185, 54, 0.58) !important;
-  background:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 251, 236, 0.96) 58%, rgba(255, 245, 250, 0.92) 100%) !important;
-  color: #253044 !important;
-  box-shadow:
-    0 10px 20px rgba(229, 185, 54, 0.13),
-    inset 0 1px 0 rgba(255, 255, 255, 0.82);
 }
 
-.p-button.p-button-primary:not(:disabled):hover,
-.toolbar .p-button.p-button-primary:not(:disabled):hover {
-  border-color: rgba(229, 185, 54, 0.7) !important;
-  background:
-    linear-gradient(135deg, #ffffff 0%, #fff8dd 58%, #ffedf5 100%) !important;
-  color: #253044 !important;
-  box-shadow:
-    0 12px 24px rgba(229, 185, 54, 0.18),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
-}
-
-.p-button.p-button-secondary,
-.toolbar .p-button.p-button-secondary,
-.p-button.p-button-outlined,
 .icon-button,
 .ghost-button {
   background: rgba(255, 255, 255, 0.84) !important;
-}
-
-.sidebar-toggle.p-button:hover,
-.nav-button.p-button:hover,
-.preset-button:hover,
-.rule-chip-remove:hover,
-.p-button.p-button-text:not(:disabled):hover,
-.p-button.p-button-outlined:not(:disabled):hover,
-.icon-button:hover:not(:disabled),
-.ghost-button:hover,
-.overview-drag-handle:hover {
-  border-color: rgba(35, 167, 125, 0.26) !important;
-  background: rgba(35, 167, 125, 0.08) !important;
-  color: #3c6ec8 !important;
 }
 
 .overview-card::before {
@@ -210,36 +166,6 @@ body,
   background:
     radial-gradient(circle at 28% 24%, rgba(223, 178, 46, 0.82), transparent 32%),
     linear-gradient(135deg, #cf477c 0%, #2f62bd 100%);
-}
-
-.nav-button.p-button.active {
-  background:
-    linear-gradient(135deg, rgba(47, 98, 189, 0.16), rgba(22, 154, 114, 0.1)),
-    rgba(255, 255, 255, 0.72) !important;
-  box-shadow:
-    inset 3px 0 0 rgba(47, 98, 189, 0.54),
-    0 8px 18px rgba(47, 98, 189, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
-}
-
-.p-button.p-button-primary,
-.toolbar .p-button.p-button-primary {
-  border-color: rgba(223, 178, 46, 0.72) !important;
-  background:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 248, 222, 0.98) 58%, rgba(255, 236, 245, 0.96) 100%) !important;
-  box-shadow:
-    0 10px 22px rgba(223, 178, 46, 0.18),
-    inset 0 1px 0 rgba(255, 255, 255, 0.86);
-}
-
-.p-button.p-button-primary:not(:disabled):hover,
-.toolbar .p-button.p-button-primary:not(:disabled):hover {
-  border-color: rgba(223, 178, 46, 0.86) !important;
-  background:
-    linear-gradient(135deg, #ffffff 0%, #fff3c9 58%, #ffe4f0 100%) !important;
-  box-shadow:
-    0 12px 26px rgba(223, 178, 46, 0.24),
-    inset 0 1px 0 rgba(255, 255, 255, 0.92) !important;
 }
 
 .overview-card:nth-child(4n + 1)::before {

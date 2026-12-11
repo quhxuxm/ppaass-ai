@@ -19,10 +19,6 @@
   font-size: 13px;
 }
 
-.rule-table-row:hover {
-  background: color-mix(in srgb, var(--app-primary) 5%, transparent);
-}
-
 .rule-table-scope {
   overflow: hidden;
   color: var(--app-text-muted);
@@ -63,17 +59,6 @@
   color: var(--app-text-muted);
   cursor: pointer;
   line-height: 0;
-}
-
-.rule-table-remove:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--app-primary) 48%, var(--app-border-soft));
-  background: color-mix(in srgb, var(--app-primary) 10%, transparent);
-  color: var(--app-primary-strong);
-}
-
-.rule-table-remove:focus-visible {
-  outline: 2px solid var(--app-primary);
-  outline-offset: 2px;
 }
 
 .rule-table-remove:disabled {
@@ -149,12 +134,6 @@
   cursor: pointer;
   font-weight: 700;
   box-shadow: 0 6px 14px rgba(15, 23, 42, 0.04);
-}
-
-.preset-button:hover {
-  border-color: #ffe58a;
-  background: #fff8d7;
-  color: #7c3aed;
 }
 
 .rule-toolbar {
@@ -296,22 +275,9 @@
   background-repeat: no-repeat;
 }
 
-.rule-chip-remove:focus-visible {
-  outline: 2px solid var(--app-primary);
-  outline-offset: -2px;
-}
-
-.rule-chip-remove:hover {
-  background: #fff1a3;
-}
-
 .rule-chip-remove:disabled {
   cursor: not-allowed;
   opacity: 0.45;
-}
-
-.rule-chip-remove:disabled:hover {
-  background: transparent;
 }
 
 .empty-rules {

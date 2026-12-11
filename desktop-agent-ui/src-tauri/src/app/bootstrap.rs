@@ -43,6 +43,8 @@ pub fn run() {
             restore_main_window(app);
         }))
         .setup(move |app| {
+            #[cfg(target_os = "linux")]
+            configure_wslg_window_buttons();
             install_bundled_agent_assets(app, &setup_logs).map_err(io::Error::other)?;
             if let Err(error) = restore_agent_login_on_startup(app.handle(), &setup_runtime) {
                 let message =
@@ -132,4 +134,22 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("error while running PPAASS Desktop Agent UI");
+}
+
+#[cfg(target_os = "linux")]
+fn configure_wslg_window_buttons() {
+    use gtk::prelude::GtkSettingsExt;
+
+    if !Path::new("/mnt/wslg/versions.txt").is_file() {
+        return;
+    }
+    let Some(settings) = gtk::Settings::default() else {
+        return;
+    };
+    let layout = settings.gtk_decoration_layout().unwrap_or_default();
+    let has_button = |button| layout.split([',', ':']).any(|item| item.trim() == button);
+    if !has_button("minimize") || !has_button("maximize") {
+        // Set GTK's client-side title bar layout for this process only.
+        settings.set_gtk_decoration_layout(Some(":minimize,maximize,close"));
+    }
 }

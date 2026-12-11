@@ -62,10 +62,6 @@
   overflow-wrap: anywhere;
 }
 
-.log-line:hover {
-  background: rgba(148, 163, 184, 0.12);
-}
-
 .log-line-trace {
   border-left-color: #94a3b8;
 }
@@ -211,10 +207,6 @@
   white-space: pre !important;
   overflow-wrap: normal !important;
   word-break: normal !important;
-}
-
-.toml-editor::selection {
-  background: rgba(255, 210, 31, 0.24);
 }
 
 .toml-line {

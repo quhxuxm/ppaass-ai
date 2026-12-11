@@ -1,5 +1,5 @@
-use leptos::ev::KeyboardEvent;
-use leptos::prelude::*;
+use crate::reactive::prelude::*;
+use web_sys::KeyboardEvent;
 
 use crate::bridge::{storage_get, storage_set};
 
@@ -10,7 +10,7 @@ const CARDS: [&str; 7] = [
 
 #[derive(Clone, Copy)]
 pub(super) struct OverviewLayout {
-    pub order: RwSignal<Vec<&'static str>>,
+    pub order: UiSignal<Vec<&'static str>>,
 }
 
 impl OverviewLayout {
@@ -32,7 +32,7 @@ impl OverviewLayout {
             }
         }
         Self {
-            order: RwSignal::new(order),
+            order: UiSignal::new(order),
         }
     }
 

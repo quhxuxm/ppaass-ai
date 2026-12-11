@@ -1,4 +1,4 @@
-use leptos::{html, prelude::*};
+use crate::reactive::prelude::*;
 use wasm_bindgen::JsCast;
 use web_sys::{Element, PointerEvent};
 
@@ -27,20 +27,20 @@ struct Gesture {
 
 #[derive(Clone, Copy)]
 pub(super) struct OverviewDrag {
-    pub grid: NodeRef<html::Div>,
-    pub ghost: RwSignal<Option<DragGhost>>,
-    pub hovered: RwSignal<Option<&'static str>>,
-    gesture: RwSignal<Option<Gesture>>,
+    pub grid: DomRef<web_sys::HtmlDivElement>,
+    pub ghost: UiSignal<Option<DragGhost>>,
+    pub hovered: UiSignal<Option<&'static str>>,
+    gesture: UiSignal<Option<Gesture>>,
     layout: OverviewLayout,
 }
 
 impl OverviewDrag {
     pub fn new(layout: OverviewLayout) -> Self {
         Self {
-            grid: NodeRef::new(),
-            ghost: RwSignal::new(None),
-            hovered: RwSignal::new(None),
-            gesture: RwSignal::new(None),
+            grid: DomRef::new(),
+            ghost: UiSignal::new(None),
+            hovered: UiSignal::new(None),
+            gesture: UiSignal::new(None),
             layout,
         }
     }
@@ -145,7 +145,7 @@ impl OverviewDrag {
         }) {
             return;
         }
-        let Some(gesture) = self.gesture.try_update(Option::take).flatten() else {
+        let Some(gesture) = self.gesture.take().flatten() else {
             return;
         };
         self.ghost.set(None);

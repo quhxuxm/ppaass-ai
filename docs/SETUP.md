@@ -140,7 +140,7 @@ Entry 在同一数值端口同时监听 TCP 与原生 UDP。它会使用 Control
    ```
 
 4. 在 UI 中启动 Agent。登录后的原生后端领取受管用户名、私钥、Agent access token 和
-   已分配的 Entry 地址；它们不会暴露给 Leptos WebView，也不应手动复制进仓库。
+   已分配的 Entry 地址；它们不会暴露给 Tauri WebView，也不应手动复制进仓库。
 
 产品 `desktop-agent` 命令行不会接受旧的公开 Proxy 地址参数，也不会在未认证状态下启动
 正常代理流量。若目的是集成测试，使用测试专用 harness，见[测试指南](TESTING.md#4-本地端到端测试)。

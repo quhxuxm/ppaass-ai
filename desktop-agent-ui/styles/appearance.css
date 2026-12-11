@@ -1,0 +1,326 @@
+/* The desktop webview and Android use the same surface and status colors. */
+:root[data-color-theme],
+:root[data-color-theme] .app-frame {
+  --app-bg: var(--palette-background);
+  --app-surface: var(--palette-surface);
+  --app-sidebar: var(--palette-surface);
+  --app-muted-surface: var(--palette-control);
+  --app-control: var(--palette-control);
+  --app-border: var(--palette-border);
+  --app-border-soft: var(--palette-border);
+  --app-text-strong: var(--palette-text);
+  --app-text: var(--palette-text);
+  --app-text-muted: var(--palette-muted);
+  --app-primary: var(--palette-accent, #3f5878);
+  --app-primary-strong: var(--app-primary);
+  --app-success: var(--palette-success);
+  --app-warning: var(--palette-warning);
+  --app-coral: var(--palette-danger);
+  --app-cyan: var(--palette-info);
+  --app-lemon: var(--palette-warning);
+  --app-violet: var(--app-primary);
+  --app-glass-shadow: none;
+  --theme-primary: var(--app-primary);
+  --theme-primary-strong: var(--app-primary-strong);
+  --theme-soft-surface: var(--palette-control);
+  --theme-text: var(--palette-text);
+  --theme-text-muted: var(--palette-muted);
+  --gauge-download: var(--palette-info);
+  --gauge-upload: var(--palette-upload);
+  --gauge-download-track: var(--palette-control);
+  --gauge-upload-track: var(--palette-control);
+  --capture-table-header: var(--palette-control);
+  --capture-table-stripe: var(--palette-background);
+  --capture-download-text: var(--palette-info);
+  --capture-download-background: var(--palette-info-soft);
+  --capture-upload-text: var(--palette-upload);
+  --capture-upload-background: var(--palette-upload-soft);
+  --palette-tint: 8%;
+  --palette-info-soft: color-mix(in srgb, var(--palette-info) var(--palette-tint), var(--palette-surface));
+  --palette-warning-soft: color-mix(in srgb, var(--palette-warning) var(--palette-tint), var(--palette-surface));
+  --palette-danger-soft: color-mix(in srgb, var(--palette-danger) var(--palette-tint), var(--palette-surface));
+  --palette-success-soft: color-mix(in srgb, var(--palette-success) var(--palette-tint), var(--palette-surface));
+  --palette-upload-soft: color-mix(in srgb, var(--palette-upload) var(--palette-tint), var(--palette-surface));
+  --palette-overlay-shadow: 0 8px 24px rgb(0 0 0 / 14%);
+}
+
+:root.app-dark[data-color-theme],
+:root.app-dark[data-color-theme] .app-frame {
+  --app-primary-strong: color-mix(in srgb, white 24%, var(--app-primary));
+  --palette-tint: 12%;
+  --palette-overlay-shadow: 0 8px 24px rgb(0 0 0 / 28%);
+}
+
+html[data-color-theme],
+html[data-color-theme] :is(body, .app-frame, .auth-gate) {
+  background: var(--palette-background);
+}
+
+html[data-color-theme] :is(.app-frame, .topbar, .overview-card)::before {
+  display: none;
+}
+
+html[data-color-theme] :is(.sidebar, .topbar, .auth-card, .panel.p-card, .overview-card, .card-group, .sidebar-account) {
+  background: var(--palette-surface);
+  border-color: var(--palette-border);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+html[data-color-theme] :is(.auth-card, .panel.p-card, .overview-card, .card-group) {
+  border-radius: 10px;
+}
+
+html[data-color-theme] :is(.auth-security-note, .metric-tile, .endpoint-row, .kv-row, .switch-row,
+  .forwarding-method, .method-fact, .policy-fact, .rule-scope-item, .rule-group, .rule-chip,
+  .rule-group-heading, .rule-table-group-heading, .capture-metric, .capture-output-setting,
+  .speed-gauge, .hourly-bars, .admin-request-card, .approval-proxy-list, .approval-account,
+  .capture-detail-grid > div, .capture-payload > div, .capture-protocol-analysis details,
+  .sidebar-account-avatar, .section-note, .topbar-more-section, .topbar-runtime-facts, .proxy-entry-option,
+  .policy-section, .rule-create, .rule-inventory) {
+  background: var(--palette-control);
+  border-color: var(--palette-border);
+  box-shadow: none;
+}
+
+html[data-color-theme] :is(.auth-security-note, .auth-security-note strong) {
+  color: var(--palette-text);
+}
+
+html[data-color-theme] :is(.auth-brand-mark, .brand-mark, .theme-picker-dot) {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  filter: none;
+}
+
+html[data-color-theme] :is(.auth-eyebrow, .app-password-toggle, .topbar-runtime-copy, .topbar-runtime-facts) {
+  color: var(--palette-muted);
+}
+
+html[data-color-theme] :is(.p-dialog, .desktop-select-overlay, .desktop-calendar,
+  .topbar-more-panel, .p-popover, .p-tooltip-text, .overview-drag-ghost) {
+  background: var(--palette-surface);
+  color: var(--palette-text);
+  border-color: var(--palette-border);
+  box-shadow: var(--palette-overlay-shadow);
+  backdrop-filter: none;
+}
+
+html[data-color-theme] .desktop-calendar :is(.p-datepicker-header, .p-datepicker-time-picker) {
+  border-color: var(--palette-border);
+}
+
+html[data-color-theme] :is(.p-inputtext, .field .p-inputnumber .p-inputnumber-input, .field .p-select,
+  .p-textarea, .p-select, .app-select-native, .toml-editor, .toml-editor-shell, .auth-login-options input) {
+  background: var(--palette-control);
+  color: var(--palette-text);
+  border-color: var(--palette-border);
+  box-shadow: none;
+  border-radius: 8px;
+}
+
+html[data-color-theme] :is(.p-inputtext, .p-textarea, .p-select, .app-select-native):disabled {
+  color: var(--palette-muted);
+}
+
+html[data-color-theme] :is(.p-inputtext, .p-textarea)::placeholder {
+  color: var(--palette-muted);
+  opacity: 1;
+}
+
+html[data-color-theme] .p-toggleswitch-slider {
+  background: var(--palette-control);
+  border-color: var(--palette-border);
+  box-shadow: none;
+}
+
+html[data-color-theme] .p-toggleswitch-checked .p-toggleswitch-slider {
+  background: var(--palette-start);
+  border-color: var(--palette-start);
+}
+
+html[data-color-theme] .p-toggleswitch-checked .p-toggleswitch-handle {
+  background: var(--palette-on-bright);
+}
+
+html[data-color-theme] .p-button {
+  --button-fill: var(--palette-surface);
+  --button-text: var(--palette-text);
+  --button-border: var(--palette-border);
+  --button-tint: var(--palette-accent);
+}
+
+html[data-color-theme] :is(.p-button, .toolbar .p-button.p-button-primary,
+  .p-dialog .p-dialog-footer .p-button, .sidebar-account .sidebar-account-action.p-button) {
+  color: var(--button-text) !important;
+  background: var(--button-fill) !important;
+  border-color: var(--button-border) !important;
+  border-radius: 8px;
+  box-shadow: none !important;
+  transform: none;
+}
+
+html[data-color-theme] .p-button.p-button-text {
+  --button-fill: transparent;
+  --button-border: transparent;
+  --button-state-surface: var(--palette-surface);
+}
+
+html[data-color-theme] .p-button:is(.p-button-primary, .auth-submit):not(.p-button-text):not(.p-button-outlined) {
+  --button-fill: var(--palette-start);
+  --button-border: var(--palette-start);
+  --button-text: var(--palette-on-bright);
+  --button-tint: var(--palette-primary-shade, #000);
+}
+
+html[data-color-theme] .p-button:is(.p-button-danger, .p-button-warn, .p-button-success, .p-button-info) {
+  --button-fill: var(--status-fill);
+  --button-border: color-mix(in srgb, var(--status-color) 34%, var(--palette-border));
+  --button-text: var(--status-color);
+  --button-tint: var(--status-color);
+}
+
+html[data-color-theme] .p-button.p-button-icon-only.p-button-rounded {
+  border-radius: 8px;
+}
+
+html[data-color-theme] .nav-button.p-button {
+  --button-fill: transparent;
+  --button-border: transparent;
+  --button-state-surface: var(--palette-surface);
+}
+
+html[data-color-theme] .nav-button.p-button :is(.p-button-label, .nav-icon-plate) {
+  color: inherit;
+}
+
+html[data-color-theme] :is(.p-tag, .p-badge, .p-button, .toast, .p-message) {
+  --status-color: var(--palette-muted);
+  --status-fill: var(--palette-control);
+}
+
+html[data-color-theme] :is(.p-tag-info, .p-badge-info, .p-button-info, .toast.info) {
+  --status-color: var(--palette-info);
+  --status-fill: var(--palette-info-soft);
+}
+
+html[data-color-theme] :is(.p-tag-success, .p-badge-success, .p-button-success, .toast.success) {
+  --status-color: var(--palette-success);
+  --status-fill: var(--palette-success-soft);
+}
+
+html[data-color-theme] :is(.p-tag-warning, .p-tag-warn, .p-badge-warn, .p-button-warn) {
+  --status-color: var(--palette-warning);
+  --status-fill: var(--palette-warning-soft);
+}
+
+html[data-color-theme] :is(.p-tag-danger, .p-badge-danger, .p-button-danger, .toast.error, .p-message-error) {
+  --status-color: var(--palette-danger);
+  --status-fill: var(--palette-danger-soft);
+}
+
+html[data-color-theme] :is(.p-tag, .p-tag.p-tag-info, .p-badge, .p-badge.p-badge-info,
+  .toast.info, .toast.success, .toast.error, .p-message-error) {
+  background: var(--status-fill) !important;
+  color: var(--status-color) !important;
+  border-color: var(--palette-border);
+  box-shadow: none;
+}
+
+html[data-color-theme] .p-tag {
+  border-radius: 5px;
+}
+
+html[data-color-theme] :is(.app-icon, .nav-button.p-button .nav-icon-plate.p-button-icon) {
+  color: var(--palette-muted) !important;
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  filter: none;
+  transform: none;
+}
+
+html[data-color-theme] .app-icon::after {
+  display: none;
+}
+
+html[data-color-theme] :is(.p-button, .p-tag, .p-badge, .p-message, .toast) .app-icon {
+  color: inherit !important;
+}
+
+html[data-color-theme] .toolbar .topbar-power.p-button .app-icon {
+  color: var(--button-text) !important;
+}
+
+html[data-color-theme] .overview-drag-handle {
+  background: var(--palette-control) !important;
+  border-color: var(--palette-border) !important;
+  box-shadow: none !important;
+}
+
+html[data-color-theme] .app-icon-glyph,
+html[data-color-theme] .speed-meter {
+  filter: none;
+}
+
+html[data-color-theme] .speed-gauge:nth-child(n) {
+  background: var(--palette-surface);
+  border-color: var(--palette-border);
+}
+
+html[data-color-theme] :is(.speed-meter-track, .speed-meter-fill) {
+  stroke-width: 9;
+}
+
+html[data-color-theme] .traffic-grid-line {
+  stroke: var(--palette-border);
+}
+
+html[data-color-theme] .traffic-axis-label {
+  fill: var(--palette-muted);
+}
+
+html[data-color-theme] .traffic-line.download {
+  stroke: var(--palette-info);
+}
+
+html[data-color-theme] .traffic-line.upload {
+  stroke: var(--palette-upload);
+}
+
+html[data-color-theme] .traffic-area.download {
+  fill: var(--palette-info);
+  opacity: 0.12;
+}
+
+html[data-color-theme] .traffic-area.upload {
+  fill: var(--palette-upload);
+  opacity: 0.12;
+}
+
+html[data-color-theme] .legend-dot.download {
+  background: var(--palette-info);
+  box-shadow: none;
+}
+
+html[data-color-theme] .legend-dot.upload {
+  background: var(--palette-upload);
+  box-shadow: none;
+}
+
+html[data-color-theme] .toast::before {
+  background: var(--status-color);
+  box-shadow: none;
+}
+
+html[data-color-theme] :is(.p-selectbutton, .p-togglebutton) {
+  background: var(--palette-control);
+  border-color: var(--palette-border);
+  color: var(--palette-muted);
+}
+
+html[data-color-theme] .hourly-totals > :last-child {
+  --status-color: var(--palette-upload);
+  --status-fill: var(--palette-upload-soft);
+}

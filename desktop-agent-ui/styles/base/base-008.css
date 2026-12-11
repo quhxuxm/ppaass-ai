@@ -61,16 +61,6 @@
   border-color: rgba(20, 200, 216, 0.24);
 }
 
-.nav-button.p-button.active {
-  color: #151820;
-  text-shadow: none;
-}
-
-.nav-button.p-button.active .p-button-icon,
-.nav-button.p-button.active .p-button-label {
-  color: #151820;
-}
-
 .sidebar-status {
   border-color: rgba(255, 255, 255, 0.72);
   background:
@@ -130,38 +120,6 @@
 
 .toolbar .p-button:not(.p-button-icon-only) {
   min-width: 108px;
-}
-
-.p-button.p-button-primary,
-.toolbar .p-button.p-button-primary {
-  border-color: transparent;
-  background: linear-gradient(135deg, #ffd21f 0%, #ffb000 48%, #ff5a1f 100%);
-  color: #151820;
-  box-shadow: 0 14px 28px rgba(255, 174, 28, 0.28);
-}
-
-.p-button.p-button-danger,
-.toolbar .p-button.p-button-danger {
-  border-color: transparent;
-  background: linear-gradient(135deg, #e54658, #ff5a1f);
-  color: #ffffff;
-  box-shadow: 0 14px 28px rgba(255, 93, 93, 0.22);
-}
-
-.p-button.p-button-secondary,
-.toolbar .p-button.p-button-secondary,
-.p-button.p-button-outlined {
-  border-color: rgba(124, 58, 237, 0.22);
-  background: rgba(255, 255, 255, 0.52);
-  color: #43315f;
-}
-
-.p-button.p-button-secondary:hover,
-.toolbar .p-button.p-button-secondary:hover,
-.p-button.p-button-outlined:hover {
-  border-color: rgba(255, 210, 31, 0.5);
-  background: rgba(255, 255, 255, 0.78);
-  color: #7c3aed;
 }
 
 .p-tag,
@@ -260,18 +218,6 @@
   background:
     linear-gradient(180deg, rgba(255, 210, 31, 0.16), rgba(124, 58, 237, 0.12)),
     rgba(255, 255, 255, 0.5);
-}
-
-.field input:focus,
-.field select:focus,
-.field textarea:focus,
-.field .p-inputtext:enabled:focus,
-.field .p-select:not(.p-disabled).p-focus,
-.toml-editor-shell:focus-within {
-  border-color: rgba(255, 210, 31, 0.78);
-  box-shadow:
-    0 0 0 4px rgba(255, 210, 31, 0.2),
-    0 10px 24px rgba(124, 58, 237, 0.08);
 }
 
 .rule-chip {

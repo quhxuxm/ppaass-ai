@@ -67,11 +67,13 @@
   }
 
   .sidebar-account-copy,
-  .sidebar-logout.p-button .p-button-label {
+  .sidebar-logout.p-button .p-button-label,
+  .sidebar-account-action.p-button .p-button-label {
     display: none;
   }
 
-  .sidebar-logout.p-button {
+  .sidebar-logout.p-button,
+  .sidebar-account-action.p-button {
     justify-content: center;
     width: 40px;
     min-width: 40px;

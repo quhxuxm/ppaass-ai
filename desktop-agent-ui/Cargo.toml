@@ -2,7 +2,7 @@
 name = "desktop-agent-ui-web"
 version = "0.1.5"
 edition = "2024"
-description = "PPAASS Desktop Agent UI (Leptos)"
+description = "PPAASS Desktop Agent UI (Dioxus)"
 license = "MIT"
 publish = false
 
@@ -11,19 +11,21 @@ publish = false
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-leptos = { version = "0.8", features = ["csr"] }
-serde = { version = "1", features = ["derive"] }
-serde_json = "1"
-regex = "1"
-psl = "2"
-wasm-bindgen = "0.2"
-wasm-bindgen-futures = "0.4"
-js-sys = "0.3"
-gloo-timers = { version = "0.3", features = ["futures"] }
-console_error_panic_hook = "0.1"
+dioxus = { workspace = true, features = ["macro", "hooks", "signals", "html", "web"] }
+dioxus-primitives = { workspace = true, features = ["web"] }
+serde.workspace = true
+serde_json.workspace = true
+regex.workspace = true
+psl.workspace = true
+wasm-bindgen.workspace = true
+wasm-bindgen-futures.workspace = true
+js-sys.workspace = true
+gloo-timers = { workspace = true, features = ["futures"] }
+gloo-events.workspace = true
+console_error_panic_hook.workspace = true
 
 [dependencies.web-sys]
-version = "0.3"
+workspace = true
 features = [
   "Window",
   "Document",
@@ -31,6 +33,12 @@ features = [
   "Node",
   "NodeList",
   "HtmlElement",
+  "HtmlButtonElement",
+  "HtmlDetailsElement",
+  "HtmlDialogElement",
+  "HtmlDivElement",
+  "HtmlPreElement",
+  "HtmlUListElement",
   "HtmlInputElement",
   "HtmlTextAreaElement",
   "HtmlSelectElement",
@@ -42,6 +50,8 @@ features = [
   "MouseEvent",
   "PointerEvent",
   "DomRect",
+  "DomTokenList",
+  "CssStyleDeclaration",
   "console",
 ]
 

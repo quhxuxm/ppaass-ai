@@ -205,7 +205,7 @@ Environment 名称、必填 Secret、Caddy 健康检查、端口/防火墙、发
 ```text
 ppaass-ai/
 ├── desktop-agent-be/       # 桌面 Agent 后端
-├── desktop-agent-ui/       # Tauri 2 + Leptos 桌面应用
+├── desktop-agent-ui/       # Tauri 2 + Dioxus 桌面应用
 ├── android-agent/          # Android VpnService 与 Rust native Agent
 ├── proxy-entry/            # 代理数据面、认证、目标 relay、授权副本
 ├── proxy-registry/         # 控制面、SQLite、API、管理前端

@@ -1,6 +1,6 @@
 use std::sync::LazyLock;
 
-use leptos::prelude::*;
+use crate::reactive::prelude::*;
 use regex::Regex;
 
 static LOG: LazyLock<Regex> = LazyLock::new(|| {
@@ -36,7 +36,7 @@ static TOML: LazyLock<Regex> = LazyLock::new(|| {
     .expect("valid TOML pattern")
 });
 
-pub(super) fn log_line(line: String) -> impl IntoView {
+pub(super) fn log_line(line: String) -> Element {
     let level = LOG.captures_iter(&line).find_map(|capture| {
         capture
             .name("level")
@@ -47,15 +47,23 @@ pub(super) fn log_line(line: String) -> impl IntoView {
         |level| format!("log-line log-line-{level}"),
     );
     let tokens = tokens(&line, &LOG, "log");
-    view! { <div class=class title=line>{tokens}</div> }
+    rsx! {
+        div { title: line, class, {tokens.into_iter()} }
+    }
 }
 
-pub(super) fn toml_source(raw: &str) -> impl IntoView + use<> {
+pub(super) fn toml_source(raw: &str) -> Element {
     let tokens = tokens(raw, &TOML, "toml");
-    view! { <code>{tokens}{"\n"}</code> }
+    rsx! {
+        code {
+
+            {tokens.into_iter()}
+            {"\n"}
+        }
+    }
 }
 
-fn tokens(raw: &str, pattern: &Regex, prefix: &str) -> Vec<AnyView> {
+fn tokens(raw: &str, pattern: &Regex, prefix: &str) -> Vec<Element> {
     let mut cursor = 0;
     let mut tokens = Vec::new();
     for capture in pattern.captures_iter(raw) {
@@ -67,7 +75,8 @@ fn tokens(raw: &str, pattern: &Regex, prefix: &str) -> Vec<AnyView> {
             continue;
         };
         if cursor < matched.start() {
-            tokens.push(raw[cursor..matched.start()].to_string().into_any());
+            let text = &raw[cursor..matched.start()];
+            tokens.push(rsx! { "{text}" });
         }
         let value = matched.as_str().to_string();
         let class = if kind == "level" {
@@ -75,11 +84,14 @@ fn tokens(raw: &str, pattern: &Regex, prefix: &str) -> Vec<AnyView> {
         } else {
             format!("{prefix}-token {prefix}-{kind}")
         };
-        tokens.push(view! { <span class=class>{value}</span> }.into_any());
+        tokens.push(rsx! {
+            span { class, {value} }
+        });
         cursor = matched.end();
     }
     if cursor < raw.len() {
-        tokens.push(raw[cursor..].to_string().into_any());
+        let text = &raw[cursor..];
+        tokens.push(rsx! { "{text}" });
     }
     tokens
 }

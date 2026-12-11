@@ -81,36 +81,6 @@ body {
   color: #ffffff;
 }
 
-.nav-button.p-button.active {
-  background:
-    linear-gradient(135deg, rgba(246, 0, 87, 0.18) 0%, rgba(255, 209, 0, 0.16) 46%, rgba(0, 197, 142, 0.15) 72%, rgba(11, 94, 215, 0.13) 100%),
-    rgba(255, 255, 255, 0.56) !important;
-  box-shadow:
-    inset 3px 0 0 rgba(233, 58, 116, 0.5),
-    0 10px 22px rgba(11, 94, 215, 0.07),
-    inset 0 1px 0 rgba(255, 255, 255, 0.86);
-}
-
-.p-button.p-button-primary,
-.toolbar .p-button.p-button-primary {
-  background:
-    linear-gradient(135deg, rgba(255, 224, 82, 0.82) 0%, rgba(255, 209, 0, 0.46) 34%, rgba(233, 58, 116, 0.64) 78%, rgba(207, 43, 104, 0.7) 100%);
-  color: #171a22;
-  box-shadow:
-    0 12px 24px rgba(233, 58, 116, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 0.38);
-}
-
-.p-button.p-button-primary:not(:disabled):hover,
-.toolbar .p-button.p-button-primary:not(:disabled):hover {
-  background:
-    linear-gradient(135deg, rgba(255, 226, 92, 0.86) 0%, rgba(255, 209, 0, 0.48) 34%, rgba(233, 58, 116, 0.7) 78%, rgba(173, 32, 89, 0.76) 100%) !important;
-  color: #171a22 !important;
-  box-shadow:
-    0 14px 28px rgba(233, 58, 116, 0.18),
-    inset 0 1px 0 rgba(255, 255, 255, 0.4) !important;
-}
-
 .overview-card::before {
   background: linear-gradient(90deg, rgba(233, 58, 116, 0.72) 0%, rgba(255, 209, 0, 0.64) 46%, rgba(0, 197, 142, 0.58) 72%, rgba(11, 94, 215, 0.52) 100%);
 }
@@ -169,63 +139,6 @@ body {
   box-shadow:
     0 14px 30px rgba(228, 79, 130, 0.16),
     0 8px 20px rgba(50, 103, 201, 0.12);
-}
-
-.nav-button.p-button.active {
-  background:
-    linear-gradient(135deg, rgba(50, 103, 201, 0.18), rgba(23, 184, 137, 0.12)),
-    rgba(255, 255, 255, 0.58) !important;
-  color: #253653 !important;
-  box-shadow:
-    inset 3px 0 0 rgba(50, 103, 201, 0.56),
-    0 10px 22px rgba(50, 103, 201, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.86);
-}
-
-.nav-button.p-button.active .p-button-icon,
-.nav-button.p-button.active .p-button-label {
-  color: #253653 !important;
-}
-
-.p-button.p-button-primary,
-.toolbar .p-button.p-button-primary {
-  background: linear-gradient(135deg, #ffe070 0%, #f3c63c 54%, #e98a8e 100%);
-  color: #1d2430;
-  box-shadow:
-    0 12px 24px rgba(217, 161, 39, 0.16),
-    inset 0 1px 0 rgba(255, 255, 255, 0.42);
-}
-
-.p-button.p-button-primary:not(:disabled):hover,
-.toolbar .p-button.p-button-primary:not(:disabled):hover {
-  background: linear-gradient(135deg, #ffe582 0%, #f0bd36 56%, #dc7484 100%) !important;
-  color: #1d2430 !important;
-  box-shadow:
-    0 14px 28px rgba(217, 161, 39, 0.2),
-    inset 0 1px 0 rgba(255, 255, 255, 0.44) !important;
-}
-
-.sidebar-toggle.p-button:hover,
-.nav-button.p-button:hover,
-.preset-button:hover,
-.rule-chip-remove:hover,
-.p-button.p-button-text:not(:disabled):hover,
-.p-button.p-button-outlined:not(:disabled):hover,
-.icon-button:hover:not(:disabled),
-.ghost-button:hover,
-.overview-drag-handle:hover {
-  border-color: rgba(23, 184, 137, 0.32) !important;
-  background: rgba(23, 184, 137, 0.12) !important;
-  color: #3267c9 !important;
-}
-
-.sidebar-toggle.p-button:hover .p-button-icon,
-.sidebar-toggle.p-button:hover .p-button-label,
-.p-button.p-button-text:not(:disabled):hover .p-button-icon,
-.p-button.p-button-text:not(:disabled):hover .p-button-label,
-.p-button.p-button-outlined:not(:disabled):hover .p-button-icon,
-.p-button.p-button-outlined:not(:disabled):hover .p-button-label {
-  color: #3267c9 !important;
 }
 
 .panel {

@@ -1,54 +1,76 @@
-use leptos::prelude::*;
+use crate::reactive::prelude::*;
 
-pub fn tag(value: String, severity: &'static str) -> impl IntoView {
+pub fn tag(value: String, severity: &'static str) -> Element {
     let class = format!("p-tag p-tag-{severity}");
-    view! {
-        <span class=class>
-            <span class="p-tag-label">{value}</span>
-        </span>
+    rsx! {
+        span { class,
+            span { class: "p-tag-label", {value} }
+        }
     }
 }
 
-pub fn badge(value: String, severity: &'static str) -> impl IntoView {
+pub fn badge(value: String, severity: &'static str) -> Element {
     let class = format!("p-badge p-badge-{severity}");
-    view! { <span class=class>{value}</span> }
+    rsx! {
+        span { class, {value} }
+    }
 }
 
 pub fn toggle(
     label: &'static str,
-    checked: impl Fn() -> bool + Copy + Send + 'static,
+    checked: impl Fn() -> bool + Copy + 'static,
     on_change: Callback<bool>,
-    disabled: impl Fn() -> bool + Send + 'static,
-) -> impl IntoView {
-    view! {
-        <button
-            type="button"
-            class="p-toggleswitch"
-            class:p-toggleswitch-checked=checked
-            role="switch"
-            aria-label=label
-            aria-checked=move || checked().to_string()
-            disabled=disabled
-            on:click=move |_| on_change.run(!checked())
-        >
-            <span class="p-toggleswitch-slider">
-                <span class="p-toggleswitch-handle"></span>
-            </span>
-        </button>
+    disabled: impl Fn() -> bool + 'static,
+) -> Element {
+    use dioxus_primitives::switch::Switch;
+
+    let checked = checked();
+    rsx! {
+        Switch {
+            checked: Some(checked),
+            on_checked_change: on_change,
+            disabled: disabled(),
+            class: classes("p-toggleswitch", &[("p-toggleswitch-checked", checked)]),
+            aria_label: label,
+            span { class: "p-toggleswitch-slider",
+                span { class: "p-toggleswitch-handle" }
+            }
+        }
     }
 }
 
 pub fn number_input(
-    value: impl Fn() -> u64 + Copy + Send + Sync + 'static,
+    value: impl Fn() -> u64 + Copy + 'static,
     on_change: Callback<u64>,
-    disabled: impl Fn() -> bool + Send + Sync + 'static,
+    disabled: impl Fn() -> bool + 'static,
     min: Option<u64>,
     max: Option<u64>,
     suffix: &'static str,
-) -> impl IntoView {
-    let focused = RwSignal::new(false);
-    let draft = RwSignal::new(String::new());
-    let input = NodeRef::<leptos::html::Input>::new();
+) -> Element {
+    rsx! {
+        NumberInput {
+            value: value(),
+            on_change,
+            disabled: disabled(),
+            min,
+            max,
+            suffix,
+        }
+    }
+}
+
+#[component]
+fn NumberInput(
+    value: u64,
+    on_change: Callback<u64>,
+    disabled: bool,
+    min: Option<u64>,
+    max: Option<u64>,
+    suffix: &'static str,
+) -> Element {
+    let focused = UiSignal::use_value(|| false);
+    let draft = UiSignal::use_value(|| String::new());
+    let input = DomRef::<web_sys::HtmlInputElement>::use_ref();
     let update = move |raw: String| {
         let digits = raw.chars().filter(char::is_ascii_digit).collect::<String>();
         if digits != raw
@@ -61,69 +83,102 @@ pub fn number_input(
             && min.is_none_or(|min| number >= min)
             && max.is_none_or(|max| number <= max)
         {
-            on_change.run(number);
+            on_change.call(number);
         }
     };
-    view! {
-        <span class="p-inputnumber app-number-input">
-            <input class="p-inputnumber-input p-inputtext" type="text" inputmode="numeric"
-                node_ref=input role="spinbutton"
-                aria-valuemin=min.map(|value| value.to_string())
-                aria-valuemax=max.map(|value| value.to_string())
-                aria-valuenow=move || value().to_string()
-                prop:value=move || if focused.get() { draft.get() } else { format!("{}{suffix}", value()) }
-                disabled=disabled
-                on:focus=move |_| {
-                    draft.set(value().to_string());
-                    focused.set(true);
-                }
-                on:input=move |event| update(event_target_value(&event))
-                on:blur=move |_| focused.set(false)
-                on:keydown=move |event| {
-                    let current = draft.get_untracked().parse::<u64>().unwrap_or_else(|_| value());
-                    let next = match event.key().as_str() {
-                        "ArrowUp" => current.saturating_add(1),
-                        "ArrowDown" => current.saturating_sub(1),
-                        _ => return,
-                    };
-                    event.prevent_default();
-                    update(next.clamp(min.unwrap_or_default(), max.unwrap_or(u64::MAX)).to_string());
-                }
-            />
-        </span>
+    rsx! {
+        span { class: "p-inputnumber app-number-input",
+            input {
+                r#type: "text",
+                inputmode: "numeric",
+                onmounted: move |event: MountedEvent| (input).mount(event.data().as_web_event()),
+                role: "spinbutton",
+                "aria-valuemin": min.map(|value| value.to_string()),
+                "aria-valuemax": max.map(|value| value.to_string()),
+                "aria-valuenow": value.to_string(),
+                value: if focused.get() { draft.get() } else { format!("{}{suffix}", value) },
+                disabled,
+                onfocus: move |_| {
+                    {
+                        draft.set(value.to_string());
+                        focused.set(true);
+                    }
+                },
+                oninput: move |event: FormEvent| {
+                    let event = event.data().as_web_event();
+                    update(event_target_value(&event))
+                },
+                onblur: move |_| { focused.set(false) },
+                onkeydown: move |event: KeyboardEvent| {
+                    let event = event.data().as_web_event();
+                    {
+                        let current = draft.get_untracked().parse::<u64>().unwrap_or_else(|_| value);
+                        let next = match event.key().as_str() {
+                            "ArrowUp" => current.saturating_add(1),
+                            "ArrowDown" => current.saturating_sub(1),
+                            _ => return,
+                        };
+                        event.prevent_default();
+                        update(
+                            next.clamp(min.unwrap_or_default(), max.unwrap_or(u64::MAX)).to_string(),
+                        );
+                    }
+                },
+                class: "p-inputnumber-input p-inputtext",
+
+            }
+        }
     }
 }
 
 pub fn select_input(
     label: &'static str,
-    value: impl Fn() -> String + Send + Sync + 'static,
+    value: impl Fn() -> String + 'static,
     options: Vec<(String, String)>,
     on_change: Callback<String>,
-    disabled: impl Fn() -> bool + Send + Sync + 'static,
-) -> impl IntoView {
-    super::select::select(
-        label,
-        Signal::derive(value),
-        Signal::derive(move || options.clone()),
-        Signal::derive(disabled),
-        on_change,
-    )
+    disabled: impl Fn() -> bool + 'static,
+) -> Element {
+    use super::select::DesktopSelect;
+
+    rsx! {
+        DesktopSelect {
+            label,
+            value: value(),
+            options,
+            disabled: disabled(),
+            on_select: on_change,
+        }
+    }
 }
 
 pub fn text_field(
-    value: impl Fn() -> String + Send + Sync + 'static,
+    value: impl Fn() -> String + 'static,
     on_change: Callback<String>,
-    disabled: impl Fn() -> bool + Send + Sync + 'static,
+    disabled: impl Fn() -> bool + 'static,
     placeholder: &'static str,
-) -> impl IntoView {
-    view! {
-        <input
-            class="p-inputtext"
-            type="text"
-            prop:value=move || value()
-            placeholder=placeholder
-            disabled=disabled
-            on:input=move |event| on_change.run(event_target_value(&event))
-        />
+) -> Element {
+    rsx! {
+        input {
+            r#type: "text",
+            value: value(),
+            placeholder,
+            disabled: disabled(),
+            oninput: move |event: FormEvent| {
+                let event = event.data().as_web_event();
+                on_change.call(event_target_value(&event))
+            },
+            class: "p-inputtext",
+
+        }
     }
+}
+
+pub fn use_modal_dialog() -> DomRef<web_sys::HtmlDialogElement> {
+    let dialog = DomRef::<web_sys::HtmlDialogElement>::use_ref();
+    use_effect(move || {
+        if let Some(dialog) = dialog.get() {
+            let _ = dialog.show_modal();
+        }
+    });
+    dialog
 }

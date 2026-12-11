@@ -6,7 +6,6 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.RippleDrawable;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
@@ -184,10 +183,7 @@ final class AppListAdapter extends BaseAdapter {
     }
 
     private Drawable interactiveRounded(int fill) {
-        return new RippleDrawable(
-                ColorStateList.valueOf(alphaColor(COLOR_ACCENT, 74)),
-                rounded(fill),
-                null);
+        return UiPalette.interactiveBackground(fill, COLOR_ACCENT, this::rounded);
     }
 
     private int alphaColor(int color, int alpha) {

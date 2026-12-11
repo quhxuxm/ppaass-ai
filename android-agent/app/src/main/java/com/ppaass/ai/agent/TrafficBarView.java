@@ -13,7 +13,7 @@ final class TrafficBarView extends View {
     private final int COLOR_MUTED = UiPalette.MUTED;
     private final int COLOR_BORDER = UiPalette.BORDER;
     private final int COLOR_DOWNLOAD = UiPalette.ACTION_INFO;
-    private final int COLOR_UPLOAD = UiPalette.STATUS_RUNNING;
+    private final int COLOR_UPLOAD = UiPalette.CHART_UPLOAD;
 
     private final Paint chartPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint gridPaint = new Paint(Paint.ANTI_ALIAS_FLAG);

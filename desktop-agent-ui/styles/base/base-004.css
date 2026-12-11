@@ -19,18 +19,6 @@
     box-shadow 140ms ease;
 }
 
-.dns-record-row.interactive:hover,
-.dns-record-row.interactive:focus-visible {
-  border-color: var(--app-primary);
-  background: var(--app-surface);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--app-primary) 16%, transparent);
-}
-
-.dns-record-row.interactive.selected {
-  border-color: var(--app-primary);
-  background: color-mix(in srgb, var(--app-primary) 8%, var(--app-muted-surface));
-}
-
 .dns-record-row.interactive.direct {
   cursor: default;
   opacity: 0.78;

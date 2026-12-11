@@ -16,14 +16,6 @@
 }
 
 /* Icons already inside buttons follow the button instead of carrying their own plate. */
-.p-button .p-button-icon,
-.toolbar .p-button .p-button-icon,
-.diagnostic-run-button.p-button .p-button-icon,
-.nav-button.p-button .p-button-icon,
-.preset-list .p-button .p-button-icon,
-.rule-compose .p-button .p-button-icon,
-.p-button.p-button-icon-only .p-button-icon,
-.nav-button.p-button.active .p-button-icon,
 button > i,
 .overview-drag-handle > i {
   display: inline-flex;
@@ -40,107 +32,42 @@ button > i,
   line-height: 1;
   box-shadow: none !important;
 }
-
-/* Selected menu items use one deliberate color, not multi-accent gradients. */
-.nav-button.p-button.active,
-.nav-button.p-button.active:hover {
-  border-color: rgba(21, 94, 232, 0.22) !important;
-  background: rgba(21, 94, 232, 0.12) !important;
-  color: #155ee8 !important;
-  box-shadow:
-    inset 3px 0 0 #155ee8,
-    0 8px 18px rgba(21, 94, 232, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.72) !important;
+.p-button .p-button-icon,
+.toolbar .p-button .p-button-icon,
+.diagnostic-run-button.p-button .p-button-icon,
+.nav-button.p-button .p-button-icon,
+.preset-list .p-button .p-button-icon,
+.rule-compose .p-button .p-button-icon,
+.p-button.p-button-icon-only .p-button-icon {
+  display: inline-flex;
+  place-items: normal;
+  align-items: center;
+  justify-content: center;
+  width: 1em;
+  height: 1em;
+  flex: 0 0 auto;
+  border-radius: 0;
+  font-size: 1em;
+  line-height: 1;
 }
-
-.nav-button.p-button.active .p-button-label,
 .nav-button.p-button.active .p-button-icon {
-  color: #155ee8 !important;
+  display: inline-flex;
+  place-items: normal;
+  align-items: center;
+  justify-content: center;
+  width: 1em;
+  height: 1em;
+  flex: 0 0 auto;
+  border-radius: 0;
+  font-size: 1em;
+  line-height: 1;
 }
 
-/* Buttons and hover states stay flat single-color; no gradients on controls. */
-.p-button.p-button-primary,
-.toolbar .p-button.p-button-primary {
-  border-color: rgba(242, 193, 0, 0.88) !important;
-  background: #fff0a6 !important;
-  color: #253044 !important;
-  box-shadow:
-    0 10px 22px rgba(242, 193, 0, 0.18),
-    inset 0 1px 0 rgba(255, 255, 255, 0.78) !important;
-}
+/* Button surfaces. */
 
-.p-button.p-button-primary:not(:disabled):hover,
-.toolbar .p-button.p-button-primary:not(:disabled):hover {
-  border-color: rgba(242, 193, 0, 1) !important;
-  background: #ffe47b !important;
-  color: #253044 !important;
-  box-shadow:
-    0 12px 24px rgba(242, 193, 0, 0.24),
-    inset 0 1px 0 rgba(255, 255, 255, 0.84) !important;
-}
-
-.p-button.p-button-danger,
-.toolbar .p-button.p-button-danger {
-  border-color: rgba(229, 22, 112, 0.28) !important;
-  background: #ffd9ea !important;
-  color: #b51158 !important;
-}
-
-.p-button.p-button-danger:not(:disabled):hover,
-.toolbar .p-button.p-button-danger:not(:disabled):hover {
-  border-color: rgba(229, 22, 112, 0.38) !important;
-  background: #ffc7df !important;
-  color: #8b0f4c !important;
-}
-
-.p-button:not(.p-button-text):not(.p-button-outlined):not(.p-button-secondary):not(.p-button-danger):not(.p-button-primary),
-.diagnostic-run-button.p-button {
-  border-color: rgba(21, 94, 232, 0.3) !important;
-  background: #eaf1ff !important;
-  color: #155ee8 !important;
-  box-shadow:
-    0 8px 18px rgba(21, 94, 232, 0.1),
-    inset 0 1px 0 rgba(255, 255, 255, 0.78) !important;
-}
-
-.p-button:not(.p-button-text):not(.p-button-outlined):not(.p-button-secondary):not(.p-button-danger):not(.p-button-primary):not(:disabled):hover,
-.diagnostic-run-button.p-button:not(:disabled):hover {
-  border-color: rgba(21, 94, 232, 0.38) !important;
-  background: #dce8ff !important;
-  color: #063fb5 !important;
-  box-shadow:
-    0 10px 20px rgba(21, 94, 232, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 0.82) !important;
-}
-
-.p-button.p-button-secondary,
-.toolbar .p-button.p-button-secondary,
-.p-button.p-button-outlined,
 .icon-button,
 .ghost-button {
   background: rgba(255, 255, 255, 0.86) !important;
-}
-
-.sidebar-toggle.p-button:hover,
-.nav-button.p-button:hover,
-.preset-button:hover,
-.rule-chip-remove:hover,
-.p-button.p-button-text:not(:disabled):hover,
-.p-button.p-button-outlined:not(:disabled):hover,
-.icon-button:hover:not(:disabled),
-.ghost-button:hover,
-.overview-drag-handle:hover {
-  border-color: rgba(21, 94, 232, 0.22) !important;
-  background: rgba(21, 94, 232, 0.1) !important;
-  color: #155ee8 !important;
-  box-shadow:
-    0 8px 18px rgba(21, 94, 232, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.78) !important;
-}
-
-.nav-button.p-button.active,
-.nav-button.p-button.active:hover {
-  background: rgba(21, 94, 232, 0.12) !important;
 }
 
 @media (max-width: 980px) {

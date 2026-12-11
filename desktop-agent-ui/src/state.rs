@@ -1,4 +1,4 @@
-use leptos::prelude::*;
+use crate::reactive::prelude::*;
 
 use crate::bridge::{sleep_ms, spawn};
 use crate::models::*;
@@ -64,73 +64,73 @@ impl Default for TrafficState {
     }
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq)]
 pub struct AppState {
-    pub phase: RwSignal<AuthPhase>,
-    pub auth: RwSignal<AgentAuthState>,
-    pub error: RwSignal<String>,
-    pub account_management_loading: RwSignal<bool>,
-    pub logging_in: RwSignal<bool>,
-    pub logging_out: RwSignal<bool>,
-    pub key_rotation_loading: RwSignal<bool>,
-    pub config: RwSignal<Option<LoadedAgentConfig>>,
-    pub loading: RwSignal<bool>,
-    pub busy: RwSignal<bool>,
-    pub dirty: RwSignal<bool>,
-    pub status_text: RwSignal<String>,
-    pub active_tab: RwSignal<TabKey>,
-    pub rule_draft: RwSignal<String>,
-    pub agent: RwSignal<AgentState>,
-    pub diagnostics: RwSignal<Option<ConnectivityReport>>,
-    pub diagnostics_running: RwSignal<bool>,
-    pub packet_capture: RwSignal<PacketCaptureRuntimeStatus>,
-    pub capture_refresh: RwSignal<u64>,
-    pub traffic: RwSignal<TrafficState>,
-    pub dns_records: RwSignal<Vec<DnsResolutionRecord>>,
-    pub toast: RwSignal<Option<Toast>>,
-    pub sidebar_collapsed: RwSignal<bool>,
-    pub theme: RwSignal<String>,
-    pub locale: RwSignal<String>,
-    pub admin_inbox: RwSignal<AdminKeyRequestInbox>,
-    pub admin_loading: RwSignal<bool>,
-    pub admin_error: RwSignal<String>,
-    pub admin_busy: RwSignal<Option<String>>,
-    pub rotate_dialog: RwSignal<bool>,
+    pub phase: UiSignal<AuthPhase>,
+    pub auth: UiSignal<AgentAuthState>,
+    pub error: UiSignal<String>,
+    pub account_management_loading: UiSignal<bool>,
+    pub logging_in: UiSignal<bool>,
+    pub logging_out: UiSignal<bool>,
+    pub key_rotation_loading: UiSignal<bool>,
+    pub config: UiSignal<Option<LoadedAgentConfig>>,
+    pub loading: UiSignal<bool>,
+    pub busy: UiSignal<bool>,
+    pub dirty: UiSignal<bool>,
+    pub status_text: UiSignal<String>,
+    pub active_tab: UiSignal<TabKey>,
+    pub rule_draft: UiSignal<String>,
+    pub agent: UiSignal<AgentState>,
+    pub diagnostics: UiSignal<Option<ConnectivityReport>>,
+    pub diagnostics_running: UiSignal<bool>,
+    pub packet_capture: UiSignal<PacketCaptureRuntimeStatus>,
+    pub capture_refresh: UiSignal<u64>,
+    pub traffic: UiSignal<TrafficState>,
+    pub dns_records: UiSignal<Vec<DnsResolutionRecord>>,
+    pub toast: UiSignal<Option<Toast>>,
+    pub sidebar_collapsed: UiSignal<bool>,
+    pub theme: UiSignal<String>,
+    pub locale: UiSignal<String>,
+    pub admin_inbox: UiSignal<AdminKeyRequestInbox>,
+    pub admin_loading: UiSignal<bool>,
+    pub admin_error: UiSignal<String>,
+    pub admin_busy: UiSignal<Option<String>>,
+    pub rotate_dialog: UiSignal<bool>,
 }
 
 impl AppState {
     pub fn new() -> Self {
         Self {
-            phase: RwSignal::new(AuthPhase::Checking),
-            auth: RwSignal::new(AgentAuthState::default()),
-            error: RwSignal::new(String::new()),
-            account_management_loading: RwSignal::new(false),
-            logging_in: RwSignal::new(false),
-            logging_out: RwSignal::new(false),
-            key_rotation_loading: RwSignal::new(false),
-            config: RwSignal::new(None),
-            loading: RwSignal::new(true),
-            busy: RwSignal::new(false),
-            dirty: RwSignal::new(false),
-            status_text: RwSignal::new("初始化".to_string()),
-            active_tab: RwSignal::new(TabKey::Overview),
-            rule_draft: RwSignal::new(String::new()),
-            agent: RwSignal::new(AgentState::default()),
-            diagnostics: RwSignal::new(None),
-            diagnostics_running: RwSignal::new(false),
-            packet_capture: RwSignal::new(PacketCaptureRuntimeStatus::default()),
-            capture_refresh: RwSignal::new(0),
-            traffic: RwSignal::new(TrafficState::default()),
-            dns_records: RwSignal::new(Vec::new()),
-            toast: RwSignal::new(None),
-            sidebar_collapsed: RwSignal::new(false),
-            theme: RwSignal::new("midnight".to_string()),
-            locale: RwSignal::new("zh-CN".to_string()),
-            admin_inbox: RwSignal::new(AdminKeyRequestInbox::default()),
-            admin_loading: RwSignal::new(false),
-            admin_error: RwSignal::new(String::new()),
-            admin_busy: RwSignal::new(None),
-            rotate_dialog: RwSignal::new(false),
+            phase: UiSignal::new(AuthPhase::Checking),
+            auth: UiSignal::new(AgentAuthState::default()),
+            error: UiSignal::new(String::new()),
+            account_management_loading: UiSignal::new(false),
+            logging_in: UiSignal::new(false),
+            logging_out: UiSignal::new(false),
+            key_rotation_loading: UiSignal::new(false),
+            config: UiSignal::new(None),
+            loading: UiSignal::new(true),
+            busy: UiSignal::new(false),
+            dirty: UiSignal::new(false),
+            status_text: UiSignal::new("初始化".to_string()),
+            active_tab: UiSignal::new(TabKey::Overview),
+            rule_draft: UiSignal::new(String::new()),
+            agent: UiSignal::new(AgentState::default()),
+            diagnostics: UiSignal::new(None),
+            diagnostics_running: UiSignal::new(false),
+            packet_capture: UiSignal::new(PacketCaptureRuntimeStatus::default()),
+            capture_refresh: UiSignal::new(0),
+            traffic: UiSignal::new(TrafficState::default()),
+            dns_records: UiSignal::new(Vec::new()),
+            toast: UiSignal::new(None),
+            sidebar_collapsed: UiSignal::new(false),
+            theme: UiSignal::new(crate::theme::DEFAULT_THEME.to_string()),
+            locale: UiSignal::new("zh-CN".to_string()),
+            admin_inbox: UiSignal::new(AdminKeyRequestInbox::default()),
+            admin_loading: UiSignal::new(false),
+            admin_error: UiSignal::new(String::new()),
+            admin_busy: UiSignal::new(None),
+            rotate_dialog: UiSignal::new(false),
         }
     }
 
@@ -214,11 +214,9 @@ impl AppState {
 }
 
 pub fn provide_state() -> AppState {
-    let state = AppState::new();
-    provide_context(state);
-    state
+    use_context_provider(AppState::new)
 }
 
 pub fn expect_state() -> AppState {
-    expect_context::<AppState>()
+    consume_context::<AppState>()
 }

@@ -1,14 +1,23 @@
-use leptos::prelude::*;
+use crate::reactive::prelude::*;
 
-use crate::components::icon::icon;
+use crate::components::{icon::icon, ui::use_modal_dialog};
 use crate::state::expect_state;
 use crate::{auth_actions, desktop};
 
-pub fn rotate_dialog() -> impl IntoView {
+pub fn rotate_dialog() -> Element {
+    rsx! {
+        RotateDialog {}
+    }
+}
+
+#[component]
+fn RotateDialog() -> Element {
     let state = expect_state();
-    let (password, set_password) = signal(String::new());
-    let (reason, set_reason) = signal(String::new());
+    let password = UiSignal::use_value(|| String::new());
+    let reason = UiSignal::use_value(|| String::new());
     let admin = state.is_admin();
+    let show_password = UiSignal::use_value(|| false);
+    let dialog = use_modal_dialog();
 
     let close = move |_| {
         if !state.key_rotation_loading.get() {
@@ -25,7 +34,7 @@ pub fn rotate_dialog() -> impl IntoView {
         {
             return;
         }
-        leptos::task::spawn_local(async move {
+        crate::bridge::spawn(async move {
             let reason = if admin {
                 Some(note.trim().to_string())
             } else {
@@ -39,81 +48,124 @@ pub fn rotate_dialog() -> impl IntoView {
         });
     };
 
-    view! {
-        <div class="app-dialog-backdrop">
-            <div class="app-dialog p-dialog rotate-key-dialog">
-                <div class="app-dialog-header">
-                    <h3>"生成新密钥"</h3>
-                    <button
-                        class="p-button p-button-text"
-                        disabled=move || state.key_rotation_loading.get()
-                        on:click=close
-                    >
-                        {icon("close", "")}
-                    </button>
-                </div>
-                <form class="app-dialog-body rotate-key-form" id="rotate-key-form" on:submit=move |event| { event.prevent_default(); confirm(()); }>
-                    <p>"新密钥会直接下载并应用到 Agent，私钥不会显示。若 Agent 正在运行，应用后会自动重启。"</p>
-                    {move || {
-                        let error = state.error.get();
-                        (!error.is_empty())
-                            .then(|| {
-                                view! {
-                                    <div class="auth-error p-message p-message-error" role="alert">
-                                        {icon("alert-circle", "")}
-                                        <span>{error}</span>
-                                    </div>
-                                }
-                            })
-                    }}
-                    <label for="rotate-key-password">"当前密码"</label>
-                        <input
-                            id="rotate-key-password"
-                            class="p-inputtext"
-                            type="password"
-                            autocomplete="current-password"
-                            placeholder="输入当前密码"
-                            prop:value=password
-                            disabled=move || state.key_rotation_loading.get()
-                            on:input=move |event| set_password.set(event_target_value(&event))
-                        />
-                    <Show when=move || admin>
-                        <label for="rotate-key-reason">"操作原因"</label>
-                            <textarea
-                                id="rotate-key-reason"
-                                class="p-textarea"
-                                rows="4"
-                                maxlength="500"
-                                placeholder="说明为什么需要重新生成密钥"
-                                prop:value=reason
-                                disabled=move || state.key_rotation_loading.get()
-                                on:input=move |event| set_reason.set(event_target_value(&event))
-                            ></textarea>
-                        <small>{move || format!("{} / 500，管理员操作必填。", reason.with(|text| text.chars().count()))}</small>
-                    </Show>
-                </form>
-                <div class="app-dialog-footer">
-                    <button
-                        class="p-button p-button-text p-button-secondary"
-                        disabled=move || state.key_rotation_loading.get()
-                        on:click=close
-                    >
-                        "取消"
-                    </button>
-                    <button
-                        class="p-button"
-                        type="submit"
-                        form="rotate-key-form"
-                        disabled=move || {
-                            state.key_rotation_loading.get()
-                                || password.get().len() < 8
-                                || (admin && reason.get().trim().is_empty())
+    rsx! {
+        dialog {
+            class: "p-dialog rotate-key-dialog",
+            "aria-label": "生成新密钥",
+            onmounted: move |event: MountedEvent| dialog.mount(event.data().as_web_event()),
+            oncancel: move |event: CancelEvent| {
+                event.prevent_default();
+                state.rotate_dialog.set(state.key_rotation_loading.get_untracked());
+            },
+            header { class: "p-dialog-header",
+                strong { "生成新密钥" }
+                if !state.key_rotation_loading.get() {
+                    button {
+                        "aria-label": "关闭",
+                        onclick: move |event: MouseEvent| close(event.data().as_web_event()),
+                        class: "p-button p-button-text p-button-icon-only dialog-close",
+                        {icon("close", "p-button-icon")}
+                    }
+                }
+            }
+            div { class: "p-dialog-content",
+                form {
+                    id: "rotate-key-form",
+                    onsubmit: move |event: FormEvent| {
+                        let event = event.data().as_web_event();
+                        {
+                            event.prevent_default();
+                            confirm(());
                         }
-                    >
-                        "确认生成并应用"
-                    </button>
-                </div>
-            </div>
-        </div>
+                    },
+                    class: "rotate-key-form",
+                    p {
+
+                        "新密钥会直接下载并应用到 Agent，私钥不会显示。若 Agent 正在运行，应用后会自动重启。"
+                    }
+                    {
+                        {
+                            let error = state.error.get();
+                            (!error.is_empty())
+                                .then(|| {
+                                    rsx! {
+                                        div { role: "alert", class: "auth-error p-message p-message-error",
+                                            {icon("alert-circle", "")}
+                                            span { {error} }
+                                        }
+                                    }
+                                })
+                        }
+                    }
+                    label { r#for: "rotate-key-password", "当前密码" }
+                    span { class: "p-password app-password",
+                        input {
+                            id: "rotate-key-password",
+                            r#type: if show_password.get() { "text" } else { "password" },
+                            autocomplete: "current-password",
+                            placeholder: "输入当前密码",
+                            value: password.get(),
+                            disabled: state.key_rotation_loading.get(),
+                            oninput: move |event: FormEvent| {
+                                password.set(event_target_value(&event.data().as_web_event()))
+                            },
+                            class: "p-inputtext p-password-input",
+                        }
+                        button {
+                            r#type: "button",
+                            "aria-label": if show_password.get() { "隐藏密码" } else { "显示密码" },
+                            disabled: state.key_rotation_loading.get(),
+                                onclick: move |_| show_password.update(|visible| *visible = !*visible),
+                            class: "app-password-toggle",
+                            {icon(if show_password.get() { "eye-off" } else { "eye" }, "")}
+                        }
+                    }
+                    if admin {
+                        label { r#for: "rotate-key-reason", "操作原因" }
+                        textarea {
+                            id: "rotate-key-reason",
+                            rows: "4",
+                            maxlength: "500",
+                            placeholder: "说明为什么需要重新生成密钥",
+                            value: reason.get(),
+                            disabled: state.key_rotation_loading.get(),
+                            oninput: move |event: FormEvent| {
+                                let event = event.data().as_web_event();
+                                reason.set(event_target_value(&event))
+                            },
+                            class: "p-textarea",
+
+                        }
+                        small {
+
+                            {
+                                format!(
+                                    "{} / 500，管理员操作必填。",
+                                    reason.with(|text| text.chars().count()),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            footer { class: "p-dialog-footer",
+                button {
+                    disabled: state.key_rotation_loading.get(),
+                    onclick: move |event: MouseEvent| (close)(event.data().as_web_event()),
+                    class: "p-button p-button-text p-button-secondary",
+                    "取消"
+                }
+                button {
+                    r#type: "submit",
+                    form: "rotate-key-form",
+                    disabled: {
+                        state.key_rotation_loading.get() || password.get().len() < 8
+                            || (admin && reason.get().trim().is_empty())
+                    },
+                    class: "p-button",
+                    "确认生成并应用"
+                }
+            }
+        }
     }
 }

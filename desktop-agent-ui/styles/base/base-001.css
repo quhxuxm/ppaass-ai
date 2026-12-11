@@ -184,12 +184,6 @@ button {
   width: 32px;
   height: 32px;
   flex: 0 0 32px;
-  color: #475569;
-}
-
-.sidebar-toggle.p-button:hover {
-  background: rgba(255, 210, 31, 0.18);
-  color: #7c3aed;
 }
 
 .sidebar.collapsed .brand-copy {
@@ -228,21 +222,7 @@ button {
   justify-content: flex-start;
   width: 100%;
   padding: 0 12px;
-  color: #475569;
-  background: transparent;
   border: 1px solid transparent;
-}
-
-.nav-button.p-button:hover {
-  background: rgba(255, 255, 255, 0.66);
-  color: #7c3aed;
-}
-
-.nav-button.p-button.active {
-  border-color: rgba(255, 255, 255, 0.74);
-  background: linear-gradient(135deg, #ffd21f 0%, #ffb000 48%, #ff5a1f 100%);
-  color: #151820;
-  box-shadow: 0 12px 26px rgba(255, 174, 28, 0.26);
 }
 
 .sidebar.collapsed .nav-button.p-button {

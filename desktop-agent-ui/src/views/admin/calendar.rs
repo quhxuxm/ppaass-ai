@@ -1,5 +1,5 @@
+use crate::reactive::prelude::*;
 use js_sys::Date;
-use leptos::{html, prelude::*};
 use wasm_bindgen::JsValue;
 
 use crate::components::icon::icon;
@@ -27,10 +27,14 @@ enum Page {
     Years,
 }
 
-pub(super) fn expiry_picker(
-    expiry: RwSignal<String>,
-    disabled: impl Fn() -> bool + Copy + Send + 'static,
-) -> AnyView {
+pub(super) fn expiry_picker(expiry: UiSignal<String>, disabled: bool) -> Element {
+    rsx! {
+        ExpiryPicker { expiry, disabled }
+    }
+}
+
+#[component]
+fn ExpiryPicker(expiry: UiSignal<String>, disabled: bool) -> Element {
     let can_popover = web_sys::window()
         .and_then(|window| window.document())
         .and_then(|document| document.create_element("div").ok())
@@ -38,18 +42,27 @@ pub(super) fn expiry_picker(
             js_sys::Reflect::has(&element, &JsValue::from_str("showPopover")).unwrap_or(false)
         });
     if !can_popover {
-        return view! {
-            <input class="p-inputtext" type="datetime-local" aria-label="新密钥有效期"
-                prop:value=expiry disabled=disabled on:input=move |event| expiry.set(event_target_value(&event)) />
-        }.into_any();
+        return rsx! {
+            input {
+                r#type: "datetime-local",
+                "aria-label": "新密钥有效期",
+                value: expiry.get(),
+                disabled,
+                oninput: move |event: FormEvent| {
+                    let event = event.data().as_web_event();
+                    expiry.set(event_target_value(&event))
+                },
+                class: "p-inputtext",
+
+            }
+        };
     }
-    let panel = NodeRef::<html::Div>::new();
-    let trigger = NodeRef::<html::Button>::new();
+    let panel = DomRef::<web_sys::HtmlDivElement>::use_ref();
+    let trigger = DomRef::<web_sys::HtmlButtonElement>::use_ref();
     let date = selected(expiry);
-    let month = RwSignal::new(date.get_month() as i32);
-    let year = RwSignal::new(date.get_full_year());
-    let page = RwSignal::new(Page::Days);
-    let bounds = RwSignal::new((0.0, 0.0, 0.0, false));
+    let month = UiSignal::use_value(|| date.get_month() as i32);
+    let year = UiSignal::use_value(|| date.get_full_year());
+    let page = UiSignal::use_value(|| Page::Days);
     let open = move |_| {
         let (Some(panel), Some(trigger)) = (panel.get_untracked(), trigger.get_untracked()) else {
             return;
@@ -70,18 +83,20 @@ pub(super) fn expiry_picker(
             .and_then(|window| window.inner_height().ok())
             .and_then(|height| height.as_f64())
             .unwrap_or(760.0);
-        let above = vh - rect.bottom() < 445.0 && rect.top() > vh - rect.bottom();
-        bounds.set((
-            rect.left(),
-            if above {
-                rect.bottom() + 4.0
+        let style = panel.style();
+        let _ = style.set_property("left", &format!("{}px", rect.left()));
+        let _ = style.set_property("width", &format!("{}px", rect.width().round()));
+        let _ = style.set_property("top", "0px");
+        if panel.show_popover().is_ok() {
+            let height = f64::from(panel.offset_height());
+            let below = vh - rect.bottom();
+            let top = if below < height && rect.top() > below {
+                (rect.bottom() + 4.0 - height).max(-2.0)
             } else {
                 rect.top()
-            },
-            rect.width(),
-            above,
-        ));
-        let _ = panel.show_popover();
+            };
+            let _ = style.set_property("top", &format!("{top}px"));
+        }
     };
     let navigate = move |step: i32| match page.get_untracked() {
         Page::Days => {
@@ -97,87 +112,172 @@ pub(super) fn expiry_picker(
         Page::Years => year.update(|year| *year = year.saturating_add_signed(step * 10)),
     };
 
-    view! {
-        <div class="p-datepicker desktop-datepicker">
-            <input class="p-inputtext p-datepicker-input" readonly aria-label="新密钥有效期"
-                prop:value=move || {
+    rsx! {
+        div { class: "p-datepicker desktop-datepicker",
+            input {
+                readonly: true,
+                "aria-label": "新密钥有效期",
+                value: {
                     let date = selected(expiry);
-                    format!("{:02}/{:02}/{} {:02}:{:02}", date.get_month()+1, date.get_date(), date.get_full_year(), date.get_hours(), date.get_minutes())
-                } disabled=disabled on:click=open />
-            <button class="p-datepicker-dropdown" type="button" node_ref=trigger aria-label="打开日历"
-                disabled=disabled on:click=open>
-                <span class="calendar-glyph" aria-hidden="true"></span>
-            </button>
-        </div>
-        <div class="p-datepicker-panel desktop-calendar" node_ref=panel popover="auto" role="dialog" aria-label="新密钥有效期"
-            style:left=move || format!("{}px", bounds.get().0)
-            style:top=move || (!bounds.get().3).then(|| format!("{}px", bounds.get().1))
-            style:bottom=move || bounds.get().3.then(|| {
-                let vh = web_sys::window().and_then(|window| window.inner_height().ok()).and_then(|height| height.as_f64()).unwrap_or(760.0);
-                format!("{}px", (vh - bounds.get().1).max(0.0))
-            })
-            style:width=move || format!("{}px", bounds.get().2)>
-            <header class="p-datepicker-header">
-                <button type="button" class="calendar-arrow" aria-label="上一页" on:click=move |_| navigate(-1)>{icon("chevron-left", "")}</button>
-                <div>
-                    <button type="button" on:click=move |_| page.set(Page::Months)>{move || MONTHS[month.get() as usize]}</button>
-                    <button type="button" on:click=move |_| page.set(Page::Years)>{move || year.get()}</button>
-                </div>
-                <button type="button" class="calendar-arrow" aria-label="下一页" on:click=move |_| navigate(1)>{icon("chevron-right", "")}</button>
-            </header>
-            {move || match page.get() {
-                Page::Days => day_grid(expiry, year.get(), month.get()).into_any(),
-                Page::Months => view! {
-                    <div class="calendar-month-grid">
-                        {MONTHS.iter().enumerate().map(|(index, name)| view! {
-                            <button type="button" on:click=move |_| { month.set(index as i32); page.set(Page::Days); }>{&name[..3]}</button>
-                        }).collect_view()}
-                    </div>
-                }.into_any(),
-                Page::Years => view! {
-                    <div class="calendar-month-grid">
-                        {(year.get() / 10 * 10..year.get() / 10 * 10 + 10).map(|item| view! {
-                            <button type="button" on:click=move |_| { year.set(item); page.set(Page::Months); }>{item}</button>
-                        }).collect_view()}
-                    </div>
-                }.into_any(),
-            }}
-            <div class="p-datepicker-time-picker">
-                {time_column(expiry, true)}<span>":"</span>{time_column(expiry, false)}
-            </div>
-        </div>
-    }.into_any()
-}
+                    format!(
+                        "{:02}/{:02}/{} {:02}:{:02}",
+                        date.get_month() + 1,
+                        date.get_date(),
+                        date.get_full_year(),
+                        date.get_hours(),
+                        date.get_minutes(),
+                    )
+                },
+                disabled,
+                onclick: move |event: MouseEvent| (open)(event.data().as_web_event()),
+                class: "p-inputtext p-datepicker-input",
 
-fn day_grid(expiry: RwSignal<String>, year: u32, month: i32) -> impl IntoView {
-    let first = Date::new_with_year_month_day(year, month, 1).get_day() as i32;
-    view! {
-        <div class="p-datepicker-calendar">
-            {WEEKDAYS.into_iter().map(|day| view! { <span class="calendar-weekday">{day}</span> }).collect_view()}
-            {(1-first..43-first).map(|day| {
-                let date = Date::new_with_year_month_day(year, month, day);
-                let (y, m, d) = (date.get_full_year(), date.get_month(), date.get_date());
-                let out_of_month = m as i32 != month;
-                let active = move || {
-                    let date = selected(expiry);
-                    date.get_full_year() == y && date.get_month() == m && date.get_date() == d
-                };
-                let too_old = date.get_time() + 86_400_000.0 <= Date::now();
-                view! {
-                    <button type="button" class="calendar-day" class:calendar-other-month=out_of_month
-                        class:calendar-selected=active aria-label=format!("{y}-{:02}-{d:02}",m+1)
-                        disabled=too_old on:click=move |_| {
-                            let date = selected(expiry);
-                            date.set_full_year_with_month_date(y, m as i32, d as i32);
-                            write_date(expiry, &date);
-                        }>{d}</button>
+            }
+            button {
+                r#type: "button",
+                onmounted: move |event: MountedEvent| (trigger).mount(event.data().as_web_event()),
+                "aria-label": "打开日历",
+                disabled,
+                onclick: move |event: MouseEvent| (open)(event.data().as_web_event()),
+                class: "p-datepicker-dropdown",
+                span { "aria-hidden": "true", class: "calendar-glyph" }
+            }
+        }
+        div {
+            onmounted: move |event: MountedEvent| (panel).mount(event.data().as_web_event()),
+            popover: "auto",
+            role: "dialog",
+            "aria-label": "新密钥有效期",
+            class: "p-datepicker-panel desktop-calendar",
+            header { class: "p-datepicker-header",
+                button {
+                    r#type: "button",
+                    "aria-label": "上一页",
+                    onclick: move |_| { navigate(-1) },
+                    class: "calendar-arrow",
+                    {icon("chevron-left", "")}
                 }
-            }).collect_view()}
-        </div>
+                div {
+
+                    button {
+                        r#type: "button",
+                        onclick: move |_| { page.set(Page::Months) },
+                        {MONTHS[month.get() as usize]}
+                    }
+                    button {
+                        r#type: "button",
+                        onclick: move |_| { page.set(Page::Years) },
+                        "{year.get()}"
+                    }
+                }
+                button {
+                    r#type: "button",
+                    "aria-label": "下一页",
+                    onclick: move |_| { navigate(1) },
+                    class: "calendar-arrow",
+                    {icon("chevron-right", "")}
+                }
+            }
+            {
+                match page.get() {
+                    Page::Days => day_grid(expiry, year.get(), month.get()),
+                    Page::Months => rsx! {
+                        div { class: "calendar-month-grid",
+                            {MONTHS.iter().enumerate().map(|(index, name)| rsx! {
+                                button {
+                                    r#type: "button",
+                                    onclick: move |_| {
+                                        {
+                                            month.set(index as i32);
+                                            page.set(Page::Days);
+                                        }
+                                    },
+                                    {&name[..3]}
+                                }
+                            }).into_iter()}
+                        }
+                    },
+                    Page::Years => rsx! {
+                        div { class: "calendar-month-grid",
+                            {
+                                (year.get() / 10 * 10..year.get() / 10 * 10 + 10)
+                                    .map(|item| rsx! {
+                                        button {
+                                            r#type: "button",
+                                            onclick: move |_| {
+                                                {
+                                                    year.set(item);
+                                                    page.set(Page::Months);
+                                                }
+                                            },
+                                            "{item}"
+                                        }
+                                    })
+                                    .into_iter()
+                            }
+                        }
+                    },
+                }
+            }
+            div { class: "p-datepicker-time-picker",
+                {time_column(expiry, true)}
+                span { ":" }
+                {time_column(expiry, false)}
+            }
+        }
     }
 }
 
-fn time_column(expiry: RwSignal<String>, hour: bool) -> impl IntoView {
+fn day_grid(expiry: UiSignal<String>, year: u32, month: i32) -> Element {
+    let first = Date::new_with_year_month_day(year, month, 1).get_day() as i32;
+    rsx! {
+        div { class: "p-datepicker-calendar",
+            {WEEKDAYS.into_iter().map(|day| rsx! {
+                span { class: "calendar-weekday", {day} }
+            }).into_iter()}
+            {
+                (1 - first..43 - first)
+                    .map(|day| {
+                        let date = Date::new_with_year_month_day(year, month, day);
+                        let (y, m, d) = (
+                            date.get_full_year(),
+                            date.get_month(),
+                            date.get_date(),
+                        );
+                        let out_of_month = m as i32 != month;
+                        let active = move || {
+                            let date = selected(expiry);
+                            date.get_full_year() == y && date.get_month() == m
+                                && date.get_date() == d
+                        };
+                        let too_old = date.get_time() + 86_400_000.0 <= Date::now();
+                        rsx! {
+                            button {
+                                r#type: "button",
+                                "aria-label": format!("{y}-{:02}-{d:02}", m + 1),
+                                disabled: too_old,
+                                onclick: move |_| {
+                                    {
+                                        let date = selected(expiry);
+                                        date.set_full_year_with_month_date(y, m as i32, d as i32);
+                                        write_date(expiry, &date);
+                                    }
+                                },
+                                class: classes(
+                                    "calendar-day",
+                                    &[("calendar-other-month", out_of_month), ("calendar-selected", active())],
+                                ),
+                                "{d}"
+                            }
+                        }
+                    })
+                    .into_iter()
+            }
+        }
+    }
+}
+
+fn time_column(expiry: UiSignal<String>, hour: bool) -> Element {
     let update = move |step: i32| {
         let date = selected(expiry);
         if hour {
@@ -187,25 +287,41 @@ fn time_column(expiry: RwSignal<String>, hour: bool) -> impl IntoView {
         }
         write_date(expiry, &date);
     };
-    view! {
-        <div>
-            <button type="button" class="calendar-arrow calendar-up" aria-label=if hour { "增加小时" } else { "增加分钟" }
-                on:click=move |_| update(1)>{icon("chevron-down", "")}</button>
-            <span>{move || {
-                let date = selected(expiry);
-                format!("{:02}", if hour { date.get_hours() } else { date.get_minutes() })
-            }}</span>
-            <button type="button" class="calendar-arrow" aria-label=if hour { "减少小时" } else { "减少分钟" }
-                on:click=move |_| update(-1)>{icon("chevron-down", "")}</button>
-        </div>
+    rsx! {
+        div {
+
+            button {
+                r#type: "button",
+                "aria-label": if hour { "增加小时" } else { "增加分钟" },
+                onclick: move |_| { update(1) },
+                class: "calendar-arrow calendar-up",
+                {icon("chevron-down", "")}
+            }
+            span {
+
+                {
+                    {
+                        let date = selected(expiry);
+                        format!("{:02}", if hour { date.get_hours() } else { date.get_minutes() })
+                    }
+                }
+            }
+            button {
+                r#type: "button",
+                "aria-label": if hour { "减少小时" } else { "减少分钟" },
+                onclick: move |_| { update(-1) },
+                class: "calendar-arrow",
+                {icon("chevron-down", "")}
+            }
+        }
     }
 }
 
-fn selected(expiry: RwSignal<String>) -> Date {
+fn selected(expiry: UiSignal<String>) -> Date {
     Date::new(&JsValue::from_f64(expiry.with(|value| Date::parse(value))))
 }
 
-fn write_date(expiry: RwSignal<String>, date: &Date) {
+fn write_date(expiry: UiSignal<String>, date: &Date) {
     expiry.set(format!(
         "{:04}-{:02}-{:02}T{:02}:{:02}",
         date.get_full_year(),

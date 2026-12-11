@@ -174,7 +174,6 @@
 .capture-page {
   --capture-table-header: color-mix(in srgb, var(--app-surface) 78%, var(--app-bg));
   --capture-table-stripe: color-mix(in srgb, var(--app-muted-surface) 34%, transparent);
-  --capture-table-hover: color-mix(in srgb, var(--app-primary) 8%, transparent);
   --capture-upload-background: rgba(245, 158, 11, 0.14);
   --capture-upload-text: #b45309;
   --capture-download-background: rgba(16, 185, 129, 0.14);
@@ -185,7 +184,6 @@
 html.app-dark .capture-page {
   --capture-table-header: #111a22;
   --capture-table-stripe: rgba(121, 151, 170, 0.045);
-  --capture-table-hover: rgba(72, 232, 255, 0.075);
   --capture-upload-background: rgba(255, 174, 92, 0.12);
   --capture-upload-text: #ffad69;
   --capture-download-background: rgba(98, 245, 166, 0.1);

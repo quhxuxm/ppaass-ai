@@ -312,11 +312,6 @@ dialog.proxy-entry-dialog:not([open]) {
   cursor: pointer;
 }
 
-.p-togglebutton-checked {
-  background: color-mix(in srgb, var(--app-primary) 18%, var(--app-muted-surface));
-  color: var(--app-text-strong);
-}
-
 .p-togglebutton:disabled {
   cursor: default;
 }
@@ -325,10 +320,6 @@ dialog.proxy-entry-dialog:not([open]) {
 .p-button.p-button-small {
   padding: 0.3rem 0.6rem;
   font-size: 0.875rem;
-}
-
-.auth-field .p-inputtext:focus {
-  outline: none;
 }
 
 .auth-login-options > input {

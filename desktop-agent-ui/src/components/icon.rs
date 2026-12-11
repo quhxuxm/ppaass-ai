@@ -1,4 +1,4 @@
-use leptos::prelude::*;
+use crate::reactive::prelude::*;
 
 fn tone(name: &str) -> &'static str {
     match name {
@@ -14,17 +14,17 @@ fn tone(name: &str) -> &'static str {
     }
 }
 
-pub fn icon(name: &'static str, class: &'static str) -> impl IntoView {
+pub fn icon(name: &'static str, class: &'static str) -> Element {
     let classes = if class.is_empty() {
         "app-icon".to_string()
     } else {
         format!("app-icon {class}")
     };
-    view! {
-        <span class=classes data-icon=name data-tone=tone(name)>
-            <svg class="app-icon-glyph" viewBox="0 0 24 24">
-                <use href=format!("#app-icon-{name}")></use>
-            </svg>
-        </span>
+    rsx! {
+        span { "data-icon": name, "data-tone": tone(name), class: classes,
+            svg { view_box: "0 0 24 24", class: "app-icon-glyph",
+                r#use { href: format!("#app-icon-{name}") }
+            }
+        }
     }
 }

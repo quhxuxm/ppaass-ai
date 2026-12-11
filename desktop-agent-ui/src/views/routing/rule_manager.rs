@@ -1,6 +1,6 @@
 use std::sync::LazyLock;
 
-use leptos::prelude::*;
+use crate::reactive::prelude::*;
 use regex::Regex;
 
 use crate::components::icon::icon;
@@ -69,9 +69,16 @@ fn add_rules(state: AppState, items: impl IntoIterator<Item = String>) {
     state.show_toast(ToastKind::Success, "规则已更新");
 }
 
-pub(super) fn rule_manager() -> impl IntoView {
+pub(super) fn rule_manager() -> Element {
+    rsx! {
+        RuleManager {}
+    }
+}
+
+#[component]
+fn RuleManager() -> Element {
     let state = expect_state();
-    let add_draft = move |event: leptos::ev::SubmitEvent| {
+    let add_draft = move |event: web_sys::Event| {
         event.prevent_default();
         let draft = state.rule_draft.get_untracked();
         add_rules(
@@ -81,61 +88,87 @@ pub(super) fn rule_manager() -> impl IntoView {
                 .map(str::to_owned),
         );
     };
-    view! {
-        <div class="rule-manager">
-            <div class="rule-editor-grid">
-                <section class="rule-presets">
-                    <div class="section-heading">
-                        <span>"快捷预设"</span><strong>{format!("{} 项", PRESETS.len())}</strong>
-                    </div>
-                    <div class="preset-list compact">
-                        {PRESETS.iter().map(|&(label, glyph, rules)| view! {
-                            <button type="button" class="p-button p-button-outlined p-button-secondary"
-                                disabled=move || state.config_locked()
-                                on:click=move |_| add_rules(state, rules.iter().map(|rule| (*rule).to_owned()))
-                            >
+    rsx! {
+        div { class: "rule-manager",
+            div { class: "rule-editor-grid",
+                section { class: "rule-presets",
+                    div { class: "section-heading",
+                        span { "快捷预设" }
+                        strong { {format!("{} 项", PRESETS.len())} }
+                    }
+                    div { class: "preset-list compact",
+                        {PRESETS.iter().map(|&(label, glyph, rules)| rsx! {
+                            button {
+                                r#type: "button",
+                                disabled: state.config_locked(),
+                                onclick: move |_| { add_rules(state, rules.iter().map(|rule| (*rule).to_owned())) },
+                                class: "p-button p-button-outlined p-button-secondary",
                                 {icon(glyph, "p-button-icon")}
-                                <span class="p-button-label">{label}</span>
-                            </button>
-                        }).collect_view()}
-                    </div>
-                </section>
-                <section class="rule-create">
-                    <div class="section-heading">
-                        <span>"添加规则"</span><strong>{move || direct_mode_label(&state.summary().direct_mode)}</strong>
-                    </div>
-                    <div class="rule-scope-note">
+                                span { class: "p-button-label", {label} }
+                            }
+                        }).into_iter()}
+                    }
+                }
+                section { class: "rule-create",
+                    div { class: "section-heading",
+                        span { "添加规则" }
+                        strong { {direct_mode_label(&state.summary().direct_mode)} }
+                    }
+                    div { class: "rule-scope-note",
                         {icon("info", "")}
-                        <span>"HTTP / SOCKS5 可填域名；TUN 优先填 IP/CIDR；TUN 域名规则需开启代理 DNS。"</span>
-                    </div>
-                    <form class="rule-compose" on:submit=add_draft>
-                        <label class="field rule-input-field">
-                            <span>{icon("circle-plus", "")}"规则值"</span>
-                            <input
-                                class="p-inputtext"
-                                placeholder="example.com / *.example.com / 10.0.0.0/8"
-                                prop:value=state.rule_draft
-                                disabled=move || state.config_locked()
-                                on:input=move |event| state.rule_draft.set(event_target_value(&event))
-                            />
-                        </label>
-                        <button class="p-button p-button-primary" type="submit" disabled=move || state.config_locked()>
+                        span {
+
+                            "HTTP / SOCKS5 可填域名；TUN 优先填 IP/CIDR；TUN 域名规则需开启代理 DNS。"
+                        }
+                    }
+                    form {
+                        onsubmit: move |event: FormEvent| (add_draft)(event.data().as_web_event()),
+                        class: "rule-compose",
+                        label { class: "field rule-input-field",
+                            span {
+
+                                {icon("circle-plus", "")}
+                                "规则值"
+                            }
+                            input {
+                                placeholder: "example.com / *.example.com / 10.0.0.0/8",
+                                value: state.rule_draft.get(),
+                                disabled: state.config_locked(),
+                                oninput: move |event: FormEvent| {
+                                    let event = event.data().as_web_event();
+                                    state.rule_draft.set(event_target_value(&event))
+                                },
+                                class: "p-inputtext",
+
+                            }
+                        }
+                        button {
+                            r#type: "submit",
+                            disabled: state.config_locked(),
+                            class: "p-button p-button-primary",
                             {icon("plus", "p-button-icon")}
-                            <span class="p-button-label">"添加"</span>
-                        </button>
-                    </form>
-                </section>
-            </div>
+                            span { class: "p-button-label", "添加" }
+                        }
+                    }
+                }
+            }
             {rule_inventory(state)}
-        </div>
+        }
     }
 }
 
 type RuleRows = Vec<(usize, String)>;
 
-fn rule_inventory(state: AppState) -> impl IntoView {
-    let active = RwSignal::new(0usize);
-    let rows: Memo<[RuleRows; 4]> = Memo::new(move |_| {
+fn rule_inventory(state: AppState) -> Element {
+    rsx! {
+        RuleInventory { state }
+    }
+}
+
+#[component]
+fn RuleInventory(state: AppState) -> Element {
+    let active = UiSignal::use_value(|| 0usize);
+    let rows: Memo<[RuleRows; 4]> = use_memo(move || {
         let mut by_group = std::array::from_fn(|_| Vec::new());
         for (index, rule) in normalize_rules(state.summary().direct_rules)
             .into_iter()
@@ -146,32 +179,52 @@ fn rule_inventory(state: AppState) -> impl IntoView {
         by_group
     });
     let total = move || rows.with(|rows| rows.iter().map(Vec::len).sum::<usize>());
-    view! {
-        <section class="rule-inventory">
-            <div class="section-heading">
-                <span>"当前规则"</span>
-                <strong>{move || format!("{} 组 · {} 条", rows.with(|groups| groups.iter().filter(|group| !group.is_empty()).count()), total())}</strong>
-            </div>
-            <Show when=move || total() != 0 fallback=|| view! { <div class="empty-rules">"未配置"</div> }>
-                <div class="rule-type-tabs" role="tablist" aria-label="直连规则类型">
-                    {GROUPS.iter().enumerate().map(|(index, group)| view! {
-                        <button type="button" role="tab" class:active=move || active.get() == index
-                            aria-selected=move || (active.get() == index).to_string()
-                            on:click=move |_| active.set(index)
-                        >
+    rsx! {
+        section { class: "rule-inventory",
+            div { class: "section-heading",
+                span { "当前规则" }
+                strong {
+
+                    {
+                        format!(
+                            "{} 组 · {} 条",
+                            rows.with(|groups| groups.iter().filter(|group| !group.is_empty()).count()),
+                            total(),
+                        )
+                    }
+                }
+            }
+            if total() != 0 {
+                div {
+                    role: "tablist",
+                    "aria-label": "直连规则类型",
+                    class: "rule-type-tabs",
+                    {GROUPS.iter().enumerate().map(|(index, group)| rsx! {
+                        button {
+                            r#type: "button",
+                            role: "tab",
+                            "aria-selected": (active.get() == index).to_string(),
+                            onclick: move |_| { active.set(index) },
+                            class: classes("", &[("active", active.get() == index)]),
                             {icon(group.glyph, "")}
-                            <span>{group.label}</span>
-                            <strong>{move || rows.with(|rows| rows[index].len())}</strong>
-                        </button>
-                    }).collect_view()}
-                </div>
-                {move || rule_table(active.get(), rows, state)}
-            </Show>
-        </section>
+                            span { {group.label} }
+                            strong { "{rows.with(|rows| rows[index].len())}" }
+                        }
+                    }).into_iter()}
+                }
+                {rule_table(active.get(), rows, state)}
+            } else {
+                {
+                    rsx! {
+                        div { class: "empty-rules", "未配置" }
+                    }
+                }
+            }
+        }
     }
 }
 
-fn rule_table(index: usize, rows: Memo<[RuleRows; 4]>, state: AppState) -> impl IntoView {
+fn rule_table(index: usize, rows: Memo<[RuleRows; 4]>, state: AppState) -> Element {
     let group = &GROUPS[index];
     let modes = group.modes.join(" / ");
     let remove = move |index| {
@@ -184,43 +237,52 @@ fn rule_table(index: usize, rows: Memo<[RuleRows; 4]>, state: AppState) -> impl 
             set_direct_rules(state, rules, false);
         }
     };
-    view! {
-        <div class="rule-table" role="table" tabindex="0" aria-label=format!("{}直连规则", group.label)>
-            <section class="rule-table-group" role="rowgroup">
-                <div class="rule-table-group-heading">
-                    <div class="rule-table-group-title">
+    rsx! {
+        div {
+            role: "table",
+            tabindex: "0",
+            "aria-label": format!("{}直连规则", group.label),
+            class: "rule-table",
+            section { role: "rowgroup", class: "rule-table-group",
+                div { class: "rule-table-group-heading",
+                    div { class: "rule-table-group-title",
                         {icon(group.glyph, "")}
-                        <span>{group.label}</span>
-                        <strong>{move || rows.with(|rows| rows[index].len())}</strong>
-                    </div>
-                    <span>{group.modes.join(" · ")}</span>
-                </div>
-                <Show when=move || rows.with(|rows| rows[index].is_empty())>
-                    <div class="rule-table-empty">{format!("暂无{}规则", group.label)}</div>
-                </Show>
-                <For
-                    each=move || rows.with(|rows| rows[index].clone())
-                    key=|(index, rule)| (*index, rule.clone())
-                    children=move |(rule_index, rule): (usize, String)| {
-                        let scope = modes.clone();
-                        let title = rule.clone();
-                        let label = format!("删除规则 {rule}");
-                        view! {
-                            <div class="rule-table-row" role="row">
-                                <code role="cell" title=title>{rule}</code>
-                                <span role="cell" class="rule-table-scope">{scope}</span>
-                                <div role="cell" class="rule-table-action">
-                                    <button type="button" class="rule-table-remove" aria-label=label
-                                        disabled=move || state.config_locked() on:click=move |_| remove(rule_index)
-                                    >
-                                        <span class="rule-chip-remove-mark" aria-hidden="true"></span>
-                                    </button>
-                                </div>
-                            </div>
+                        span { {group.label} }
+                        strong { "{rows.with(|rows| rows[index].len())}" }
+                    }
+                    span { {group.modes.join(" · ")} }
+                }
+                if rows.with(|rows| rows[index].is_empty()) {
+                    div { class: "rule-table-empty", {format!("暂无{}规则", group.label)} }
+                }
+                for item in rows.with(|rows| rows[index].clone()) {
+                    Fragment { key: "{item:?}",
+                        {
+                            (|(rule_index, rule): (usize, String)| {
+                                let scope = modes.clone();
+                                let title = rule.clone();
+                                let label = format!("删除规则 {rule}");
+                                rsx! {
+                                    div { role: "row", class: "rule-table-row",
+                                        code { role: "cell", title, {rule} }
+                                        span { role: "cell", class: "rule-table-scope", {scope} }
+                                        div { role: "cell", class: "rule-table-action",
+                                            button {
+                                                r#type: "button",
+                                                "aria-label": label,
+                                                disabled: state.config_locked(),
+                                                onclick: move |_| { remove(rule_index) },
+                                                class: "rule-table-remove",
+                                                span { "aria-hidden": "true", class: "rule-chip-remove-mark" }
+                                            }
+                                        }
+                                    }
+                                }
+                            })(item)
                         }
                     }
-                />
-            </section>
-        </div>
+                }
+            }
+        }
     }
 }

@@ -1,3 +1,24 @@
+.panel > .capture-console-heading.inline:not(:last-child) {
+  margin-bottom: 12px;
+}
+
+.capture-heading-actions > .p-tag {
+  min-height: 33.875px;
+}
+
+.app-dark .capture-heading-actions > .p-tag {
+  min-height: 35.875px;
+}
+
+.capture-heading-actions .p-button {
+  height: 32px;
+  padding: 0.5rem 0.75rem;
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.4;
+  gap: 0.5rem;
+}
+
 .capture-filters .p-inputtext,
 .capture-filters .desktop-select {
   border: 1px solid var(--app-border);
@@ -50,9 +71,15 @@
 }
 
 .capture-table .p-tag {
-  min-height: 29px;
+  min-height: 26.75px;
+  font-weight: 700;
+}
+
+.app-dark .capture-table .p-tag {
+  min-height: 28.75px;
 }
 
 .p-dialog.capture-clear-dialog {
-  width: min(100%, 460px);
+  width: max-content;
+  max-width: 92vw;
 }

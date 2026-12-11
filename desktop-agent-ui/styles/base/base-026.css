@@ -129,12 +129,6 @@
   box-shadow: none;
 }
 
-.auth-field > .p-inputtext:enabled:focus,
-.auth-field .p-password-input:enabled:focus {
-  border-color: color-mix(in srgb, var(--app-primary) 58%, var(--app-border));
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--app-primary) 14%, transparent);
-}
-
 .auth-error.p-message {
   margin: 0;
   border-radius: 11px;

@@ -1,184 +1,152 @@
-use std::sync::atomic::{AtomicU32, Ordering};
+use dioxus_primitives::select::{Select, SelectList, SelectOption, SelectTrigger};
+use wasm_bindgen::JsValue;
 
-use leptos::{html, portal::Portal, prelude::*};
+use crate::reactive::prelude::*;
 
 use super::icon::icon;
 
 pub type SelectOptions = Vec<(String, String)>;
 
-static NEXT_ID: AtomicU32 = AtomicU32::new(1);
-
-pub fn select(
+#[component]
+pub fn DesktopSelect(
     label: &'static str,
-    value: Signal<String>,
-    options: Signal<SelectOptions>,
-    disabled: Signal<bool>,
+    value: ReadSignal<String>,
+    options: SelectOptions,
+    disabled: bool,
     on_select: Callback<String>,
-) -> impl IntoView {
-    let id = StoredValue::new(format!(
-        "desktop-select-{}",
-        NEXT_ID.fetch_add(1, Ordering::Relaxed)
-    ));
-    let trigger = NodeRef::<html::Button>::new();
-    let list = NodeRef::<html::Ul>::new();
-    let open = RwSignal::new(false);
-    let active = RwSignal::new(0usize);
-    let position = RwSignal::new((0.0, 0.0, 0.0, false));
-    let selected = move || {
-        value.with(|value| {
-            options.with(|options| {
-                options
-                    .iter()
-                    .position(|(candidate, _)| candidate == value)
-                    .unwrap_or(0)
-            })
-        })
-    };
+) -> Element {
+    let anchor = DomRef::<web_sys::HtmlDivElement>::use_ref();
+    let popup = DomRef::<web_sys::HtmlDivElement>::use_ref();
+    let position = UiSignal::use_value(PopupPosition::default);
+    let open = UiSignal::use_value(|| false);
+    let selected = value();
+    let caption = options
+        .iter()
+        .find_map(|(key, label)| (key == &selected).then_some(label.clone()))
+        .unwrap_or_default();
+    let item_count = options.len();
+    let controlled_value = use_memo(move || Some(value()));
 
-    let show = move || {
-        if disabled.get_untracked() || options.with_untracked(Vec::is_empty) {
-            return;
-        }
-        if let Some(trigger) = trigger.get_untracked() {
-            let bounds = trigger.get_bounding_client_rect();
-            let viewport = web_sys::window()
-                .and_then(|window| window.inner_height().ok())
-                .and_then(|height| height.as_f64())
-                .unwrap_or_default();
-            let popup_height = (options.with_untracked(Vec::len) as f64 * 36.0 + 10.0).min(200.0);
-            let above = viewport - bounds.bottom() < popup_height
-                && bounds.top() > viewport - bounds.bottom();
-            let edge = if above { bounds.top() } else { bounds.bottom() };
-            position.set((bounds.left(), edge, bounds.width(), above));
-            active.set(selected());
-            open.set(true);
-        }
-    };
-    let choose = move |index| {
-        if !disabled.get_untracked()
-            && let Some((value, _)) = options.with_untracked(|items| items.get(index).cloned())
-        {
-            on_select.run(value);
-        }
-        open.set(false);
-    };
-    let keydown = move |event: leptos::ev::KeyboardEvent| {
-        let key = event.key();
-        if !open.get_untracked() {
-            if matches!(key.as_str(), "ArrowDown" | "ArrowUp" | "Enter" | " ") {
-                event.prevent_default();
-                show();
-            }
-            return;
-        }
-        let last = options.with_untracked(Vec::len).saturating_sub(1);
-        let next = match key.as_str() {
-            "Escape" => {
-                event.prevent_default();
-                event.stop_propagation();
-                open.set(false);
-                return;
-            }
-            "Enter" | " " => {
-                event.prevent_default();
-                choose(active.get_untracked());
-                return;
-            }
-            "ArrowDown" => (active.get_untracked() + 1).min(last),
-            "ArrowUp" => active.get_untracked().saturating_sub(1),
-            "Home" => 0,
-            "End" => last,
-            _ if key.chars().count() == 1 && !event.meta_key() && !event.ctrl_key() => {
-                let prefix = key.to_lowercase();
-                let Some(index) = options.with_untracked(|items| {
-                    items
-                        .iter()
-                        .position(|(_, label)| label.to_lowercase().starts_with(&prefix))
-                }) else {
-                    return;
-                };
-                index
-            }
-            _ => return,
-        };
-        event.prevent_default();
-        active.set(next);
-    };
-
-    Effect::new(move |_| {
-        let index = active.get();
-        if let Some(list) = list.get()
-            && let Some(item) = list
-                .query_selector(&format!("[data-option='{index}']"))
-                .ok()
-                .flatten()
-        {
-            let item = item.get_bounding_client_rect();
-            let viewport = list.get_bounding_client_rect();
-            let adjustment = if item.top() < viewport.top() {
-                item.top() - viewport.top()
-            } else {
-                (item.bottom() - viewport.bottom()).max(0.0)
-            };
-            if adjustment != 0.0 {
-                list.set_scroll_top(list.scroll_top() + adjustment.round() as i32);
-            }
-        }
-    });
-
-    view! {
-        <button
-            type="button"
-            class="p-select desktop-select"
-            class:p-select-open=open
-            class:p-disabled=disabled
-            node_ref=trigger
-            role="combobox"
-            aria-label=label
-            aria-expanded=move || open.get().to_string()
-            aria-controls=id.get_value()
-            aria-activedescendant=move || open.get().then(|| format!("{}-{}", id.get_value(), active.get()))
-            disabled=disabled
-            on:click=move |_| if open.get_untracked() { open.set(false); } else { show(); }
-            on:blur=move |_| open.set(false)
-            on:keydown=keydown
-        >
-            <span class="p-select-label">{move || {
-                value.with(|value| options.with(|items| {
-                    items.iter().find(|(candidate, _)| candidate == value).map(|(_, label)| label.clone())
-                }))
-            }}</span>
-            <span class="p-select-dropdown">{icon("chevron-down", "p-select-dropdown-icon")}</span>
-        </button>
-        <Show when=move || open.get() && !disabled.get()>
-            <Portal>
-                <div
-                    class="p-select-overlay desktop-select-overlay"
-                    style:left=move || format!("{}px", position.get().0)
-                    style:top=move || format!("{}px", position.get().1)
-                    style:min-width=move || format!("{}px", position.get().2)
-                    style:transform=move || position.get().3.then_some("translateY(-100%)")
-                    on:mousedown=|event| event.prevent_default()
-                >
-                    <ul role="listbox" id=id.get_value() aria-label=label class="p-select-list" node_ref=list>
-                        {move || options.get().into_iter().enumerate().map(|(index, (option, label))| {
-                            view! {
-                                <li
-                                    id=format!("{}-{index}", id.get_value())
-                                    role="option"
-                                    data-option=index
-                                    class="p-select-option"
-                                    class:p-focus=move || active.get() == index
-                                    class:p-select-option-selected=move || value.with(|value| value == &option)
-                                    aria-selected=move || (selected() == index).to_string()
-                                    on:mouseenter=move |_| active.set(index)
-                                    on:click=move |_| choose(index)
-                                >{label}</li>
+    rsx! {
+        div {
+            class: "desktop-select-anchor",
+            onmounted: move |event: MountedEvent| anchor.mount(event.data().as_web_event()),
+            Select::<String> {
+                value: ReadSignal::new(controlled_value),
+                disabled,
+                on_value_change: move |next: Option<String>| {
+                    if let Some(next) = next {
+                        on_select.call(next);
+                    }
+                },
+                on_open_change: move |next: bool| {
+                    if next
+                        && let Some(trigger) = anchor
+                            .get_untracked()
+                            .and_then(|element| element.query_selector("button").ok().flatten())
+                    {
+                        position.set(PopupPosition::for_trigger(&trigger, item_count));
+                    }
+                    if let Some(popup) = popup.get_untracked() {
+                        let supports_popover = js_sys::Reflect::has(
+                            &popup, &JsValue::from_str("showPopover"),
+                        ).unwrap_or(false);
+                        if supports_popover {
+                            if next {
+                                let _ = popup.show_popover();
+                            } else {
+                                let _ = popup.hide_popover();
                             }
-                        }).collect_view()}
-                    </ul>
-                </div>
-            </Portal>
-        </Show>
+                        }
+                    }
+                    open.set(next);
+                },
+                SelectTrigger {
+                    role: "combobox",
+                    aria_label: label,
+                    class: classes(
+                        "p-select desktop-select",
+                        &[("p-select-open", open.get()), ("p-disabled", disabled)],
+                    ),
+                    span { class: "p-select-label", "{caption}" }
+                    span { class: "p-select-dropdown",
+                        {icon("chevron-down", "p-select-dropdown-icon")}
+                    }
+                }
+                div {
+                    class: "desktop-select-popup",
+                    popover: "manual",
+                    style: position.get().style(),
+                    onmounted: move |event: MountedEvent| popup.mount(event.data().as_web_event()),
+                    SelectList {
+                        aria_label: label,
+                        class: "p-select-overlay desktop-select-overlay",
+                        div { class: "p-select-list",
+                            for (index, (key, caption)) in options.into_iter().enumerate() {
+                                SelectOption::<String> {
+                                    key: "{key}",
+                                    index,
+                                    class: classes("p-select-option", &[("p-select-option-selected", key == selected)]),
+                                    value: key,
+                                    text_value: caption.clone(),
+                                    "{caption}"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[derive(Clone, Copy, Default)]
+struct PopupPosition {
+    left: f64,
+    edge: f64,
+    width: f64,
+    above: bool,
+}
+
+impl PopupPosition {
+    fn for_trigger(trigger: &web_sys::Element, item_count: usize) -> Self {
+        let bounds = trigger.get_bounding_client_rect();
+        let window = web_sys::window();
+        let viewport_height = window
+            .as_ref()
+            .and_then(|window| window.inner_height().ok())
+            .and_then(|height| height.as_f64())
+            .unwrap_or_default();
+        let viewport_width = window
+            .as_ref()
+            .and_then(|window| window.inner_width().ok())
+            .and_then(|width| width.as_f64())
+            .unwrap_or(bounds.right());
+        let width = bounds.width().min((viewport_width - 20.0).max(0.0));
+        let below = viewport_height - bounds.bottom();
+        let popup_height = (item_count as f64 * 38.0 + 7.5).min(202.0);
+        let above = below < popup_height + 2.0 && bounds.top() > below;
+        Self {
+            left: bounds.left().clamp(0.0, (viewport_width - width).max(0.0)),
+            edge: if above {
+                bounds.top() - 2.0
+            } else {
+                bounds.bottom() + 2.0
+            },
+            width,
+            above,
+        }
+    }
+
+    fn style(self) -> String {
+        let transform = if self.above {
+            "transform:translateY(-100%);"
+        } else {
+            ""
+        };
+        format!(
+            "left:{}px;top:{}px;width:{}px;{transform}",
+            self.left, self.edge, self.width
+        )
     }
 }

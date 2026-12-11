@@ -1,6 +1,9 @@
+use wasm_bindgen::JsCast;
+
 use crate::bridge::{storage_get, storage_set};
 
-pub const THEME_STORAGE_KEY: &str = "ppaass-color-theme";
+pub const DEFAULT_THEME: &str = "github-dark";
+const THEME_STORAGE_KEY: &str = "ppaass-color-theme";
 
 #[derive(Clone, Copy)]
 pub struct Theme {
@@ -9,62 +12,60 @@ pub struct Theme {
     pub mode: &'static str,
 }
 
-pub const THEMES: [Theme; 9] = [
+pub const THEMES: [Theme; 6] = [
     Theme {
-        value: "midnight",
-        label: "午夜霓虹",
+        value: DEFAULT_THEME,
+        label: "GitHub 深色",
         mode: "dark",
     },
     Theme {
-        value: "ocean",
-        label: "深海蓝",
+        value: "github-light",
+        label: "GitHub 浅色",
+        mode: "light",
+    },
+    Theme {
+        value: "vscode-dark",
+        label: "VS Code Dark+",
         mode: "dark",
+    },
+    Theme {
+        value: "intellij-darcula",
+        label: "IntelliJ Darcula",
+        mode: "dark",
+    },
+    Theme {
+        value: "solarized-light",
+        label: "Solarized 浅色",
+        mode: "light",
     },
     Theme {
         value: "forest",
-        label: "森林绿",
+        label: "石松绿",
         mode: "dark",
-    },
-    Theme {
-        value: "sunset",
-        label: "日落橙",
-        mode: "dark",
-    },
-    Theme {
-        value: "violet",
-        label: "星云紫",
-        mode: "dark",
-    },
-    Theme {
-        value: "porcelain",
-        label: "暖瓷白",
-        mode: "light",
-    },
-    Theme {
-        value: "sky",
-        label: "晴空白",
-        mode: "light",
-    },
-    Theme {
-        value: "mint",
-        label: "薄荷白",
-        mode: "light",
-    },
-    Theme {
-        value: "rose",
-        label: "樱花白",
-        mode: "light",
     },
 ];
 
-pub fn is_theme(value: &str) -> bool {
-    THEMES.iter().any(|theme| theme.value == value)
+fn resolve_theme(value: &str) -> Theme {
+    let key = value.trim().to_ascii_lowercase();
+    let key = match key.as_str() {
+        "midnight" => DEFAULT_THEME,
+        "ocean" => "vscode-dark",
+        "sunset" | "violet" => "intellij-darcula",
+        "porcelain" | "sky" | "mint" => "github-light",
+        "rose" => "solarized-light",
+        other => other,
+    };
+    THEMES
+        .iter()
+        .find(|theme| theme.value == key)
+        .copied()
+        .unwrap_or(THEMES[0])
 }
 
 pub fn load_theme() -> String {
-    storage_get(THEME_STORAGE_KEY)
-        .filter(|value| is_theme(value))
-        .unwrap_or_else(|| "midnight".to_string())
+    resolve_theme(&storage_get(THEME_STORAGE_KEY).unwrap_or_default())
+        .value
+        .to_string()
 }
 
 pub fn apply_theme(value: &str) {
@@ -81,24 +82,14 @@ pub fn apply_theme(value: &str) {
         return;
     };
     let class_list = element.class_list();
-    let selected = THEMES
-        .iter()
-        .find(|theme| theme.value == value)
-        .copied()
-        .unwrap_or(THEMES[0]);
+    let selected = resolve_theme(value);
     let _ = class_list.remove_1("app-dark");
     let _ = class_list.remove_1("app-light");
-    for theme in THEMES.iter() {
-        let _ = class_list.remove_1(&format!("app-theme-{}", theme.value));
-    }
     let _ = class_list.add_1(if selected.mode == "dark" {
         "app-dark"
     } else {
         "app-light"
     });
-    let _ = class_list.add_1(&format!("app-theme-{}", selected.value));
     let _ = element.set_attribute("data-color-theme", selected.value);
     storage_set(THEME_STORAGE_KEY, selected.value);
 }
-
-use wasm_bindgen::JsCast;

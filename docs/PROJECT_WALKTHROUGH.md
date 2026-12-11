@@ -23,7 +23,7 @@ ppaass-ai/
 ├── proxy-control-protocol/ # Registry ↔ Entry 控制面 DTO 和协议契约
 ├── protocol/            # Agent <-> Proxy 流协议与原生 UDP 数据报协议、编解码、加密、压缩
 ├── common/              # Agent/Proxy 复用的客户端握手、传输选择、Yamux、工具
-├── desktop-agent-ui/    # Tauri 2 + Leptos 桌面 UI，内嵌 desktop-agent-be 运行
+├── desktop-agent-ui/    # Tauri 2 + Dioxus 桌面 UI，内嵌 desktop-agent-be 运行
 ├── android-agent/       # Android VpnService + Rust JNI native Agent
 ├── tests/               # mock target、mock client、集成测试、性能测试和报告
 ├── config/              # local/remote 示例配置
@@ -642,7 +642,7 @@ Proxy Entry 收到通过认证的 Connect 请求后，直接按目标地址建�
 
 技术栈：
 
-- Leptos 0.8 CSR + Rust + Trunk。
+- Dioxus Web 0.7 + Rust + Trunk。
 - Tauri 2 Rust 后端。
 - UI 后端直接依赖 `desktop-agent-be` crate。
 
@@ -656,7 +656,7 @@ Proxy Entry 收到通过认证的 Connect 请求后，直接按目标地址建�
 
 ```mermaid
 flowchart LR
-    Vue["Leptos 页面"] --> Transport["UDP transport: auto / udp / tcp"]
+    DesktopUI["Dioxus 页面"] --> Transport["UDP transport: auto / udp / tcp"]
     Transport -->|"udp"| SessionCount["显示 udp_session_pool_size 1-8"]
     Transport -->|"tcp"| YamuxConfig["隐藏原生 UDP session 数<br/>使用 UDP Yamux 配置"]
     Transport -->|"auto"| AutoMode["显示原生 UDP 与 TCP/Yamux 配置<br/>单 slot 超时才回退"]
@@ -664,8 +664,8 @@ flowchart LR
     AutoMode --> YamuxConfig
     RuntimeState{"Agent 正在运行?"} -->|"是"| Locked["锁定 transport_mode"]
     RuntimeState -->|"否"| Editable["允许修改并保存"]
-    Vue --> RuntimeState
-    Vue -->|"invoke"| TauriCmd["Tauri commands"]
+    DesktopUI --> RuntimeState
+    DesktopUI -->|"invoke"| TauriCmd["Tauri commands"]
     TauriCmd --> Config["读写 agent.toml"]
     TauriCmd --> Runtime["AgentRuntime"]
     Runtime --> Thread["后台线程"]

@@ -247,7 +247,7 @@ protected final Runnable statusRefresh = new Runnable() {
     protected GradientDrawable rounded(int fill, int stroke) {
         GradientDrawable drawable = new GradientDrawable();
         drawable.setColor(fill);
-        drawable.setCornerRadius(dp(16));
+        drawable.setCornerRadius(dp(10));
         drawable.setStroke(dp(1), stroke);
         return drawable;
     }
@@ -255,7 +255,7 @@ protected final Runnable statusRefresh = new Runnable() {
     protected GradientDrawable roundedFill(int fill) {
         GradientDrawable drawable = new GradientDrawable();
         drawable.setColor(fill);
-        drawable.setCornerRadius(dp(16));
+        drawable.setCornerRadius(dp(10));
         return drawable;
     }
 

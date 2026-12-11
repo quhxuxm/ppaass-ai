@@ -1,4 +1,3 @@
-use leptos::prelude::*;
 mod agent;
 mod config;
 mod rules;

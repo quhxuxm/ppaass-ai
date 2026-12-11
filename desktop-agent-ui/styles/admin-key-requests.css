@@ -51,6 +51,13 @@
 .admin-approval-dialog { width: min(92vw, 620px); }
 .admin-rejection-dialog { width: min(92vw, 460px); }
 
+.admin-approval-dialog[open],
+.admin-rejection-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+}
+
 .admin-approval-dialog .p-dialog-footer,
 .admin-rejection-dialog .p-dialog-footer {
   justify-content: flex-end;
@@ -82,14 +89,20 @@
 
 .desktop-datepicker .p-datepicker-dropdown {
   display: grid;
-  width: 38px;
+  width: 2.5rem;
   place-items: center;
-  border: 1px solid var(--app-border);
+  border: 1px solid #cbd5e1;
   border-inline-start: 0;
   border-radius: 0 6px 6px 0;
-  background: var(--app-muted-surface);
-  color: var(--app-text);
+  background: #f1f5f9;
+  color: #475569;
   cursor: pointer;
+}
+
+.app-dark .desktop-datepicker .p-datepicker-dropdown {
+  border-color: rgb(122 151 171 / 30%);
+  background: #27272a;
+  color: #d4d4d8;
 }
 
 .calendar-glyph {
@@ -102,18 +115,21 @@
 
 .desktop-calendar {
   position: fixed;
+  inset: auto;
   margin: 0;
-  padding: 10px 11px 12px;
+  padding: 0.75rem;
   max-height: calc(100vh - 12px);
   border: 1px solid var(--app-border);
   border-radius: 6px;
-  background: var(--app-surface);
+  background: #fff;
+  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 10%), 0 2px 4px -2px rgb(0 0 0 / 10%);
   color: var(--app-text);
   overflow: auto;
 }
 
 .app-dark .desktop-calendar {
-  background: #0d1319;
+  background: #0b1118;
+  border-color: rgb(92 229 255 / 20%);
 }
 
 .desktop-calendar button {
@@ -134,6 +150,11 @@
   justify-content: space-between;
   padding-bottom: 7px;
   border-bottom: 1px solid var(--app-border);
+}
+
+.app-dark .desktop-calendar .p-datepicker-header,
+.app-dark .desktop-calendar .p-datepicker-time-picker {
+  border-color: rgb(92 229 255 / 20%);
 }
 
 .desktop-calendar .p-datepicker-header div {
@@ -163,10 +184,14 @@
 .desktop-calendar .calendar-month-grid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  grid-auto-rows: 37px;
+  grid-auto-rows: 2.5rem;
   align-items: center;
   justify-items: center;
-  margin-top: 4px;
+  margin-top: 0.5rem;
+}
+
+.desktop-calendar .p-datepicker-calendar {
+  grid-template-rows: 1.9rem;
 }
 
 .desktop-calendar .calendar-month-grid {
@@ -183,23 +208,17 @@
   color: var(--app-text-muted);
 }
 
-.desktop-calendar .calendar-selected,
-.desktop-calendar .calendar-day:hover:not(:disabled) {
-  background: var(--app-primary);
-  color: var(--app-bg);
-}
-
 .desktop-calendar .p-datepicker-time-picker {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  padding-top: 8px;
+  gap: 0.5rem;
+  padding-top: calc(0.5rem - 1px);
   border-top: 1px solid var(--app-border);
 }
 
 .desktop-calendar .p-datepicker-time-picker div {
   display: grid;
   justify-items: center;
-  gap: 4px;
+  gap: 0.25rem;
 }

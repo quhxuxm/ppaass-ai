@@ -1,0 +1,116 @@
+/* Keep these theme colors in sync with Android UiPalette. */
+:root,
+:root[data-color-theme="github-dark"] {
+  color-scheme: dark;
+  --palette-background: #0d1117;
+  --palette-surface: #161b22;
+  --palette-control: #21262d;
+  --palette-text: #e6edf3;
+  --palette-muted: #aab4be;
+  --palette-border: #30363d;
+  --palette-accent: #58a6ff;
+  --palette-start: #1a7f37;
+  --palette-on-bright: #ffffff;
+  --palette-info: #79c0ff;
+  --palette-warning: #e3b341;
+  --palette-danger: #ffa198;
+  --palette-success: #7ee787;
+  --palette-upload: #76c6b7;
+  --theme-primary-rgb: 88, 166, 255;
+}
+
+:root[data-color-theme="github-light"] {
+  color-scheme: light;
+  --palette-background: #f6f8fa;
+  --palette-surface: #ffffff;
+  --palette-control: #eef1f4;
+  --palette-text: #1f2328;
+  --palette-muted: #59636e;
+  --palette-border: #d0d7de;
+  --palette-accent: #0969da;
+  --palette-start: #1a7f37;
+  --palette-on-bright: #ffffff;
+  --palette-info: #0550ae;
+  --palette-warning: #7d4e00;
+  --palette-danger: #a40e26;
+  --palette-success: #116329;
+  --palette-upload: #21645f;
+  --theme-primary-rgb: 9, 105, 218;
+}
+
+:root[data-color-theme="vscode-dark"] {
+  color-scheme: dark;
+  --palette-background: #181818;
+  --palette-surface: #1e1e1e;
+  --palette-control: #252526;
+  --palette-text: #d4d4d4;
+  --palette-muted: #a6a6a6;
+  --palette-border: #454545;
+  --palette-accent: #75beff;
+  --palette-start: #006eb8;
+  --palette-on-bright: #ffffff;
+  --palette-info: #9cdcfe;
+  --palette-warning: #dcdcaa;
+  --palette-danger: #f48771;
+  --palette-success: #a6c68a;
+  --palette-upload: #4ec9b0;
+  --theme-primary-rgb: 117, 190, 255;
+}
+
+:root[data-color-theme="intellij-darcula"] {
+  color-scheme: dark;
+  --palette-background: #2b2b2b;
+  --palette-surface: #3c3f41;
+  --palette-control: #45494a;
+  --palette-text: #e0e1e2;
+  --palette-muted: #b6b9ba;
+  --palette-border: #555a5e;
+  --palette-accent: #edb88a;
+  --palette-start: #775037;
+  --palette-on-bright: #ffffff;
+  --palette-info: #9abce7;
+  --palette-warning: #e6c17a;
+  --palette-danger: #e99893;
+  --palette-success: #a8c98a;
+  --palette-upload: #86bab4;
+  --theme-primary-rgb: 237, 184, 138;
+}
+
+:root[data-color-theme="solarized-light"] {
+  color-scheme: light;
+  --palette-background: #eee8d5;
+  --palette-surface: #fdf6e3;
+  --palette-control: #f4efde;
+  --palette-text: #073642;
+  --palette-muted: #586e75;
+  --palette-border: #d7ccb0;
+  --palette-accent: #006c9d;
+  --palette-start: #005d81;
+  --palette-on-bright: #ffffff;
+  --palette-info: #155e89;
+  --palette-warning: #745200;
+  --palette-danger: #a3342f;
+  --palette-success: #496000;
+  --palette-upload: #22665f;
+  --theme-primary-rgb: 0, 108, 157;
+}
+
+:root[data-color-theme="forest"] {
+  color-scheme: dark;
+  --palette-primary-shade: #fff;
+  --palette-background: #19201d;
+  --palette-surface: #222b27;
+  --palette-control: #2b3630;
+  --palette-text: #e5eee9;
+  --palette-muted: #a9b9af;
+  --palette-border: #424f46;
+  --palette-accent: #a0b9a7;
+  --palette-start: #aac9b1;
+  --palette-on-bright: #19251e;
+  --palette-info: #a3c5d6;
+  --palette-warning: #d4b684;
+  --palette-danger: #dfa09a;
+  --palette-success: #91c0a3;
+  --palette-upload: #8fbfba;
+  --theme-primary-rgb: 160, 185, 167;
+}

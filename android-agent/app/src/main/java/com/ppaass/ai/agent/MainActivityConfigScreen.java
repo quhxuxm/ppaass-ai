@@ -235,10 +235,10 @@ protected void buildAppearanceSection(LinearLayout root) {
         appearance.addView(controlLabel("配色风格"), labelParams());
 
         Spinner themeSpinner = new Spinner(this);
-        themeSpinner.setAdapter(spinnerAdapter(UiPalette.THEME_LABELS));
-        String selectedTheme = UiPalette.normalizeTheme(
+        themeSpinner.setAdapter(spinnerAdapter(UiPalette.themeLabels(this)));
+        UiPalette.Theme selectedTheme = UiPalette.resolveTheme(
                 prefs.getString(UiPalette.PREF_COLOR_THEME, UiPalette.DEFAULT_THEME));
-        themeSpinner.setSelection(UiPalette.themeIndex(selectedTheme), false);
+        themeSpinner.setSelection(UiPalette.THEMES.indexOf(selectedTheme), false);
         themeSpinner.setBackground(controlBackground());
         themeSpinner.setPopupBackgroundDrawable(rounded(COLOR_SURFACE, COLOR_BORDER));
         themeSpinner.setPadding(dp(12), 0, dp(12), 0);
@@ -250,17 +250,14 @@ protected void buildAppearanceSection(LinearLayout root) {
         themeSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                if (position < 0 || position >= UiPalette.THEME_KEYS.length) {
+                if (position < 0 || position >= UiPalette.THEMES.size()) {
                     return;
                 }
-                String theme = UiPalette.THEME_KEYS[position];
-                String current = UiPalette.normalizeTheme(
-                        prefs.getString(UiPalette.PREF_COLOR_THEME, UiPalette.DEFAULT_THEME));
-                if (theme.equals(current)) {
+                UiPalette.Theme theme = UiPalette.THEMES.get(position);
+                if (theme.equals(selectedTheme)) {
                     return;
                 }
-                prefs.edit().putString(UiPalette.PREF_COLOR_THEME, theme).apply();
-                UiPalette.apply(theme);
+                prefs.edit().putString(UiPalette.PREF_COLOR_THEME, theme.key).apply();
                 recreate();
             }
 

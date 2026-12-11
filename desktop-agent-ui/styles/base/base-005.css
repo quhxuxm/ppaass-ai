@@ -114,16 +114,6 @@
   padding: 10px 11px;
 }
 
-.field input:focus,
-.field select:focus,
-.field textarea:focus,
-.field .p-inputtext:enabled:focus,
-.field .p-select:not(.p-disabled).p-focus,
-.toml-editor-shell:focus-within {
-  border-color: var(--app-primary);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
-}
-
 .field-pair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -165,12 +155,6 @@
   font-weight: 700;
 }
 
-.segmented button.selected {
-  background: #ffffff;
-  color: #7c3aed;
-  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.1);
-}
-
 .p-selectbutton {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -191,12 +175,6 @@
   border-radius: 6px;
   background: transparent;
   color: #475569;
-}
-
-.p-selectbutton .p-togglebutton.p-togglebutton-checked {
-  background: var(--app-surface);
-  color: var(--app-primary-strong);
-  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.1);
 }
 
 .toggle {
@@ -269,18 +247,6 @@
   font: inherit;
   font-size: 12px;
   font-weight: 700;
-}
-
-.rule-type-tabs button:hover,
-.rule-type-tabs button.active {
-  border-color: color-mix(in srgb, var(--app-primary) 48%, var(--app-border-soft));
-  background: color-mix(in srgb, var(--app-primary) 9%, var(--app-surface));
-  color: var(--app-text-strong);
-}
-
-.rule-type-tabs button:focus-visible {
-  outline: 2px solid var(--app-primary);
-  outline-offset: 2px;
 }
 
 .rule-type-tabs svg {

@@ -245,7 +245,7 @@ pub struct NetworkInterfaceTraffic {
     pub transmitted_bytes: u64,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub struct DnsResolutionRecord {
     #[serde(default)]
     pub timestamp_ms: u128,
@@ -295,7 +295,7 @@ pub struct PacketCaptureReport {
     pub packets: Vec<CapturedPacket>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub struct CapturedPacket {
     #[serde(default)]
     pub number: usize,
@@ -333,7 +333,7 @@ pub struct CapturedPacket {
     pub protocol_layers: Vec<ProtocolLayer>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub struct ProtocolLayer {
     #[serde(default)]
     pub name: String,
@@ -343,7 +343,7 @@ pub struct ProtocolLayer {
     pub fields: Vec<ProtocolField>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub struct ProtocolField {
     #[serde(default)]
     pub name: String,

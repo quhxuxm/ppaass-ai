@@ -169,9 +169,7 @@
 }
 
 /* Final topbar: runtime stays visible; all secondary actions open from More. */
-.sidebar-toggle.p-button,
-.sidebar-toggle.p-button:hover,
-.sidebar-toggle.p-button:focus-visible {
+.sidebar-toggle.p-button {
   position: absolute;
   z-index: 4;
   top: 30px;
@@ -184,8 +182,6 @@
   padding: 0 !important;
   border: 1px solid var(--app-border) !important;
   border-radius: 999px !important;
-  background: var(--app-surface) !important;
-  box-shadow: 0 6px 16px rgba(18, 27, 45, 0.12) !important;
   box-sizing: border-box;
 }
 
@@ -206,11 +202,6 @@
 .sidebar-toggle.p-button .app-icon {
   width: 13px;
   height: 13px;
-}
-
-.sidebar-toggle.p-button:hover {
-  border-color: color-mix(in srgb, var(--app-primary) 36%, var(--app-border)) !important;
-  background: color-mix(in srgb, var(--app-primary) 9%, var(--app-surface)) !important;
 }
 
 .workspace {
@@ -317,13 +308,6 @@
 
 .topbar-more > summary::-webkit-details-marker {
   display: none;
-}
-
-.topbar-more > summary:hover,
-.topbar-more[open] > summary {
-  border-color: color-mix(in srgb, var(--app-primary) 34%, var(--app-border-soft));
-  background: color-mix(in srgb, var(--app-primary) 8%, var(--app-surface));
-  color: var(--app-primary);
 }
 
 .topbar-more > summary .app-icon {

@@ -1,4 +1,3 @@
-use leptos::prelude::*;
 use serde_json::json;
 
 use crate::bridge::invoke;

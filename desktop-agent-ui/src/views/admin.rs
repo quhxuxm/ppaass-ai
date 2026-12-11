@@ -1,4 +1,4 @@
-use leptos::prelude::*;
+use crate::reactive::prelude::*;
 
 use crate::admin;
 use crate::bridge::spawn;
@@ -23,11 +23,18 @@ impl Decision {
     }
 }
 
-pub fn admin_view() -> impl IntoView {
+pub fn admin_view() -> Element {
+    rsx! {
+        AdminView {}
+    }
+}
+
+#[component]
+fn AdminView() -> Element {
     let state = expect_state();
-    let decision = RwSignal::<Option<Decision>>::new(None);
-    let requests = Signal::derive(move || state.admin_inbox.get().requests);
-    Effect::new(move |_| {
+    let decision = UiSignal::<Option<Decision>>::use_value(|| None);
+    let requests = use_memo(move || state.admin_inbox.get().requests);
+    use_effect(move || {
         if let Some(active) = decision.get_untracked()
             && !requests.with(|requests| {
                 requests
@@ -40,76 +47,104 @@ pub fn admin_view() -> impl IntoView {
     });
     let empty = move || requests.with(Vec::is_empty);
 
-    view! {
-        <section class="admin-request-page">
-            <header class="admin-request-heading">
-                <div>
-                    <span class="eyebrow">"管理员待办"</span>
-                    <h2>"密钥申请"</h2>
-                    <p>"直接审批用户的首次生成和过期更新申请。"</p>
-                </div>
-                <button class="p-button p-button-secondary p-button-outlined"
-                    disabled=move || state.admin_busy.with(Option::is_some) || state.admin_loading.get()
-                    on:click=move |_| spawn(admin::refresh_inbox(state, true))>
-                    {move || if state.admin_loading.get() { Some(icon("loader", "p-button-icon app-icon-spin")) } else { None }}
-                    <span class="p-button-label">"刷新"</span>
-                </button>
-            </header>
-            {move || {
-                let error = state.admin_error.get();
-                (!error.is_empty()).then(|| view! {
-                    <div class="admin-request-error" role="alert">{icon("triangle-alert", "")}<span>{error}</span></div>
-                })
-            }}
-            <Show when=empty fallback=move || view! {
-                <div class="admin-request-list">
-                    <For each=move || requests.get() key=|request| format!("{request:?}")
-                        children=move |request| request_card(request, decision, state) />
-                </div>
-            }>
-                <Show when=move || state.admin_loading.get() fallback=|| view! {
-                    <div class="admin-request-empty">
-                        {icon("check-circle", "")}
-                        <strong>"没有待审批的密钥申请"</strong>
-                        <span>"收到新申请后，这里会自动更新并显示通知。"</span>
-                    </div>
-                }>
-                    <div class="admin-request-loading">
+    rsx! {
+        section { class: "admin-request-page",
+            header { class: "admin-request-heading",
+                div {
+
+                    span { class: "eyebrow", "管理员待办" }
+                    h2 { "密钥申请" }
+                    p { "直接审批用户的首次生成和过期更新申请。" }
+                }
+                button {
+                    disabled: state.admin_busy.with(Option::is_some) || state.admin_loading.get(),
+                    onclick: move |_| { spawn(admin::refresh_inbox(state, true)) },
+                    class: "p-button p-button-secondary p-button-outlined",
+                    {
+                        if state.admin_loading.get() {
+                            Some(icon("loader", "p-button-icon app-icon-spin"))
+                        } else {
+                            None
+                        }
+                    }
+                    span { class: "p-button-label", "刷新" }
+                }
+            }
+            {
+                {
+                    let error = state.admin_error.get();
+                    (!error.is_empty()).then(|| rsx! {
+                        div { role: "alert", class: "admin-request-error",
+                            {icon("triangle-alert", "")}
+                            span { {error} }
+                        }
+                    })
+                }
+            }
+            if (empty)() {
+                if state.admin_loading.get() {
+                    div { class: "admin-request-loading",
                         {icon("loader", "app-icon-spin")}
-                        <span>"正在读取待审批申请"</span>
-                    </div>
-                </Show>
-            </Show>
-            {move || decision.get().map(|active| match active {
-                Decision::Approval(request) => dialogs::approval(request, decision, state).into_any(),
-                Decision::Rejection(request) => dialogs::rejection(request, decision, state).into_any(),
-            })}
-        </section>
+                        span { "正在读取待审批申请" }
+                    }
+                } else {
+                    {
+                        rsx! {
+                            div { class: "admin-request-empty",
+                                {icon("check-circle", "")}
+                                strong { "没有待审批的密钥申请" }
+                                span { "收到新申请后，这里会自动更新并显示通知。" }
+                            }
+                        }
+                    }
+                }
+            } else {
+                {
+                    rsx! {
+                        div { class: "admin-request-list",
+                            for request in requests() {
+                                Fragment { key: "{request.request_id}", {request_card(request, decision, state)} }
+                            }
+                        }
+                    }
+                }
+            }
+            {
+                decision
+                    .get()
+                    .map(|active| match active {
+                        Decision::Approval(request) => {
+                            dialogs::approval(request, decision, state)
+                        }
+                        Decision::Rejection(request) => {
+                            dialogs::rejection(request, decision, state)
+                        }
+                    })
+            }
+        }
     }
 }
 
 fn request_card(
     request: AdminKeyRequest,
-    decision: RwSignal<Option<Decision>>,
+    decision: UiSignal<Option<Decision>>,
     state: AppState,
-) -> impl IntoView {
+) -> Element {
     let kind = kind_label(&request);
     let avatar = request
         .avatar_url
         .clone()
         .map(|url| {
-            view! {
-                <img class="admin-request-avatar" src=url alt="" />
+            rsx! {
+                img { src: url, alt: "", class: "admin-request-avatar" }
             }
-            .into_any()
         })
         .unwrap_or_else(|| {
-            view! {
-                <span class="admin-request-avatar" aria-hidden="true">
+            rsx! {
+                span { "aria-hidden": "true", class: "admin-request-avatar",
                     {request.username.chars().next().unwrap_or('?').to_uppercase().to_string()}
-                </span>
+                }
             }
-            .into_any()
         });
     let requested = js_sys::Date::new(&wasm_bindgen::JsValue::from_f64(
         request.requested_at as f64 * 1000.0,
@@ -133,40 +168,61 @@ fn request_card(
         .clone()
         .unwrap_or_else(|| request.username.clone());
     let rotating = request.kind == "rotate";
-    let request = StoredValue::new(request);
-    let busy = move || {
-        state
-            .admin_busy
-            .with(|busy| request.with_value(|request| busy.as_ref() == Some(&request.request_id)))
-    };
-    view! {
-        <article class="admin-request-card">
-            <div class="admin-request-identity">
+    let rejection = request.clone();
+    let busy = state
+        .admin_busy
+        .with(|busy| busy.as_ref() == Some(&request.request_id));
+    let username = request.username.clone();
+    let email = request.email.clone();
+    rsx! {
+        article { class: "admin-request-card",
+            div { class: "admin-request-identity",
                 {avatar}
-                <div>
-                    <strong>{visible_name}</strong>
-                    <span>{request.with_value(|request| request.username.clone())}</span>
-                    {request.with_value(|request| request.email.clone()).map(|email| view! { <small>{email}</small> })}
-                </div>
-                <span class="admin-request-kind" class:rotate=rotating class:initial=!rotating>{kind}</span>
-            </div>
-            <div class="admin-request-meta">{icon("clock", "")}<span>{time}</span></div>
-            <div class="admin-request-message">
-                <small>"申请留言"</small>
-                <p class:muted=no_message>{message.unwrap_or_else(|| "用户没有填写留言。".into())}</p>
-            </div>
-            <div class="admin-request-actions">
-                <button class="p-button p-button-danger p-button-text" disabled=move || state.admin_busy.with(Option::is_some)
-                    on:click=move |_| decision.set(Some(Decision::Rejection(request.get_value())))>
-                    <span class="p-button-label">"拒绝"</span>
-                </button>
-                <button class="p-button" disabled=move || state.admin_busy.with(Option::is_some)
-                    on:click=move |_| decision.set(Some(Decision::Approval(request.get_value())))>
-                    {move || if busy() { icon("loader", "p-button-icon app-icon-spin") } else { icon("check-circle", "p-button-icon") }}
-                    <span class="p-button-label">"批准"</span>
-                </button>
-            </div>
-        </article>
+                div {
+
+                    strong { {visible_name} }
+                    span { {username} }
+                    {email.map(|email| rsx! {
+                        small { {email} }
+                    })
+                    }
+                }
+                span { class: classes("admin-request-kind", &[("rotate", rotating), ("initial", !rotating)]),
+                    {kind}
+                }
+            }
+            div { class: "admin-request-meta",
+                {icon("clock", "")}
+                span { {time} }
+            }
+            div { class: "admin-request-message",
+                small { "申请留言" }
+                p { class: classes("", &[("muted", no_message)]),
+                    {message.unwrap_or_else(|| "用户没有填写留言。".into())}
+                }
+            }
+            div { class: "admin-request-actions",
+                button {
+                    disabled: state.admin_busy.with(Option::is_some),
+                    onclick: move |_| { decision.set(Some(Decision::Rejection(rejection.clone()))) },
+                    class: "p-button p-button-danger p-button-text",
+                    span { class: "p-button-label", "拒绝" }
+                }
+                button {
+                    disabled: state.admin_busy.with(Option::is_some),
+                    onclick: move |_| { decision.set(Some(Decision::Approval(request.clone()))) },
+                    class: "p-button",
+                    {
+                        if busy {
+                            icon("loader", "p-button-icon app-icon-spin")
+                        } else {
+                            icon("check-circle", "p-button-icon")
+                        }
+                    }
+                    span { class: "p-button-label", "批准" }
+                }
+            }
+        }
     }
 }
 

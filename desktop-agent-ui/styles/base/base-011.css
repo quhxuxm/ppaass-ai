@@ -2,10 +2,6 @@
   caret-color: #ff6a3d;
 }
 
-.toml-editor::selection {
-  background: rgba(255, 106, 61, 0.22);
-}
-
 .toml-section {
   color: #ffc145;
 }
@@ -134,50 +130,12 @@ body {
     var(--app-bg);
 }
 
-.brand-mark,
-.nav-button.p-button.active {
+.brand-mark {
   background: linear-gradient(135deg, #59618f 0%, #8c92dd 36%, #62cfe0 68%, #ffb89e 100%);
   color: #ffffff;
   box-shadow:
     0 14px 30px rgba(89, 97, 143, 0.16),
     0 8px 22px rgba(98, 207, 224, 0.18);
-}
-
-.p-button.p-button-primary,
-.toolbar .p-button.p-button-primary {
-  background: linear-gradient(135deg, #f6c76d 0%, #f47b67 48%, #f27a9b 100%);
-  color: #17202d;
-  box-shadow: 0 16px 30px rgba(244, 123, 103, 0.22);
-}
-
-.p-button.p-button-primary:not(:disabled):hover,
-.toolbar .p-button.p-button-primary:not(:disabled):hover {
-  background: linear-gradient(135deg, #ffd27d 0%, #f47b67 42%, #d85f63 100%) !important;
-  color: #17202d !important;
-  box-shadow: 0 18px 34px rgba(244, 123, 103, 0.28) !important;
-}
-
-.sidebar-toggle.p-button:hover,
-.nav-button.p-button:hover,
-.preset-button:hover,
-.rule-chip-remove:hover,
-.p-button.p-button-text:not(:disabled):hover,
-.p-button.p-button-outlined:not(:disabled):hover,
-.icon-button:hover:not(:disabled),
-.ghost-button:hover,
-.overview-drag-handle:hover {
-  border-color: rgba(98, 207, 224, 0.38) !important;
-  background: rgba(98, 207, 224, 0.16) !important;
-  color: #626dc3 !important;
-}
-
-.sidebar-toggle.p-button:hover .p-button-icon,
-.sidebar-toggle.p-button:hover .p-button-label,
-.p-button.p-button-text:not(:disabled):hover .p-button-icon,
-.p-button.p-button-text:not(:disabled):hover .p-button-label,
-.p-button.p-button-outlined:not(:disabled):hover .p-button-icon,
-.p-button.p-button-outlined:not(:disabled):hover .p-button-label {
-  color: #626dc3 !important;
 }
 
 .panel {
@@ -320,35 +278,18 @@ body {
   color: #a43a56 !important;
 }
 
-.field input:focus,
-.field select:focus,
-.field textarea:focus,
-.field .p-inputtext:enabled:focus,
-.field .p-select:not(.p-disabled).p-focus,
-.toml-editor-shell:focus-within {
-  border-color: rgba(98, 207, 224, 0.58);
-  box-shadow:
-    0 0 0 4px rgba(98, 207, 224, 0.16),
-    0 10px 24px rgba(140, 146, 221, 0.08);
-}
-
 .rule-chip {
   border-color: rgba(140, 146, 221, 0.22);
   background: #eceeff;
   color: #4c57aa;
 }
 
-.rule-chip-remove,
-.segmented button.selected {
+.rule-chip-remove {
   color: #626dc3;
 }
 
 .toml-editor {
   caret-color: #f47b67;
-}
-
-.toml-editor::selection {
-  background: rgba(98, 207, 224, 0.24);
 }
 
 .toml-section {

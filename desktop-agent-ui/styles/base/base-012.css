@@ -57,21 +57,7 @@
 }
 
 .nav-button.p-button.active {
-  border-color: rgba(255, 255, 255, 0.78) !important;
-  background:
-    linear-gradient(135deg, rgba(140, 146, 221, 0.34) 0%, rgba(98, 207, 224, 0.3) 52%, rgba(255, 184, 158, 0.3) 100%),
-    rgba(255, 255, 255, 0.48) !important;
-  color: #3d4968 !important;
-  box-shadow:
-    inset 3px 0 0 rgba(98, 207, 224, 0.78),
-    0 10px 22px rgba(98, 207, 224, 0.12),
-    inset 0 1px 0 rgba(255, 255, 255, 0.82);
   backdrop-filter: blur(18px) saturate(1.18);
-}
-
-.nav-button.p-button.active .p-button-icon,
-.nav-button.p-button.active .p-button-label {
-  color: #3d4968 !important;
 }
 
 /* Reference swatch palette: magenta 38%, yellow 26%, mint 18%, blue 18%.
@@ -141,58 +127,7 @@ body {
 }
 
 .nav-button.p-button.active {
-  border-color: rgba(255, 255, 255, 0.82) !important;
-  background:
-    linear-gradient(90deg, rgba(246, 0, 87, 0.24) 0 38%, rgba(255, 209, 0, 0.2) 38% 64%, rgba(0, 197, 142, 0.2) 64% 82%, rgba(11, 94, 215, 0.2) 82% 100%),
-    rgba(255, 255, 255, 0.52) !important;
-  color: #263553 !important;
-  box-shadow:
-    inset 3px 0 0 rgba(246, 0, 87, 0.64),
-    0 10px 22px rgba(11, 94, 215, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.86);
   backdrop-filter: blur(18px) saturate(1.16);
-}
-
-.nav-button.p-button.active .p-button-icon,
-.nav-button.p-button.active .p-button-label {
-  color: #263553 !important;
-}
-
-.p-button.p-button-primary,
-.toolbar .p-button.p-button-primary {
-  background: linear-gradient(135deg, #ffd100 0%, #f60057 62%, #cf004d 100%);
-  color: #171a22;
-  box-shadow: 0 16px 30px rgba(246, 0, 87, 0.2);
-}
-
-.p-button.p-button-primary:not(:disabled):hover,
-.toolbar .p-button.p-button-primary:not(:disabled):hover {
-  background: linear-gradient(135deg, #ffe052 0%, #f60057 58%, #a90043 100%) !important;
-  color: #171a22 !important;
-  box-shadow: 0 18px 34px rgba(246, 0, 87, 0.26) !important;
-}
-
-.sidebar-toggle.p-button:hover,
-.nav-button.p-button:hover,
-.preset-button:hover,
-.rule-chip-remove:hover,
-.p-button.p-button-text:not(:disabled):hover,
-.p-button.p-button-outlined:not(:disabled):hover,
-.icon-button:hover:not(:disabled),
-.ghost-button:hover,
-.overview-drag-handle:hover {
-  border-color: rgba(0, 197, 142, 0.34) !important;
-  background: rgba(0, 197, 142, 0.14) !important;
-  color: #0b5ed7 !important;
-}
-
-.sidebar-toggle.p-button:hover .p-button-icon,
-.sidebar-toggle.p-button:hover .p-button-label,
-.p-button.p-button-text:not(:disabled):hover .p-button-icon,
-.p-button.p-button-text:not(:disabled):hover .p-button-label,
-.p-button.p-button-outlined:not(:disabled):hover .p-button-icon,
-.p-button.p-button-outlined:not(:disabled):hover .p-button-label {
-  color: #0b5ed7 !important;
 }
 
 .panel {
@@ -319,35 +254,18 @@ body {
   color: #a30044 !important;
 }
 
-.field input:focus,
-.field select:focus,
-.field textarea:focus,
-.field .p-inputtext:enabled:focus,
-.field .p-select:not(.p-disabled).p-focus,
-.toml-editor-shell:focus-within {
-  border-color: rgba(0, 197, 142, 0.5);
-  box-shadow:
-    0 0 0 4px rgba(0, 197, 142, 0.14),
-    0 10px 24px rgba(11, 94, 215, 0.07);
-}
-
 .rule-chip {
   border-color: rgba(11, 94, 215, 0.2);
   background: #e7f0ff;
   color: #124fa8;
 }
 
-.rule-chip-remove,
-.segmented button.selected {
+.rule-chip-remove {
   color: #0b5ed7;
 }
 
 .toml-editor {
   caret-color: #f60057;
-}
-
-.toml-editor::selection {
-  background: rgba(0, 197, 142, 0.22);
 }
 
 .toml-section {
