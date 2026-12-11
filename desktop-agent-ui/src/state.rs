@@ -95,7 +95,6 @@ pub struct AppState {
     pub admin_loading: RwSignal<bool>,
     pub admin_error: RwSignal<String>,
     pub admin_busy: RwSignal<Option<String>>,
-    pub admin_notice: RwSignal<String>,
     pub rotate_dialog: RwSignal<bool>,
 }
 
@@ -131,7 +130,6 @@ impl AppState {
             admin_loading: RwSignal::new(false),
             admin_error: RwSignal::new(String::new()),
             admin_busy: RwSignal::new(None),
-            admin_notice: RwSignal::new(String::new()),
             rotate_dialog: RwSignal::new(false),
         }
     }
@@ -204,6 +202,9 @@ impl AppState {
     }
 
     pub fn apply_auth_state(&self, next: AgentAuthState) {
+        if self.auth.with_untracked(|current| *current == next) {
+            return;
+        }
         let status = next.account_status;
         self.auth.set(next);
         if status != Some(AccountStatus::Active) {

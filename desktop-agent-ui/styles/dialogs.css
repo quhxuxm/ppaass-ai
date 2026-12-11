@@ -1,0 +1,80 @@
+.app-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(0 0 0 / 50%);
+}
+
+.app-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 560px);
+  max-height: 100%;
+  overflow: auto;
+}
+
+.app-dialog-header,
+.app-dialog-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1.25rem;
+}
+
+.app-dialog-header h3 {
+  margin: 0;
+}
+
+.app-dialog-body {
+  padding: 0 1.25rem;
+}
+
+.app-dialog-footer {
+  justify-content: flex-end;
+}
+
+.app-dialog.rotate-key-dialog {
+  width: min(100%, 460px);
+}
+
+.app-dialog.capture-packet-dialog {
+  width: min(100%, 900px);
+}
+
+.app-dark .p-dialog {
+  background: #18181b;
+  border-color: #3f3f46;
+}
+
+.p-dialog .p-inputtext,
+.p-dialog .p-textarea {
+  background: var(--app-bg);
+}
+
+.app-dark .p-dialog .p-inputtext,
+.app-dark .p-dialog .p-textarea {
+  background: #0a0f14;
+}
+
+.p-dialog .dialog-close {
+  flex: 0 0 2.5rem;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid var(--app-border);
+  border-radius: 50%;
+  background: var(--app-muted-surface);
+}
+
+.p-dialog .p-dialog-header,
+.p-dialog .app-dialog-header {
+  font-size: 1.2rem;
+  padding: 1.25rem;
+}
+
+.p-dialog .app-dialog-body.p-dialog-content {
+  padding: 0 1.25rem 1.25rem;
+}

@@ -17,7 +17,7 @@ pub fn logs_view() -> impl IntoView {
     });
 
     view! {
-        <section class="panel full-height">
+        <section class="panel p-card full-height">
             <div class="panel-heading inline">
                 <h2>"日志"</h2>
                 <button
@@ -26,7 +26,7 @@ pub fn logs_view() -> impl IntoView {
                         leptos::task::spawn_local(desktop::refresh_agent(state));
                     }
                 >
-                    {icon("refresh", "")}
+                    {icon("refresh", "p-button-icon")}
                     <span>"刷新"</span>
                 </button>
             </div>
@@ -38,35 +38,12 @@ pub fn logs_view() -> impl IntoView {
                     } else {
                         logs
                             .into_iter()
-                            .map(|line| {
-                                let level = log_level(&line);
-                                let raw = line.clone();
-                                view! {
-                                    <div class=format!("log-line log-line-{level}") title=raw>
-                                        {line}
-                                    </div>
-                                }
-                            })
+                            .map(super::highlight::log_line)
                             .collect_view()
                             .into_any()
                     }
                 }}
             </div>
         </section>
-    }
-}
-
-fn log_level(line: &str) -> &'static str {
-    let lower = line.to_lowercase();
-    if lower.contains(" error ") || lower.contains("] error") {
-        "error"
-    } else if lower.contains(" warn ") || lower.contains("] warn") {
-        "warn"
-    } else if lower.contains(" debug ") || lower.contains("] debug") {
-        "debug"
-    } else if lower.contains(" trace ") || lower.contains("] trace") {
-        "trace"
-    } else {
-        "info"
     }
 }

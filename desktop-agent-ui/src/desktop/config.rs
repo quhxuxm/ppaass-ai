@@ -18,6 +18,9 @@ pub async fn boot(state: AppState) {
     }
     refresh_agent(state).await;
     state.loading.set(false);
+    if state.is_admin() && state.active_account() {
+        crate::admin::load_inbox(state).await;
+    }
 }
 
 pub async fn refresh_config_from_disk(state: AppState) {

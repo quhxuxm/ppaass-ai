@@ -83,7 +83,11 @@ pub fn format_timestamp(timestamp_ms: u128) -> String {
 }
 
 pub fn packet_time(timestamp_ms: u64) -> String {
-    format_timestamp(timestamp_ms as u128)
+    format!(
+        "{}.{:03}",
+        format_timestamp(timestamp_ms as u128),
+        timestamp_ms % 1000
+    )
 }
 
 pub fn local_date_key() -> String {

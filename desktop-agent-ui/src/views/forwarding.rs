@@ -25,6 +25,7 @@ pub fn forwarding_view() -> impl IntoView {
                         <h2>"HTTP / SOCKS5 代理"</h2>
                         <p>{move || summary.get().listen_addr}</p>
                     </div>
+                    <span class="p-tag p-tag-success">"随代理启动"</span>
                 </div>
                 <div class="card-group-grid">
                     <div class="panel p-card">
@@ -33,7 +34,7 @@ pub fn forwarding_view() -> impl IntoView {
                             <div class="method-fact"><span>"入站协议"</span><strong>"HTTP / SOCKS5"</strong></div>
                             <div class="method-fact">
                                 <span>"监听状态"</span>
-                                <strong>{move || if state.agent.get().running { "监听中" } else { "已停止" }}</strong>
+                                <strong>"随代理启动"</strong>
                             </div>
                         </div>
                         <label class="field">
@@ -41,19 +42,22 @@ pub fn forwarding_view() -> impl IntoView {
                             {text_field(
                                 move || summary.get().listen_addr,
                                 set_text("listen_addr"),
-                                locked(),
+                                locked,
                                 "127.0.0.1:8080",
                             )}
                         </label>
                     </div>
                     <div class="panel p-card">
-                        <h2>"代理状态"</h2>
+                        <div class="panel-heading inline">
+                            <h2>"代理状态"</h2>
+                            <span class="p-tag p-tag-info">{move || super::overview::forwarding_label(summary.get().tun_enabled)}</span>
+                        </div>
                         <div class="kv-list">
                             <div class="kv-row"><span>"监听"</span><strong>{move || summary.get().listen_addr}</strong></div>
                             <div class="kv-row"><span>"协议"</span><strong>"HTTP / SOCKS5"</strong></div>
                             <div class="kv-row">
                                 <span>"状态"</span>
-                                <strong>{move || if state.agent.get().running { "运行中" } else { "已停止" }}</strong>
+                                <strong>"随代理启动"</strong>
                             </div>
                         </div>
                     </div>
@@ -66,7 +70,7 @@ pub fn forwarding_view() -> impl IntoView {
                         <h2>"TUN 模式"</h2>
                         <p>{move || format!("{} · {}", summary.get().tun_name, summary.get().tun_ipv4)}</p>
                     </div>
-                    {toggle(summary.get().tun_enabled, set_bool("tun_enabled"), locked())}
+                    {toggle("TUN 模式", move || summary.get().tun_enabled, set_bool("tun_enabled"), locked)}
                 </div>
                 <div class="card-group-grid">
                     <div class="panel p-card">
@@ -80,11 +84,11 @@ pub fn forwarding_view() -> impl IntoView {
                         </div>
                         <label class="field">
                             <span>{icon("monitor", "")}"名称"</span>
-                            {text_field(move || summary.get().tun_name, set_text("tun_name"), locked(), "utun")}
+                            {text_field(move || summary.get().tun_name, set_text("tun_name"), locked, "utun")}
                         </label>
                         <label class="field">
                             <span>{icon("route", "")}"IPv4 地址"</span>
-                            {text_field(move || summary.get().tun_ipv4, set_text("tun_ipv4"), locked(), "198.18.0.1/15")}
+                            {text_field(move || summary.get().tun_ipv4, set_text("tun_ipv4"), locked, "198.18.0.1/15")}
                             <small class="field-help">"使用不与局域网或 VMware vmnet 重叠的 CIDR；默认 198.18.0.1/15。"</small>
                         </label>
                     </div>
@@ -93,27 +97,28 @@ pub fn forwarding_view() -> impl IntoView {
                         <div class="toggle-list">
                             <div class="switch-row">
                                 <span>"代理普通 UDP"</span>
-                                {toggle(summary.get().tun_proxy_udp, set_bool("tun_proxy_udp"), locked())}
+                                {toggle("代理普通 UDP", move || summary.get().tun_proxy_udp, set_bool("tun_proxy_udp"), locked)}
                             </div>
                             <small class="field-help">"关闭后普通 UDP 直连；DNS 与 QUIC 单独分流。"</small>
                             <div class="switch-row">
                                 <span>"DNS 经 Proxy"</span>
-                                {toggle(summary.get().tun_proxy_dns, set_bool("tun_proxy_dns"), locked())}
+                                {toggle("DNS 经 Proxy", move || summary.get().tun_proxy_dns, set_bool("tun_proxy_dns"), locked)}
                             </div>
                             <small class="field-help">"仅控制传统 DNS（53 端口）。"</small>
                         </div>
                         <label class="field">
                             <span>{icon("zap", "")}"QUIC（UDP/443）策略"</span>
                             {select_input(
-                                summary.get().tun_quic_policy,
+                                "QUIC（UDP/443）策略",
+                                move || summary.get().tun_quic_policy,
                                 vec![
-                                    ("allow".to_string(), "允许".to_string()),
-                                    ("block".to_string(), "阻断".to_string()),
+                                    ("allow".to_string(), "允许 QUIC".to_string()),
+                                    ("block".to_string(), "阻断 QUIC".to_string()),
                                 ],
                                 Callback::new(move |value| {
                                     desktop::set_field(state, "tun_quic_policy", json!(value))
                                 }),
-                                locked(),
+                                locked,
                             )}
                             <small class="field-help">"允许：UDP/443 按规则转发；阻断：回退 TCP/TLS。"</small>
                         </label>

@@ -1,4 +1,5 @@
 use leptos::prelude::*;
+use wasm_bindgen::JsCast;
 
 use crate::components::icon::icon;
 use crate::formatters::short_path;
@@ -7,6 +8,43 @@ use crate::{desktop, i18n, theme};
 
 pub fn topbar() -> impl IntoView {
     let state = expect_state();
+    let more = NodeRef::<leptos::html::Details>::new();
+    let outside = window_event_listener(leptos::ev::pointerdown, move |event| {
+        if let Some(details) = more.get_untracked()
+            && details.open()
+            && let Some(target) = event
+                .target()
+                .and_then(|target| target.dyn_into::<web_sys::Element>().ok())
+            && !details.contains(Some(&target))
+            && target
+                .closest(".desktop-select-overlay")
+                .ok()
+                .flatten()
+                .is_none()
+        {
+            details.set_open(false);
+        }
+    });
+    let escape = window_event_listener(leptos::ev::keydown, move |event| {
+        if event.key() == "Escape"
+            && let Some(details) = more.get_untracked()
+            && web_sys::window()
+                .and_then(|window| window.document())
+                .is_none_or(|document| {
+                    document
+                        .query_selector(".desktop-select-overlay")
+                        .ok()
+                        .flatten()
+                        .is_none()
+                })
+        {
+            details.set_open(false);
+        }
+    });
+    on_cleanup(move || {
+        outside.remove();
+        escape.remove();
+    });
 
     let save = move |_| {
         leptos::task::spawn_local(async move {
@@ -26,23 +64,19 @@ pub fn topbar() -> impl IntoView {
         leptos::task::spawn_local(desktop::stop_agent(state));
     };
 
-    let subtitle = move || {
-        let key = state.active_tab.get();
-        super::sidebar::TABS
-            .iter()
-            .find(|(tab, _, _)| *tab == key)
-            .map(|(_, label, _)| *label)
-            .unwrap_or("总览")
-            .to_string()
-    };
-
     view! {
         <header class="topbar">
             <div class="topbar-identity">
                 <h1>"桌面代理"</h1>
-                <p>{subtitle}</p>
+                <p>{move || {
+                    let listen = state.summary().listen_addr;
+                    if listen.is_empty() { state.status_text.get() } else { listen }
+                }}</p>
             </div>
             <div class="toolbar topbar-primary-actions">
+                <Show when=move || state.can_select_proxy_entry() && state.active_account()>
+                    {crate::components::proxy_entry::proxy_entry_selector()}
+                </Show>
                 <div class="topbar-runtime-control">
                     <div class="topbar-runtime-copy">
                         <span>"代理服务"</span>
@@ -55,33 +89,33 @@ pub fn topbar() -> impl IntoView {
                         if state.agent.get().running {
                             view! {
                                 <button
-                                    class="topbar-power p-button p-button-rounded p-button-danger"
+                                    class="topbar-power p-button p-button-icon-only p-button-rounded p-button-danger"
                                     aria-label="停止代理"
                                     title="停止代理"
                                     disabled=move || state.busy.get()
                                     on:click=stop
                                 >
-                                    {icon("stop", "")}
+                                    {icon("stop", "p-button-icon")}
                                 </button>
                             }
                                 .into_any()
                         } else {
                             view! {
                                 <button
-                                    class="topbar-power p-button p-button-rounded"
+                                    class="topbar-power p-button p-button-icon-only p-button-rounded p-button-primary"
                                     aria-label="启动代理"
                                     title="启动代理"
                                     disabled=move || state.busy.get()
                                     on:click=start
                                 >
-                                    {icon("play", "")}
+                                    {icon("play", "p-button-icon")}
                                 </button>
                             }
                                 .into_any()
                         }
                     }}
                 </div>
-                <details class="topbar-more">
+                <details class="topbar-more" node_ref=more>
                     <summary title="更多" aria-label="更多">
                         {icon("ellipsis", "")}
                         {move || state.dirty.get().then(|| view! { <i class="topbar-more-alert"></i> })}
@@ -156,7 +190,7 @@ pub fn topbar() -> impl IntoView {
                                     class="p-button p-button-text p-button-secondary"
                                     title="恢复默认"
                                     disabled=move || {
-                                        !state.can_view_raw_config() || state.config_locked() || state.busy.get()
+                                        !state.can_view_raw_config() || state.config.with(Option::is_none) || state.config_locked() || state.busy.get()
                                     }
                                     on:click=restore
                                 >
@@ -176,40 +210,26 @@ pub fn topbar() -> impl IntoView {
                                 <label class="theme-picker" title="选择界面配色">
                                     <span class="theme-picker-dot" aria-hidden="true"></span>
                                     <span class="theme-picker-label">"配色"</span>
-                                    <select
-                                        class="app-select-native"
-                                        aria-label="配色风格"
-                                        prop:value=move || state.theme.get()
-                                        on:change=move |event| {
-                                            let value = event_target_value(&event);
+                                    {crate::components::ui::select_input(
+                                        "配色风格", move || state.theme.get(),
+                                        theme::THEMES.iter().map(|theme| (theme.value.into(), theme.label.into())).collect(),
+                                        Callback::new(move |value: String| {
                                             theme::apply_theme(&value);
                                             state.theme.set(value);
-                                        }
-                                    >
-                                        {theme::THEMES
-                                            .iter()
-                                            .map(|item| {
-                                                view! { <option value=item.value>{item.label}</option> }
-                                            })
-                                            .collect_view()}
-                                    </select>
+                                        }), || false,
+                                    )}
                                 </label>
                                 <label class="theme-picker" title="选择界面语言">
                                     {icon("languages", "")}
                                     <span class="theme-picker-label">"语言"</span>
-                                    <select
-                                        class="app-select-native"
-                                        aria-label="选择界面语言"
-                                        prop:value=move || state.locale.get()
-                                        on:change=move |event| {
-                                            let value = event_target_value(&event);
+                                    {crate::components::ui::select_input(
+                                        "选择界面语言", move || state.locale.get(),
+                                        vec![("zh-CN".into(), "中文".into()), ("en".into(), "English".into())],
+                                        Callback::new(move |value: String| {
                                             i18n::set_locale(&value);
                                             state.locale.set(value);
-                                        }
-                                    >
-                                        <option value="zh-CN">"简体中文"</option>
-                                        <option value="en">"English"</option>
-                                    </select>
+                                        }), || false,
+                                    )}
                                 </label>
                             </div>
                         </section>

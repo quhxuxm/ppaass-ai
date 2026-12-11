@@ -16,10 +16,13 @@ pub fn rotate_dialog() -> impl IntoView {
         }
     };
 
-    let confirm = move |_| {
+    let confirm = move |()| {
         let secret = password.get_untracked();
         let note = reason.get_untracked();
-        if secret.len() < 8 || (admin && note.trim().is_empty()) {
+        if state.key_rotation_loading.get_untracked()
+            || secret.len() < 8
+            || (admin && note.trim().is_empty())
+        {
             return;
         }
         leptos::task::spawn_local(async move {
@@ -49,7 +52,7 @@ pub fn rotate_dialog() -> impl IntoView {
                         {icon("close", "")}
                     </button>
                 </div>
-                <div class="app-dialog-body">
+                <form class="app-dialog-body rotate-key-form" id="rotate-key-form" on:submit=move |event| { event.prevent_default(); confirm(()); }>
                     <p>"新密钥会直接下载并应用到 Agent，私钥不会显示。若 Agent 正在运行，应用后会自动重启。"</p>
                     {move || {
                         let error = state.error.get();
@@ -63,8 +66,7 @@ pub fn rotate_dialog() -> impl IntoView {
                                 }
                             })
                     }}
-                    <label class="field" for="rotate-key-password">
-                        <span>"当前密码"</span>
+                    <label for="rotate-key-password">"当前密码"</label>
                         <input
                             id="rotate-key-password"
                             class="p-inputtext"
@@ -75,10 +77,8 @@ pub fn rotate_dialog() -> impl IntoView {
                             disabled=move || state.key_rotation_loading.get()
                             on:input=move |event| set_password.set(event_target_value(&event))
                         />
-                    </label>
                     <Show when=move || admin>
-                        <label class="field" for="rotate-key-reason">
-                            <span>"操作原因"</span>
+                        <label for="rotate-key-reason">"操作原因"</label>
                             <textarea
                                 id="rotate-key-reason"
                                 class="p-textarea"
@@ -89,10 +89,9 @@ pub fn rotate_dialog() -> impl IntoView {
                                 disabled=move || state.key_rotation_loading.get()
                                 on:input=move |event| set_reason.set(event_target_value(&event))
                             ></textarea>
-                            <small>"管理员操作必填。"</small>
-                        </label>
+                        <small>{move || format!("{} / 500，管理员操作必填。", reason.with(|text| text.chars().count()))}</small>
                     </Show>
-                </div>
+                </form>
                 <div class="app-dialog-footer">
                     <button
                         class="p-button p-button-text p-button-secondary"
@@ -103,12 +102,13 @@ pub fn rotate_dialog() -> impl IntoView {
                     </button>
                     <button
                         class="p-button"
+                        type="submit"
+                        form="rotate-key-form"
                         disabled=move || {
                             state.key_rotation_loading.get()
                                 || password.get().len() < 8
                                 || (admin && reason.get().trim().is_empty())
                         }
-                        on:click=confirm
                     >
                         "确认生成并应用"
                     </button>

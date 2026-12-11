@@ -9,18 +9,19 @@ const EXPIRED_MESSAGE: &str = "当前账户已过期，请在账户管理中提�
 const DISABLED_MESSAGE: &str = "当前账户已被禁用，请联系管理员";
 
 pub async fn refresh_auth(state: AppState) {
-    state.phase.set(AuthPhase::Checking);
-    match invoke::<AgentAuthState>("get_agent_auth_state", json!({})).await {
+    let phase = state.phase.get_untracked();
+    let result = invoke::<AgentAuthState>("get_agent_auth_state", json!({})).await;
+    if state.phase.get_untracked() != phase {
+        return;
+    }
+    match result {
         Ok(next) => {
             apply_auth(state, next);
         }
         Err(error) => {
-            let authenticated = state.auth.get().authenticated;
-            state.phase.set(if authenticated {
-                AuthPhase::Authenticated
-            } else {
-                AuthPhase::Anonymous
-            });
+            if phase == AuthPhase::Checking {
+                set_phase(state, AuthPhase::Anonymous);
+            }
             state.error.set(error);
         }
     }
@@ -31,11 +32,14 @@ pub fn apply_auth(state: AppState, next: AgentAuthState) {
     let status = next.account_status;
     let sync_error = next.permission_sync_error.clone();
     state.apply_auth_state(next);
-    state.phase.set(if authenticated {
-        AuthPhase::Authenticated
-    } else {
-        AuthPhase::Anonymous
-    });
+    set_phase(
+        state,
+        if authenticated {
+            AuthPhase::Authenticated
+        } else {
+            AuthPhase::Anonymous
+        },
+    );
     if let Some(error) = sync_error {
         state.error.set(error);
     } else if status == Some(crate::models::AccountStatus::Expired) {
@@ -66,7 +70,7 @@ pub async fn login(state: AppState, username: String, password: String) -> bool 
         }
         Ok(_) => {
             reset_session(state);
-            ensure_anonymous(state);
+            set_phase(state, AuthPhase::Anonymous);
             state
                 .error
                 .set("Proxy Registry 未建立有效的 Agent 登录会话".to_string());
@@ -74,7 +78,7 @@ pub async fn login(state: AppState, username: String, password: String) -> bool 
         }
         Err(error) => {
             reset_session(state);
-            ensure_anonymous(state);
+            set_phase(state, AuthPhase::Anonymous);
             state.error.set(error);
             false
         }
@@ -159,9 +163,9 @@ pub async fn load_config(state: AppState) -> Option<LoadedAgentConfig> {
     }
 }
 
-fn ensure_anonymous(state: AppState) {
-    if state.phase.get_untracked() != AuthPhase::Anonymous {
-        state.phase.set(AuthPhase::Anonymous);
+fn set_phase(state: AppState, phase: AuthPhase) {
+    if state.phase.get_untracked() != phase {
+        state.phase.set(phase);
     }
 }
 

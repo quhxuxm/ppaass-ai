@@ -12,3 +12,5 @@ pub mod sidebar;
 pub mod toml;
 pub mod topbar;
 pub mod workspace;
+
+mod highlight;

@@ -1538,6 +1538,8 @@ dependencies = [
  "gloo-timers",
  "js-sys",
  "leptos",
+ "psl",
+ "regex",
  "serde",
  "serde_json",
  "wasm-bindgen",
@@ -4753,6 +4755,15 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "zeroize",
+]
+
+[[package]]
+name = "psl"
+version = "2.1.272"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "70b928ade224b9bfe37560c36d45ebbb2bfc8aaa4dcd408b3fa7dbf1ad13cb9f"
+dependencies = [
+ "psl-types",
 ]
 
 [[package]]

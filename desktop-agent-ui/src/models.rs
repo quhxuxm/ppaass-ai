@@ -39,7 +39,7 @@ pub enum AuthPhase {
     LoggingOut,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 pub struct AgentAuthAccount {
     pub username: String,
     #[serde(default)]
@@ -75,7 +75,7 @@ pub enum AccountStatus {
     Disabled,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 pub struct LoadedAgentConfig {
     #[serde(default)]
     pub path: String,
@@ -85,7 +85,7 @@ pub struct LoadedAgentConfig {
     pub summary: AgentConfigSummary,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 pub struct AgentAuthState {
     #[serde(default)]
     pub authenticated: bool,

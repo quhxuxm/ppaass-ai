@@ -13,7 +13,7 @@ pub fn diagnostics_view() -> impl IntoView {
 
     view! {
         <div class="content-grid">
-            <section class="panel span-5">
+            <section class="panel p-card span-5">
                 <div class="panel-heading inline">
                     <div>
                         <h2>"链路诊断"</h2>
@@ -34,21 +34,24 @@ pub fn diagnostics_view() -> impl IntoView {
                         {move || {
                             icon(
                                 if state.diagnostics_running.get() { "loader" } else { "play" },
-                                if state.diagnostics_running.get() { "app-icon-spin" } else { "" },
+                                if state.diagnostics_running.get() { "p-button-icon app-icon-spin" } else { "p-button-icon" },
                             )
                         }}
-                        <span>{move || if state.diagnostics_running.get() { "测试中" } else { "运行测试" }}</span>
+                        <span class="p-button-label">{move || if state.diagnostics_running.get() { "测试中" } else { "运行测试" }}</span>
                     </button>
                 </div>
                 <div class="diagnostic-summary">
                     <div class="metric-tile">
-                        {icon("shield-check", "")}
+                        {move || if state.diagnostics.with(|report| report.as_ref().is_some_and(|report| report.agent_reachable)) { icon("check-circle", "semantic-success") } else { icon("alert-circle", "semantic-danger") }}
                         <span>"本地入口"</span>
                         <strong>{move || {
                             match state.diagnostics.get() {
                                 None => "待测试".to_string(),
                                 Some(report) => {
-                                    if report.agent_reachable { "可访问" } else { "离线" }.to_string()
+                                    match (report.tun_enabled, report.agent_reachable) {
+                                        (true, true) => "代理已通", (true, false) => "已暂停",
+                                        (false, true) => "可访问", (false, false) => "离线",
+                                    }.to_string()
                                 }
                             }
                         }}</strong>
@@ -61,19 +64,20 @@ pub fn diagnostics_view() -> impl IntoView {
                     <div class="metric-tile">
                         {icon("compass", "")}
                         <span>"TUN"</span>
-                        <strong>{move || {
-                            let summary = state.summary();
-                            if !summary.tun_enabled {
-                                "未启用".to_string()
-                            } else if state.diagnostics.get().map(|item| item.tun_ready).unwrap_or(false) {
-                                "就绪".to_string()
-                            } else {
-                                "待测试".to_string()
+                        <strong>{move || state.diagnostics.with(|report| {
+                            match report.as_ref() {
+                                None => "待测试".into(),
+                                Some(report) if !report.tun_enabled => "未启用".into(),
+                                Some(report) if !report.tun_ready => "未就绪".into(),
+                                Some(report) if report.tun_results.is_empty() => "无测试".into(),
+                                Some(report) => format!("{}/{}",
+                                    report.tun_results.iter().filter(|result| result.success).count(),
+                                    report.tun_results.len()),
                             }
-                        }}</strong>
+                        })}</strong>
                     </div>
                     <div class="metric-tile">
-                        {icon("check-circle", "")}
+                        {icon("shield-check", "")}
                         <span>"结果"</span>
                         <strong>{move || {
                             state
@@ -91,7 +95,7 @@ pub fn diagnostics_view() -> impl IntoView {
                 </div>
             </section>
 
-            <section class="panel span-7">
+            <section class="panel p-card span-7">
                 <div class="panel-heading inline">
                     <h2>"链路结果"</h2>
                     <span>{move || {
@@ -117,16 +121,15 @@ pub fn diagnostics_view() -> impl IntoView {
                                 .into_any();
                         }
                         let Some(report) = state.diagnostics.get() else {
+                            let summary = state.summary();
+                            let tun_status = if summary.tun_enabled { "未测试" } else { "跳过" };
+                            let tun_device = if summary.tun_enabled { summary.tun_name } else { "未启用".into() };
                             return view! {
-                                <div class="diagnostic-row muted">
-                                    <div>
-                                        <strong>"Google"</strong>
-                                        <span>"HTTP / SOCKS5"</span>
-                                    </div>
-                                    <span>"未测试"</span>
-                                </div>
-                            }
-                                .into_any();
+                                {diagnostic_placeholder("Google", "HTTP / SOCKS5", "未测试")}
+                                {diagnostic_placeholder("YouTube", "HTTP / SOCKS5", "未测试")}
+                                {diagnostic_placeholder("TUN", tun_device, tun_status)}
+                                {diagnostic_placeholder("QUIC", "UDP/443 Version Negotiation", tun_status)}
+                            }.into_any();
                         };
                         let mut rows = Vec::new();
                         for item in report.results.iter().chain(report.tun_results.iter()) {
@@ -149,10 +152,26 @@ pub fn diagnostics_view() -> impl IntoView {
                                 </div>
                             });
                         }
-                        rows.into_iter().collect_view().into_any()
+                        view! {
+                            {(!report.tun_enabled).then(|| diagnostic_placeholder("TUN", "未启用", "跳过"))}
+                            {rows.into_iter().collect_view()}
+                        }.into_any()
                     }}
                 </div>
             </section>
+        </div>
+    }
+}
+
+fn diagnostic_placeholder(
+    target: &'static str,
+    detail: impl Into<String>,
+    status: &'static str,
+) -> impl IntoView {
+    view! {
+        <div class="diagnostic-row muted">
+            <div><strong>{target}</strong><span>{detail.into()}</span></div>
+            <span>{status}</span>
         </div>
     }
 }

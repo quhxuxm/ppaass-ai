@@ -40,8 +40,8 @@ pub fn start_polling(state: AppState) {
             if tick % 10 == 0 {
                 crate::auth_actions::refresh_auth(state).await;
             }
-            if tick % 5 == 0 && state.is_admin() {
-                crate::admin::refresh_inbox(state).await;
+            if tick % 5 == 0 {
+                crate::admin::refresh_inbox(state, false).await;
             }
         }
     });

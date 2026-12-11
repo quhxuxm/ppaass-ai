@@ -32,6 +32,7 @@ pub fn login_view() -> impl IntoView {
             .map(|(_, password)| password.clone())
             .unwrap_or_default(),
     );
+    let show_password = RwSignal::new(false);
     let (remember, set_remember) = signal(remembered.is_some());
 
     let submit = move |event: leptos::ev::SubmitEvent| {
@@ -104,6 +105,7 @@ pub fn login_view() -> impl IntoView {
                         <span>"用户名"</span>
                         <input
                             id="agent-login-username"
+                            autofocus
                             class="p-inputtext"
                             type="text"
                             autocomplete="username"
@@ -117,10 +119,11 @@ pub fn login_view() -> impl IntoView {
                     </label>
                     <label class="auth-field" for="agent-login-password">
                         <span>"密码"</span>
+                        <span class="p-password app-password">
                         <input
                             id="agent-login-password"
-                            class="p-inputtext"
-                            type="password"
+                            class="p-inputtext p-password-input"
+                            type=move || if show_password.get() { "text" } else { "password" }
                             autocomplete="current-password"
                             placeholder="至少 8 位"
                             minlength="8"
@@ -128,6 +131,15 @@ pub fn login_view() -> impl IntoView {
                             disabled=move || state.logging_in.get()
                             on:input=move |event| set_password.set(event_target_value(&event))
                         />
+                        <button
+                            type="button"
+                            class="app-password-toggle"
+                            aria-label=move || if show_password.get() { "隐藏密码" } else { "显示密码" }
+                            on:click=move |_| show_password.update(|visible| *visible = !*visible)
+                        >
+                            {move || icon(if show_password.get() { "eye-off" } else { "eye" }, "")}
+                        </button>
+                        </span>
                     </label>
                     <div class="auth-login-options">
                         <input
@@ -146,8 +158,8 @@ pub fn login_view() -> impl IntoView {
                         type="submit"
                         disabled=move || !can_submit()
                     >
-                        {icon("key", "")}
-                        <span>"登录并配置 Agent"</span>
+                        {icon("key", "p-button-icon")}
+                        <span class="p-button-label">"登录并配置 Agent"</span>
                     </button>
                     <button
                         class="p-button p-button-outlined p-button-secondary auth-register"
@@ -157,10 +169,17 @@ pub fn login_view() -> impl IntoView {
                             state.logging_in.get() || state.account_management_loading.get()
                         }
                     >
-                        {icon("user", "")}
-                        <span>"注册和账户管理"</span>
+                        {icon("user", "p-button-icon")}
+                        <span class="p-button-label">"注册和账户管理"</span>
                     </button>
                 </form>
+                <aside class="auth-security-note">
+                    {icon("shield-check", "")}
+                    <p>
+                        <strong>"凭据由本机安全处理"</strong>
+                        <span>"私钥会从 Proxy Registry 自动下载并应用到 Agent，不会显示在界面中。"</span>
+                    </p>
+                </aside>
             </section>
         </main>
     }

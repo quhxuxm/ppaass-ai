@@ -17,11 +17,18 @@ pub const TABS: [(TabKey, &str, &str); 9] = [
     (TabKey::Toml, "TOML", "code"),
 ];
 
-pub fn visible_tabs(state: crate::state::AppState) -> Vec<(TabKey, &'static str, &'static str)> {
+pub fn visible_tabs(
+    state: crate::state::AppState,
+) -> impl Iterator<Item = (TabKey, &'static str, &'static str)> {
     TABS.iter()
-        .filter(|(key, _, _)| *key != TabKey::AdminRequests || state.is_admin())
+        .filter(move |(key, _, _)| match key {
+            TabKey::AdminRequests => state.is_admin() && state.active_account(),
+            TabKey::Capture => state.can_capture(),
+            TabKey::Egress => state.can_edit_egress(),
+            TabKey::Toml => state.can_view_raw_config(),
+            _ => true,
+        })
         .copied()
-        .collect()
 }
 
 pub fn sidebar() -> impl IntoView {
@@ -62,29 +69,27 @@ pub fn sidebar() -> impl IntoView {
                     let current = state.active_tab.get();
                     let pending = state.admin_inbox.get().requests.len();
                     visible_tabs(state)
-                        .into_iter()
                         .map(|(key, label, icon_name)| {
-                            let active = key == current;
-                            let class = if key == TabKey::AdminRequests && pending > 0 {
-                                "nav-button p-button p-button-text nav-button-count-badge"
-                            } else if active {
-                                "nav-button p-button p-button-text active"
-                            } else {
-                                "nav-button p-button p-button-text"
-                            };
+                            let counted = key == TabKey::AdminRequests && pending > 0;
                             view! {
                                 <button
-                                    class=class
+                                    class="nav-button p-button p-button-text"
+                                    class:active=key == current
+                                    class:nav-button-count-badge=counted
+                                    class:nav-button-count-badge-wide=(counted && pending > 9)
+                                    aria-current=(key == current).then_some("page")
                                     title=label
                                     on:click=move |_| state.active_tab.set(key)
                                 >
-                                    {icon(icon_name, "nav-icon-plate")}
-                                    <span class="nav-button-label">{label}</span>
+                                    {icon(icon_name, "p-button-icon nav-icon-plate")}
+                                    <span class="p-button-label">{label}</span>
                                     {move || {
                                         (key == TabKey::AdminRequests && pending > 0)
                                             .then(|| {
                                                 view! {
-                                                    <span class="nav-request-badge">
+                                                    <span class="nav-request-badge p-badge p-badge-danger"
+                                                        class:nav-request-badge-circle=(pending < 10)
+                                                        class:nav-request-badge-wide=(pending > 9)>
                                                         {pending}
                                                     </span>
                                                 }
@@ -125,25 +130,27 @@ pub fn sidebar() -> impl IntoView {
                     on:click=manage
                     disabled=move || state.busy.get() || state.account_management_loading.get()
                 >
-                    {icon("user", "")}
-                    <span>{move || if state.is_admin() { "管理用户" } else { "账户管理" }}</span>
+                    {icon("user", "p-button-icon")}
+                    <span class="p-button-label">{move || if state.is_admin() { "管理用户" } else { "账户管理" }}</span>
                 </button>
+                <Show when=move || state.active_account() && state.account().is_some_and(|account| account.permissions.iter().any(|permission| permission == "key.rotate"))>
                 <button
                     class="sidebar-account-action p-button p-button-text p-button-secondary"
                     on:click=rotate
                     disabled=move || state.busy.get() || state.key_rotation_loading.get()
                 >
-                    {icon("key", "")}
-                    <span>"生成新密钥"</span>
+                    {icon("key", "p-button-icon")}
+                    <span class="p-button-label">"生成新密钥"</span>
                 </button>
+                </Show>
                 <button
                     class="sidebar-logout p-button p-button-text p-button-secondary"
                     aria-label="退出当前账户"
                     on:click=logout
                     disabled=move || state.busy.get() || state.logging_out.get()
                 >
-                    {icon("log-out", "")}
-                    <span>"退出"</span>
+                    {icon("log-out", "p-button-icon")}
+                    <span class="p-button-label">"退出"</span>
                 </button>
             </section>
         </aside>

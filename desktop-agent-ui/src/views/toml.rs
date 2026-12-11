@@ -9,8 +9,19 @@ pub fn toml_view() -> impl IntoView {
     let locked = move || state.config_locked();
     let can_view = move || state.can_view_raw_config();
 
+    let source = Memo::new(move |_| {
+        state.config.with(|config| {
+            config
+                .as_ref()
+                .map(|config| config.raw.clone())
+                .unwrap_or_default()
+        })
+    });
+    let editor = NodeRef::<leptos::html::Textarea>::new();
+    let highlight = NodeRef::<leptos::html::Pre>::new();
+
     view! {
-        <section class="panel full-height">
+        <section class="panel p-card full-height">
             <div class="panel-heading inline">
                 <h2>"TOML"</h2>
                 <span>{move || {
@@ -29,15 +40,22 @@ pub fn toml_view() -> impl IntoView {
                     })
             }}
             <div class="toml-editor-shell">
+                <pre class="toml-highlight" node_ref=highlight aria-hidden="true">{move || source.with(|raw| super::highlight::toml_source(raw))}</pre>
                 <textarea
+                    node_ref=editor
+                    aria-label="TOML"
                     class="toml-editor p-textarea"
                     spellcheck="false"
                     autocapitalize="off"
                     autocomplete="off"
                     wrap="off"
                     readonly=move || locked() || !can_view()
-                    prop:value=move || {
-                        state.config.get().map(|config| config.raw).unwrap_or_default()
+                    prop:value=source
+                    on:scroll=move |_| {
+                        if let (Some(editor), Some(highlight)) = (editor.get_untracked(), highlight.get_untracked()) {
+                            highlight.set_scroll_top(editor.scroll_top());
+                            highlight.set_scroll_left(editor.scroll_left());
+                        }
                     }
                     on:input=move |event| {
                         if can_view() && !locked() {

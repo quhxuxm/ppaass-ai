@@ -1,0 +1,384 @@
+/* Native controls supply the component geometry used by the shared theme rules. */
+.p-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid transparent;
+  border-radius: 0.4rem;
+  line-height: 1.25;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.p-button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.p-button-label {
+  font-weight: 500;
+}
+
+.p-button-icon-only {
+  flex: 0 0 auto;
+  padding: 0;
+}
+
+.p-button.p-button-rounded {
+  border-radius: 999px;
+}
+
+.nav-button.p-button {
+  border-radius: 6px;
+}
+
+.nav-button.p-button .p-button-label {
+  flex: 1;
+  justify-content: flex-start;
+}
+
+.sidebar-account .p-button {
+  border: 1px solid transparent;
+}
+
+.app-dark .sidebar-account .p-button {
+  border-color: var(--app-border);
+}
+
+.sidebar-account .p-button .p-button-icon {
+  color: inherit;
+}
+
+.p-tag,
+.p-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.p-tag {
+  min-height: 2.375rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 6px;
+}
+
+.p-tag.p-tag-rounded,
+.hourly-totals .p-tag,
+.dns-record-tags .p-tag {
+  border-radius: 999px;
+}
+
+.p-badge {
+  min-width: 1.5rem;
+  height: 1.5rem;
+  padding: 0 0.5rem;
+  border-radius: 6px;
+  font-size: 0.75rem;
+}
+
+.panel.p-card {
+  border-radius: 12px;
+}
+
+.panel.p-card > h2 {
+  margin-bottom: calc(0.83em + 16px);
+}
+
+.panel > .panel-heading.inline:not(:last-child) {
+  margin-bottom: 16px;
+}
+
+.p-inputtext,
+.p-textarea,
+.app-select-native {
+  box-sizing: border-box;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--app-border);
+  border-radius: 6px;
+  color: var(--app-text);
+  outline-offset: 2px;
+}
+
+.p-inputtext::placeholder,
+.p-textarea::placeholder {
+  color: var(--app-text-muted);
+}
+
+.app-select,
+.p-inputnumber,
+.app-password {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+}
+
+.app-select-native {
+  width: 100%;
+  appearance: none;
+  padding-inline: 1.5rem 2.75rem;
+  cursor: pointer;
+}
+
+.app-select > .app-icon,
+.app-number-suffix {
+  position: absolute;
+  inset-inline-end: 0.75rem;
+  pointer-events: none;
+}
+
+.app-select-native:disabled,
+.p-toggleswitch:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.p-inputnumber-input {
+  width: 100%;
+  appearance: textfield;
+}
+
+.p-inputnumber-input::-webkit-inner-spin-button,
+.p-inputnumber-input::-webkit-outer-spin-button {
+  appearance: none;
+}
+
+.auth-field .app-password {
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.app-password .p-inputtext {
+  width: 100%;
+  padding-inline-end: 2.75rem;
+}
+
+.app-password-toggle {
+  position: absolute;
+  inset-inline-end: 0.6rem;
+  display: grid;
+  place-items: center;
+  padding: 0.3rem;
+  background: transparent;
+  color: var(--app-text-muted);
+  cursor: pointer;
+}
+
+.app-password-toggle .app-icon {
+  color: inherit;
+}
+
+.auth-login-options > input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--app-primary);
+}
+
+.p-toggleswitch {
+  position: relative;
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 2.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.p-toggleswitch-slider {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--app-border);
+  border-radius: inherit;
+  background: var(--app-muted-surface);
+}
+
+.p-toggleswitch-handle {
+  position: absolute;
+  top: 50%;
+  inset-inline-start: 0.1875rem;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: var(--app-text-muted);
+  transform: translateY(-50%);
+  transition: inset-inline-start 0.15s ease;
+}
+
+.p-toggleswitch-checked .p-toggleswitch-slider {
+  background: var(--app-primary);
+}
+
+.p-toggleswitch-checked .p-toggleswitch-handle {
+  inset-inline-start: calc(100% - 1.1875rem);
+}
+
+.p-dialog {
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+  background: var(--app-surface);
+  color: var(--app-text);
+}
+
+.p-dialog::backdrop {
+  background: rgb(0 0 0 / 50%);
+}
+
+.p-dialog-header,
+.p-dialog-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1.25rem;
+}
+
+.p-dialog-content {
+  padding: 0 1.25rem 1.25rem;
+}
+
+.speed-meter {
+  margin-block-end: 5px;
+  --meter-fill: var(--gauge-download);
+  --meter-track: var(--gauge-download-track);
+}
+
+.speed-meter.upload {
+  --meter-fill: var(--gauge-upload);
+  --meter-track: var(--gauge-upload-track);
+}
+
+.speed-meter-track,
+.speed-meter-fill {
+  fill: none;
+  stroke-width: 14;
+}
+
+.speed-meter-track {
+  stroke: var(--meter-track);
+}
+
+.speed-meter-fill {
+  stroke: var(--meter-fill);
+}
+
+.speed-meter-value {
+  fill: var(--app-text-strong);
+  font-size: 20px;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+dialog.proxy-entry-dialog {
+  width: min(94vw, 860px);
+  padding: 0;
+}
+
+dialog.proxy-entry-dialog:not([open]) {
+  display: none;
+}
+
+.proxy-entry-dialog .p-dialog-footer {
+  justify-content: flex-end;
+}
+
+.dialog-close {
+  width: 2rem;
+  height: 2rem;
+}
+
+.p-selectbutton {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--app-border);
+  border-radius: 6px;
+}
+
+.p-togglebutton {
+  min-width: 4.75rem;
+  padding: 4px 8px;
+  border-radius: 5px;
+  background: var(--app-muted-surface);
+  color: var(--app-text-muted);
+  cursor: pointer;
+}
+
+.p-togglebutton-checked {
+  background: color-mix(in srgb, var(--app-primary) 18%, var(--app-muted-surface));
+  color: var(--app-text-strong);
+}
+
+.p-togglebutton:disabled {
+  cursor: default;
+}
+
+.p-button.p-button-sm,
+.p-button.p-button-small {
+  padding: 0.3rem 0.6rem;
+  font-size: 0.875rem;
+}
+
+.auth-field .p-inputtext:focus {
+  outline: none;
+}
+
+.auth-login-options > input {
+  appearance: none;
+  display: grid;
+  place-content: center;
+  border: 1px solid var(--app-border);
+  border-radius: 4px;
+  background: var(--app-muted-surface);
+  cursor: pointer;
+}
+
+.auth-login-options > input:checked {
+  background: var(--app-primary);
+}
+
+.auth-login-options > input:checked::after {
+  content: "";
+  width: 8px;
+  height: 5px;
+  border-bottom: 2px solid var(--app-bg);
+  border-left: 2px solid var(--app-bg);
+  transform: translateY(-1px) rotate(-45deg);
+}
+
+.app-password-toggle .app-icon {
+  width: 15px;
+  height: 15px;
+}
+
+.p-button.p-button-success {
+  border-color: color-mix(in srgb, var(--app-primary) 50%, transparent);
+  background: color-mix(in srgb, var(--app-primary) 16%, var(--app-muted-surface));
+  color: var(--app-text-strong);
+}
+
+.p-button.p-button-success > .app-icon {
+  color: inherit;
+}
+
+.field .app-select > .app-icon {
+  width: 1rem;
+  height: 1rem;
+  padding: 0;
+  border: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  color: var(--app-text-muted) !important;
+}
+
+.field .app-select .app-select-native {
+  padding-inline: 1.5rem 2.75rem;
+}

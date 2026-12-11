@@ -2,9 +2,10 @@ use leptos::prelude::*;
 
 fn tone(name: &str) -> &'static str {
     match name {
-        "activity" => "sky",
+        "activity" | "cloud" | "database" | "file-down" | "globe" | "info" | "languages"
+        | "panels" | "radio-tower" | "refresh" | "search" | "server" => "sky",
         "alert-circle" | "chart" | "heart-pulse" | "log-out" | "network" | "scroll-text"
-        | "share" | "stop" | "trash" | "close" => "rose",
+        | "share" | "stop" | "trash" | "close" | "map-pin" | "user" => "rose",
         "building" | "check-circle" | "code" | "compass" | "play" | "route" | "send"
         | "shield-check" | "waypoints" => "mint",
         "asterisk" | "clock" | "cpu" | "hash" | "key" | "restore" | "settings" | "timer"

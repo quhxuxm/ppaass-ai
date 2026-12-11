@@ -115,8 +115,8 @@
   align-items: stretch;
 }
 
-body.overview-dragging,
-body.overview-dragging * {
+.overview-grid.overview-dragging,
+.overview-grid.overview-dragging * {
   cursor: grabbing !important;
   user-select: none;
 }

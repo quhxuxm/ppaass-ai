@@ -31,24 +31,18 @@ pub fn app() -> impl IntoView {
         {move || match state.phase.get() {
             AuthPhase::Checking => loading().into_any(),
             AuthPhase::Anonymous | AuthPhase::Authenticating => login_view().into_any(),
-            _ => {
-                if state.loading.get() {
-                    loading().into_any()
-                } else {
-                    workspace().into_any()
-                }
-            }
+            _ => workspace().into_any(),
         }}
     }
 }
 
 fn loading() -> impl IntoView {
     view! {
-        <div class="app-loading">
-            <div class="app-loading-mark">
-                {icon("loader", "app-icon-spin")}
-            </div>
-            <span>"正在初始化桌面代理…"</span>
-        </div>
+        <main class="auth-gate auth-checking" aria-live="polite">
+            <div class="auth-loading-mark"><img src="/app-icon.png" alt="" aria-hidden="true" /></div>
+            {icon("loader", "app-icon-spin")}
+            <strong>"正在检查登录状态"</strong>
+            <span>"准备本机 Agent 配置"</span>
+        </main>
     }
 }

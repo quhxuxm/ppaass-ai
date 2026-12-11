@@ -14,22 +14,22 @@ pub fn badge(value: String, severity: &'static str) -> impl IntoView {
     view! { <span class=class>{value}</span> }
 }
 
-pub fn toggle(checked: bool, on_change: Callback<bool>, disabled: bool) -> impl IntoView {
-    let class = if checked {
-        "p-toggleswitch p-toggleswitch-checked"
-    } else {
-        "p-toggleswitch"
-    };
+pub fn toggle(
+    label: &'static str,
+    checked: impl Fn() -> bool + Copy + Send + 'static,
+    on_change: Callback<bool>,
+    disabled: impl Fn() -> bool + Send + 'static,
+) -> impl IntoView {
     view! {
         <button
             type="button"
-            class=class
+            class="p-toggleswitch"
+            class:p-toggleswitch-checked=checked
+            role="switch"
+            aria-label=label
+            aria-checked=move || checked().to_string()
             disabled=disabled
-            on:click=move |_| {
-                if !disabled {
-                    on_change.run(!checked);
-                }
-            }
+            on:click=move |_| on_change.run(!checked())
         >
             <span class="p-toggleswitch-slider">
                 <span class="p-toggleswitch-handle"></span>
@@ -39,62 +39,81 @@ pub fn toggle(checked: bool, on_change: Callback<bool>, disabled: bool) -> impl 
 }
 
 pub fn number_input(
-    value: u64,
+    value: impl Fn() -> u64 + Copy + Send + Sync + 'static,
     on_change: Callback<u64>,
-    disabled: bool,
+    disabled: impl Fn() -> bool + Send + Sync + 'static,
     min: Option<u64>,
     max: Option<u64>,
     suffix: &'static str,
 ) -> impl IntoView {
+    let focused = RwSignal::new(false);
+    let draft = RwSignal::new(String::new());
+    let input = NodeRef::<leptos::html::Input>::new();
+    let update = move |raw: String| {
+        let digits = raw.chars().filter(char::is_ascii_digit).collect::<String>();
+        if digits != raw
+            && let Some(input) = input.get_untracked()
+        {
+            input.set_value(&digits);
+        }
+        draft.set(digits.clone());
+        if let Ok(number) = digits.parse::<u64>()
+            && min.is_none_or(|min| number >= min)
+            && max.is_none_or(|max| number <= max)
+        {
+            on_change.run(number);
+        }
+    };
     view! {
         <span class="p-inputnumber app-number-input">
-            <input
-                class="p-inputnumber-input p-inputtext"
-                type="number"
-                prop:value=value.to_string()
-                min=min.map(|value| value.to_string())
-                max=max.map(|value| value.to_string())
+            <input class="p-inputnumber-input p-inputtext" type="text" inputmode="numeric"
+                node_ref=input role="spinbutton"
+                aria-valuemin=min.map(|value| value.to_string())
+                aria-valuemax=max.map(|value| value.to_string())
+                aria-valuenow=move || value().to_string()
+                prop:value=move || if focused.get() { draft.get() } else { format!("{}{suffix}", value()) }
                 disabled=disabled
-                on:input=move |event| {
-                    if let Ok(parsed) = event_target_value(&event).parse::<u64>() {
-                        on_change.run(parsed);
-                    }
+                on:focus=move |_| {
+                    draft.set(value().to_string());
+                    focused.set(true);
+                }
+                on:input=move |event| update(event_target_value(&event))
+                on:blur=move |_| focused.set(false)
+                on:keydown=move |event| {
+                    let current = draft.get_untracked().parse::<u64>().unwrap_or_else(|_| value());
+                    let next = match event.key().as_str() {
+                        "ArrowUp" => current.saturating_add(1),
+                        "ArrowDown" => current.saturating_sub(1),
+                        _ => return,
+                    };
+                    event.prevent_default();
+                    update(next.clamp(min.unwrap_or_default(), max.unwrap_or(u64::MAX)).to_string());
                 }
             />
-            <span class="app-number-suffix">{suffix}</span>
         </span>
     }
 }
 
 pub fn select_input(
-    value: String,
+    label: &'static str,
+    value: impl Fn() -> String + Send + Sync + 'static,
     options: Vec<(String, String)>,
     on_change: Callback<String>,
-    disabled: bool,
+    disabled: impl Fn() -> bool + Send + Sync + 'static,
 ) -> impl IntoView {
-    view! {
-        <span class="p-select app-select">
-            <select
-                class="app-select-native"
-                prop:value=value
-                disabled=disabled
-                on:change=move |event| on_change.run(event_target_value(&event))
-            >
-                {options
-                    .into_iter()
-                    .map(|(option_value, label)| {
-                        view! { <option value=option_value>{label}</option> }
-                    })
-                    .collect_view()}
-            </select>
-        </span>
-    }
+    super::select::select(
+        label,
+        Signal::derive(value),
+        Signal::derive(move || options.clone()),
+        Signal::derive(disabled),
+        on_change,
+    )
 }
 
 pub fn text_field(
     value: impl Fn() -> String + Send + Sync + 'static,
     on_change: Callback<String>,
-    disabled: bool,
+    disabled: impl Fn() -> bool + Send + Sync + 'static,
     placeholder: &'static str,
 ) -> impl IntoView {
     view! {

@@ -36,7 +36,7 @@ pub struct ProxyEntrySpeedResult {
     pub bytes_per_second: u64,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub struct AdminKeyRequest {
     #[serde(default)]
     pub request_id: String,
@@ -58,7 +58,7 @@ pub struct AdminKeyRequest {
     pub proxy_address_ids: Vec<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub struct AdminProxyAddress {
     #[serde(default)]
     pub proxy_address_id: String,
@@ -70,7 +70,7 @@ pub struct AdminProxyAddress {
     pub enabled: bool,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub struct AdminKeyRequestInbox {
     #[serde(default)]
     pub requests: Vec<AdminKeyRequest>,

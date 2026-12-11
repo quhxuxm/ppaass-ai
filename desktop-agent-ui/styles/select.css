@@ -1,0 +1,74 @@
+.desktop-select {
+  display: inline-flex;
+  align-items: stretch;
+  width: 100%;
+  min-width: 0;
+  text-align: start;
+  padding: 0;
+  border: 1px solid var(--app-border);
+  border-radius: 8px;
+  background: var(--app-muted-surface);
+  color: var(--app-text);
+  cursor: pointer;
+}
+
+.desktop-select .p-select-label {
+  display: block;
+  flex: 1;
+  text-align: start;
+  padding: 0.5rem 0.75rem;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: inherit;
+}
+
+.desktop-select .p-select-dropdown {
+  display: grid;
+  flex: 0 0 2.5rem;
+  place-items: center;
+}
+
+.desktop-select .p-select-dropdown .app-icon {
+  width: 1rem;
+  height: 1rem;
+  padding: 0;
+  border: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  color: currentColor !important;
+}
+
+.desktop-select:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.desktop-select-overlay {
+  position: fixed;
+  z-index: 1100;
+  max-width: calc(100vw - 20px);
+  border: 1px solid var(--app-border);
+  border-radius: 8px;
+  background: var(--app-surface);
+  box-shadow: var(--app-glass-shadow);
+}
+
+.desktop-select-overlay .p-select-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 198px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+}
+
+.desktop-select-overlay .p-select-option {
+  padding: 0.45rem 0.75rem;
+  border-radius: 5px;
+  cursor: pointer;
+}

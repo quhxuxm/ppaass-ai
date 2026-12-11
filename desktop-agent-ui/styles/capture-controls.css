@@ -1,0 +1,58 @@
+.capture-filters .p-inputtext,
+.capture-filters .desktop-select {
+  border: 1px solid var(--app-border);
+  border-radius: 6px;
+  background: var(--app-surface);
+}
+
+.app-dark .capture-filters .p-inputtext,
+.app-dark .capture-filters .desktop-select {
+  background: #0a0f14;
+}
+
+.capture-size-filter .p-inputtext {
+  padding-inline-end: 3.2rem;
+}
+
+.capture-size-filter .app-number-suffix {
+  inset-inline-end: 2.2rem;
+  color: var(--app-text-muted);
+}
+
+.capture-size-steppers {
+  position: absolute;
+  inset-block: 0.2rem;
+  inset-inline-end: 0.25rem;
+  width: 1.9rem;
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+}
+
+.capture-size-step {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  width: 100%;
+  padding: 0;
+  background: transparent;
+  color: var(--app-text-muted);
+  cursor: pointer;
+}
+
+.capture-size-step .app-icon {
+  color: inherit;
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.capture-size-step.up .app-icon {
+  transform: rotate(180deg);
+}
+
+.capture-table .p-tag {
+  min-height: 29px;
+}
+
+.p-dialog.capture-clear-dialog {
+  width: min(100%, 460px);
+}

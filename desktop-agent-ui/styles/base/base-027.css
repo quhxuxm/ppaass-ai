@@ -91,8 +91,11 @@ html.app-dark .auth-card {
     inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
-/* PrimeVue injects its button badge sizing after the application stylesheet.
-   Keep a one-digit request count physically square at the final cascade layer. */
+/* Keep the request count adjacent to its navigation label. */
+.nav-button.p-button.nav-button-count-badge .p-button-label {
+  flex: 0 1 auto;
+}
+
 .nav-button.p-button .nav-request-badge-circle.p-badge {
   width: 24px !important;
   min-width: 24px !important;

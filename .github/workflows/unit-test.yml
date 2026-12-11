@@ -91,17 +91,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: npm
-          cache-dependency-path: desktop-agent-ui/package-lock.json
-
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: "1.100.1"
+          targets: wasm32-unknown-unknown
 
       - name: Cache Cargo
         uses: Swatinem/rust-cache@v2
@@ -116,17 +110,17 @@ jobs:
             libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev \
             libxdo-dev patchelf rpm iproute2 nftables curl xdg-utils
 
-      - name: Install desktop dependencies
-        run: npm ci
-
-      - name: Test desktop frontend and credential handling
-        run: npm test
+      - name: Install Rust build tools
+        run: |
+          cargo install trunk --locked
+          cargo install wasm-bindgen-cli --version 0.2.130 --locked
+          cargo install tauri-cli --version "^2" --locked
 
       - name: Test desktop Rust backend
         run: cargo test --manifest-path src-tauri/Cargo.toml --locked
 
       - name: Build desktop application
-        run: npm run tauri build
+        run: cargo tauri build
 
       - name: Upload Windows installers
         if: runner.os == 'Windows'
