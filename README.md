@@ -70,7 +70,7 @@ flowchart LR
 
 - Rust `1.100.1`（与核心 Rust 和桌面 CI 一致）。
 - C/C++ 构建工具、`pkg-config` 和 OpenSSL 开发库。
-- Registry 前端需要 Node.js `24`；桌面 UI 在 CI 使用 Node.js `22`。
+- Registry 前端需要 Node.js `24`；桌面 UI 使用 Rust、Trunk 和 `wasm-bindgen` 构建，不依赖 Node.js。
 - Android 构建还需要 JDK 17、Android Platform 35、Build Tools 35.0.0 和 NDK
   `28.2.13676358`，详见[测试指南](docs/TESTING.md#6-android-本地验证)。
 
@@ -118,9 +118,12 @@ cargo run -p proxy-registry
 cargo run -p proxy-entry -- --config config/proxy-entry.toml
 
 # 另一个终端：启动 Desktop Tauri 应用并在 UI 中登录
+rustup target add wasm32-unknown-unknown
+cargo install trunk --locked
+cargo install wasm-bindgen-cli --version 0.2.130 --locked
+cargo install tauri-cli --version "^2" --locked
 cd desktop-agent-ui
-npm ci
-npm run tauri dev
+cargo tauri dev
 ```
 
 Desktop UI 支持 Windows、macOS 和 Linux。Linux 构建依赖、安装包与 TUN 权限设置见
@@ -202,7 +205,7 @@ Environment 名称、必填 Secret、Caddy 健康检查、端口/防火墙、发
 ```text
 ppaass-ai/
 ├── desktop-agent-be/       # 桌面 Agent 后端
-├── desktop-agent-ui/       # Tauri 2 + Vue 桌面应用
+├── desktop-agent-ui/       # Tauri 2 + Leptos 桌面应用
 ├── android-agent/          # Android VpnService 与 Rust native Agent
 ├── proxy-entry/            # 代理数据面、认证、目标 relay、授权副本
 ├── proxy-registry/         # 控制面、SQLite、API、管理前端

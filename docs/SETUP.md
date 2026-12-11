@@ -12,7 +12,7 @@
 | Rust 1.100.1 | 与核心 Rust 和桌面 CI 一致的 Rust 工具链 |
 | C/C++ 编译工具、`pkg-config`、OpenSSL 开发库 | 构建 Rust 网络与加密依赖 |
 | Node.js 24 | 构建 Proxy Registry Vue 前端 |
-| Node.js 22.12+ + Tauri 平台依赖 | 运行 Desktop UI；支持 macOS、Windows 和 Linux |
+| Trunk、`wasm-bindgen-cli`、Tauri CLI + Tauri 平台依赖 | 构建并运行 Desktop UI；支持 macOS、Windows 和 Linux |
 | 浏览器或 Desktop UI | 注册、登录、密钥审批和启动受管 Agent |
 
 Android 开发还需要 JDK 17、Android Platform 35、Build Tools 35.0.0 和 NDK
@@ -23,7 +23,9 @@ Android 开发还需要 JDK 17、Android Platform 35、Build Tools 35.0.0 和 ND
 ```bash
 rustc --version
 cargo --version
-node --version
+trunk --version
+wasm-bindgen --version
+cargo tauri --version
 ```
 
 ## 2. 获取依赖并构建
@@ -134,12 +136,11 @@ Entry 在同一数值端口同时监听 TCP 与原生 UDP。它会使用 Control
 
    ```bash
    cd desktop-agent-ui
-   npm ci
-   npm run tauri dev
+   cargo tauri dev
    ```
 
 4. 在 UI 中启动 Agent。登录后的原生后端领取受管用户名、私钥、Agent access token 和
-   已分配的 Entry 地址；它们不会暴露给 Vue WebView，也不应手动复制进仓库。
+   已分配的 Entry 地址；它们不会暴露给 Leptos WebView，也不应手动复制进仓库。
 
 产品 `desktop-agent` 命令行不会接受旧的公开 Proxy 地址参数，也不会在未认证状态下启动
 正常代理流量。若目的是集成测试，使用测试专用 harness，见[测试指南](TESTING.md#4-本地端到端测试)。
@@ -157,16 +158,15 @@ sudo apt-get install -y build-essential pkg-config file libssl-dev \
   libxdo-dev patchelf rpm iproute2 nftables curl xdg-utils libcap2-bin
 
 cd desktop-agent-ui
-npm ci
-npm run tauri dev
+cargo tauri dev
 # 构建 deb、rpm 和 AppImage，输出位于仓库根目录的 target/release/bundle/
-npm run tauri build
+cargo tauri build
 ```
 
-首次构建前必须先安装上面的系统开发包；仅有 Node.js、Rust 或系统运行库不足以编译。
+首次构建前必须先安装上面的系统开发包；仅有 Rust 或系统运行库不足以编译。
 可先执行 `pkg-config --modversion gtk+-3.0 webkit2gtk-4.1` 检查依赖是否可用。
 若出现 `pango.pc`、`gtk+-3.0.pc`、`webkit2gtk-4.1.pc` 找不到的错误，先重新执行
-上面的安装命令，再运行 `npm run tauri build`。
+上面的安装命令，再运行 `cargo tauri build`。
 
 GitHub Actions 的 Desktop build 同时构建 Windows、macOS、Ubuntu 24.04；Linux
 安装包上传到 `ppaass-desktop-agent-linux` artifact。`wintun.dll` 仅打入 Windows 包。

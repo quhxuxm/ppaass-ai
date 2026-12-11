@@ -9,7 +9,7 @@
 | --- | --- | --- | --- |
 | 结构与发布契约 | `scripts/` | 源码行数、Rust 测试布局、Entry/Registry 部署文件边界 | `check-source-line-limits.sh`、`test-proxy-deployment-layout.sh` |
 | Rust 集成测试 | 各 crate 顶层 `tests/` | 协议、加密、状态存储、控制面、转发、TUN 与平台适配 | `cargo test --workspace --locked` |
-| Web/桌面前端测试 | `proxy-registry/frontend`、`desktop-agent-ui` | 页面结构、认证流程、配置序列化、凭据处理 | `npm test` |
+| Web/桌面前端测试 | `proxy-registry/frontend`、`desktop-agent-ui` | 页面结构、认证流程、配置序列化、凭据处理 | `npm test`（Registry）、`cargo test`（Desktop） |
 | Android 测试 | `android-agent`、`android-agent/native` | Java/Kotlin 单元测试、Android lint、JNI/Rust native 行为 | Gradle、`cargo test --manifest-path` |
 | 端到端集成测试 | `tests/` crate | Mock Target → Entry → 测试专用 Agent → HTTP/SOCKS5 客户端 | `run-tests.sh integration` |
 | 性能/诊断测试 | `tests/` crate | TCP、UDP、QUIC、Range 下载、端到端峰值吞吐 | `run-tests.sh <mode>` |
@@ -48,9 +48,8 @@ npm run build
 
 ```bash
 cd desktop-agent-ui
-npm ci
-npm test
 cargo test --manifest-path src-tauri/Cargo.toml --locked
+trunk build
 ```
 
 桌面 Rust 测试也使用仓库根目录的 `Cargo.lock`。桌面应用的完整打包
@@ -59,7 +58,7 @@ Linux 依赖与 TUN 权限设置见[Linux 桌面运行说明](SETUP.md#linux-des
 
 ```bash
 cd desktop-agent-ui
-npm run tauri build
+cargo tauri build
 ```
 
 若改动 Android Java/Kotlin 或 native Rust，按第 6 节的 Android 命令运行。部署脚本、发布
@@ -76,7 +75,7 @@ npm run tauri build
 | --- | --- | --- |
 | Rust workspace | Debian Bookworm、Rust 1.100.1 | 结构/部署布局检查、核心 Rust crate 的锁定构建与测试 |
 | Registry frontend | Debian Bookworm、Node 24 | `npm ci`、`npm test`、`npm run build` |
-| Desktop build | Windows、macOS 与 Ubuntu 24.04、Node 22、Rust 1.100.1 | 桌面前端测试、Tauri Rust 测试、Tauri 打包；Windows 与 Linux 安装包保留为 14 天 artifact |
+| Desktop build | Windows、macOS 与 Ubuntu 24.04、Rust 1.100.1、Trunk、wasm-bindgen | Tauri Rust 测试、Leptos/Trunk 构建、Tauri 打包；Windows 与 Linux 安装包保留为 14 天 artifact |
 | Android agent | Debian Bookworm、JDK 17、Android API 35、NDK 28.2.13676358、Rust 1.95.0 | Gradle 单元测试/lint、native Rust 测试、三种 ABI 的 native build、debug APK artifact |
 
 ### 3.2 端到端集成工作流

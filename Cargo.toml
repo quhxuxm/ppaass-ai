@@ -9,6 +9,7 @@ members = [
     "tests",
     "android-agent/native",
     "desktop-agent-ui/src-tauri",
+    "desktop-agent-ui",
 ]
 resolver = "2"
 

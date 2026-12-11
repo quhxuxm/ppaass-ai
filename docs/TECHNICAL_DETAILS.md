@@ -42,7 +42,7 @@ flowchart LR
 | `protocol` | Agent–Entry 消息、编解码、TCP/UDP 加密传输 | Rust、serde/bitcode、tokio-util codec、RSA、AES-GCM、HKDF |
 | `common` | 客户端认证连接、Yamux、DNS、socket 绑定、TUN 控制和 tracing | Tokio、tokio-yamux、socket2 |
 | `desktop-agent-be` | Desktop 本地代理、TUN、直连和抓包 | Tokio、Hyper、fast-socks5、tun-rs、netstack-smoltcp |
-| `desktop-agent-ui` | Windows/macOS 桌面壳和管理界面 | Tauri 2、Vue 3、TypeScript、PrimeVue |
+| `desktop-agent-ui` | Windows/macOS 桌面壳和管理界面 | Tauri 2、Leptos 0.8、Rust、Trunk |
 | `android-agent` | Android VPN/显式代理、登录和原生桥接 | Java、`VpnService`、JNI、Rust cdylib |
 | `proxy-entry` | 数据面认证、目标连接、中继、快照同步和访问上报 | Tokio、Tokio Yamux、Reqwest、SQLx/SQLite |
 | `proxy-registry` | 账号/密钥/节点/审计/访问控制面和 Web UI | Axum、SQLx/SQLite、Argon2id、Vue 3、PrimeVue |
@@ -110,7 +110,7 @@ flowchart LR
 
 ### 4.1 Desktop Agent
 
-Desktop UI 的 Vue 层位于 `desktop-agent-ui/src/`，Tauri/Rust 壳位于 `desktop-agent-ui/src-tauri/src/`。Tauri 后端负责：
+Desktop UI 的 Leptos CSR 层位于 `desktop-agent-ui/src/`，Tauri/Rust 壳位于 `desktop-agent-ui/src-tauri/src/`。Tauri 后端负责：
 
 - 从本地受管配置读取 Registry URL，调用原生登录 API，保存受限的私钥和 Agent token；Vue WebView 不接触密码、cookie、token 或 PEM。
 - 依据账号权限对命令和配置做二次校验，启动/停止 `desktop-agent`，并推送状态、日志、流量和 DNS 记录给 UI。
@@ -259,7 +259,7 @@ Entry 是独立数据面服务：部署时不连接 Registry、不安装 Caddy�
 | 入口协议、TUN、直连与抓包 | `desktop-agent-be/src/server.rs`、`http_handler.rs`、`socks5_handler.rs`、`tun_handler/` |
 | Entry 授权、UDP session、控制同步 | `proxy-entry/src/control_plane/`、`native_udp/`、`user_manager.rs` |
 | Registry 业务/API/迁移 | `proxy-registry/src/api/`、`store/repository.rs`、`store/sqlite/` |
-| Desktop 体验/原生命令 | `desktop-agent-ui/src/`、`desktop-agent-ui/src-tauri/src/` |
+| Desktop 体验/原生命令 | `desktop-agent-ui/src/`（Leptos）、`desktop-agent-ui/src-tauri/src/` |
 | Android UI、VPN 和 JNI | `android-agent/app/src/main/java/`、`android-agent/native/src/` |
 | 部署和 CI | `deploy/`、`.github/workflows/`、`docs/GITHUB_ACTIONS_DEPLOYMENT.md` |
 

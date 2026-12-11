@@ -23,7 +23,7 @@ ppaass-ai/
 ├── proxy-control-protocol/ # Registry ↔ Entry 控制面 DTO 和协议契约
 ├── protocol/            # Agent <-> Proxy 流协议与原生 UDP 数据报协议、编解码、加密、压缩
 ├── common/              # Agent/Proxy 复用的客户端握手、传输选择、Yamux、工具
-├── desktop-agent-ui/    # Tauri 2 + Vue 3 桌面 UI，内嵌 desktop-agent-be 运行
+├── desktop-agent-ui/    # Tauri 2 + Leptos 桌面 UI，内嵌 desktop-agent-be 运行
 ├── android-agent/       # Android VpnService + Rust JNI native Agent
 ├── tests/               # mock target、mock client、集成测试、性能测试和报告
 ├── config/              # local/remote 示例配置
@@ -642,21 +642,21 @@ Proxy Entry 收到通过认证的 Connect 请求后，直接按目标地址建�
 
 技术栈：
 
-- Vue 3 + TypeScript + PrimeVue。
+- Leptos 0.8 CSR + Rust + Trunk。
 - Tauri 2 Rust 后端。
 - UI 后端直接依赖 `desktop-agent-be` crate。
 
 主线文件：
 
-- `desktop-agent-ui/src/App.vue`
-- `desktop-agent-ui/src/composables/useDesktopAgent.ts`
+- `desktop-agent-ui/src/app.rs`
+- `desktop-agent-ui/src/desktop/mod.rs`
 - `desktop-agent-ui/src-tauri/src/app.rs`
 - `desktop-agent-ui/src-tauri/src/agent.rs`
 - `desktop-agent-ui/src-tauri/src/config.rs`
 
 ```mermaid
 flowchart LR
-    Vue["Vue 页面"] --> Transport["UDP transport: auto / udp / tcp"]
+    Vue["Leptos 页面"] --> Transport["UDP transport: auto / udp / tcp"]
     Transport -->|"udp"| SessionCount["显示 udp_session_pool_size 1-8"]
     Transport -->|"tcp"| YamuxConfig["隐藏原生 UDP session 数<br/>使用 UDP Yamux 配置"]
     Transport -->|"auto"| AutoMode["显示原生 UDP 与 TCP/Yamux 配置<br/>单 slot 超时才回退"]
