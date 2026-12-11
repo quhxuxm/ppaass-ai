@@ -1,0 +1,158 @@
+use leptos::prelude::*;
+
+use crate::components::icon::icon;
+use crate::desktop;
+use crate::formatters::{connectivity_result_label, format_timestamp, short_proxy_url};
+use crate::state::expect_state;
+
+pub fn diagnostics_view() -> impl IntoView {
+    let state = expect_state();
+    let run = move |_| {
+        leptos::task::spawn_local(desktop::run_diagnostics(state));
+    };
+
+    view! {
+        <div class="content-grid">
+            <section class="panel span-5">
+                <div class="panel-heading inline">
+                    <div>
+                        <h2>"链路诊断"</h2>
+                        <p>{move || {
+                            let summary = state.summary();
+                            if summary.tun_enabled {
+                                format!("{} · TUN", summary.tun_name)
+                            } else {
+                                summary.listen_addr
+                            }
+                        }}</p>
+                    </div>
+                    <button
+                        class="p-button diagnostic-run-button"
+                        disabled=move || state.diagnostics_running.get()
+                        on:click=run
+                    >
+                        {move || {
+                            icon(
+                                if state.diagnostics_running.get() { "loader" } else { "play" },
+                                if state.diagnostics_running.get() { "app-icon-spin" } else { "" },
+                            )
+                        }}
+                        <span>{move || if state.diagnostics_running.get() { "测试中" } else { "运行测试" }}</span>
+                    </button>
+                </div>
+                <div class="diagnostic-summary">
+                    <div class="metric-tile">
+                        {icon("shield-check", "")}
+                        <span>"本地入口"</span>
+                        <strong>{move || {
+                            match state.diagnostics.get() {
+                                None => "待测试".to_string(),
+                                Some(report) => {
+                                    if report.agent_reachable { "可访问" } else { "离线" }.to_string()
+                                }
+                            }
+                        }}</strong>
+                    </div>
+                    <div class="metric-tile">
+                        {icon("globe", "")}
+                        <span>"站点"</span>
+                        <strong>"Google / YouTube"</strong>
+                    </div>
+                    <div class="metric-tile">
+                        {icon("compass", "")}
+                        <span>"TUN"</span>
+                        <strong>{move || {
+                            let summary = state.summary();
+                            if !summary.tun_enabled {
+                                "未启用".to_string()
+                            } else if state.diagnostics.get().map(|item| item.tun_ready).unwrap_or(false) {
+                                "就绪".to_string()
+                            } else {
+                                "待测试".to_string()
+                            }
+                        }}</strong>
+                    </div>
+                    <div class="metric-tile">
+                        {icon("check-circle", "")}
+                        <span>"结果"</span>
+                        <strong>{move || {
+                            state
+                                .diagnostics
+                                .get()
+                                .map(|report| {
+                                    let total = report.results.len() + report.tun_results.len();
+                                    let passed = report.results.iter().filter(|item| item.success).count()
+                                        + report.tun_results.iter().filter(|item| item.success).count();
+                                    format!("{passed}/{total}")
+                                })
+                                .unwrap_or_else(|| "—".to_string())
+                        }}</strong>
+                    </div>
+                </div>
+            </section>
+
+            <section class="panel span-7">
+                <div class="panel-heading inline">
+                    <h2>"链路结果"</h2>
+                    <span>{move || {
+                        state
+                            .diagnostics
+                            .get()
+                            .map(|report| format_timestamp(report.generated_at_ms))
+                            .unwrap_or_else(|| "—".to_string())
+                    }}</span>
+                </div>
+                <div class="diagnostic-list">
+                    {move || {
+                        if state.diagnostics_running.get() {
+                            return view! {
+                                <div class="diagnostic-row muted">
+                                    <div>
+                                        <strong>"后台测试中"</strong>
+                                        <span>"Google / YouTube · HTTP / SOCKS5 / TUN / QUIC"</span>
+                                    </div>
+                                    <span>"等待结果"</span>
+                                </div>
+                            }
+                                .into_any();
+                        }
+                        let Some(report) = state.diagnostics.get() else {
+                            return view! {
+                                <div class="diagnostic-row muted">
+                                    <div>
+                                        <strong>"Google"</strong>
+                                        <span>"HTTP / SOCKS5"</span>
+                                    </div>
+                                    <span>"未测试"</span>
+                                </div>
+                            }
+                                .into_any();
+                        };
+                        let mut rows = Vec::new();
+                        for item in report.results.iter().chain(report.tun_results.iter()) {
+                            let class = if item.success {
+                                "diagnostic-row ok"
+                            } else {
+                                "diagnostic-row fail"
+                            };
+                            rows.push(view! {
+                                <div class=class>
+                                    <div>
+                                        <strong>{format!("{} · {}", item.target, item.protocol)}</strong>
+                                        <span title=item.proxy_url.clone()>{short_proxy_url(&item.proxy_url)}</span>
+                                    </div>
+                                    <div class="diagnostic-result">
+                                        <strong>{connectivity_result_label(item)}</strong>
+                                        <span>{format!("{} ms", item.duration_ms.max(1))}</span>
+                                    </div>
+                                    {item.error.clone().map(|error| view! { <p>{error}</p> })}
+                                </div>
+                            });
+                        }
+                        rows.into_iter().collect_view().into_any()
+                    }}
+                </div>
+            </section>
+        </div>
+    }
+}
