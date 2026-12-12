@@ -32,15 +32,15 @@ pub async fn refresh_config_from_disk(state: AppState) {
     if let Ok(loaded) =
         invoke::<LoadedAgentConfig>("load_agent_config", json!({ "path": current.path })).await
     {
-        if state.dirty.get() || state.config.get().is_none() {
+        if state.busy.get()
+            || state.dirty.get()
+            || !state
+                .config
+                .with(|config| config.as_ref() == Some(&current))
+        {
             return;
         }
-        let changed = state
-            .config
-            .get()
-            .map(|config| config.raw != loaded.raw || config.path != loaded.path)
-            .unwrap_or(false);
-        if changed {
+        if current.raw != loaded.raw || current.path != loaded.path {
             state.config.set(Some(loaded));
             state.diagnostics.set(None);
         }
@@ -48,6 +48,9 @@ pub async fn refresh_config_from_disk(state: AppState) {
 }
 
 fn editable(state: AppState) -> bool {
+    if state.busy.get() {
+        return false;
+    }
     if state.config_locked() {
         state.show_toast(ToastKind::Error, "代理运行中，停止后再修改配置");
         return false;
@@ -94,22 +97,7 @@ pub async fn save_config(state: AppState) -> bool {
         return false;
     };
     state.busy.set(true);
-    let raw_capable = state.can_view_raw_config();
-    let args = if raw_capable {
-        json!({ "path": config.path, "raw": config.raw })
-    } else {
-        json!({ "path": config.path, "summary": config.summary })
-    };
-    let command = if raw_capable {
-        "save_agent_config"
-    } else {
-        "save_agent_config_summary"
-    };
-    let result = if crate::bridge::has_tauri() {
-        invoke::<LoadedAgentConfig>(command, args).await
-    } else {
-        Ok(config)
-    };
+    let result = persist_config(config, state.can_view_raw_config()).await;
     state.busy.set(false);
     match result {
         Ok(loaded) => {
@@ -123,6 +111,26 @@ pub async fn save_config(state: AppState) -> bool {
             false
         }
     }
+}
+
+pub(super) async fn persist_config(
+    config: LoadedAgentConfig,
+    raw_capable: bool,
+) -> Result<LoadedAgentConfig, String> {
+    if !crate::bridge::has_tauri() {
+        return Ok(config);
+    }
+    let args = if raw_capable {
+        json!({ "path": config.path, "raw": config.raw })
+    } else {
+        json!({ "path": config.path, "summary": config.summary })
+    };
+    let command = if raw_capable {
+        "save_agent_config"
+    } else {
+        "save_agent_config_summary"
+    };
+    invoke(command, args).await
 }
 
 pub async fn reload_all(state: AppState) {

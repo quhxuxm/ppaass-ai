@@ -27,14 +27,16 @@ pub async fn refresh_agent(state: AppState) {
 }
 
 pub async fn start_agent(state: AppState) {
+    if state.busy.get() {
+        return;
+    }
     let Some(config) = state.config.get() else {
         return;
     };
-    state.busy.set(true);
     if state.dirty.get() && !super::save_config(state).await {
-        state.busy.set(false);
         return;
     }
+    state.busy.set(true);
     let result = invoke::<AgentState>("start_agent", json!({ "configPath": config.path })).await;
     state.busy.set(false);
     match result {
@@ -64,6 +66,9 @@ pub async fn start_agent(state: AppState) {
 }
 
 pub async fn stop_agent(state: AppState) {
+    if state.busy.get() {
+        return;
+    }
     state.busy.set(true);
     let result = invoke::<AgentState>("stop_agent", json!({})).await;
     state.busy.set(false);

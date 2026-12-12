@@ -186,7 +186,7 @@ impl AppState {
     }
 
     pub fn config_locked(&self) -> bool {
-        self.agent.get().running
+        self.busy.get() || self.agent.with(|agent| agent.running)
     }
 
     pub fn show_toast(self, kind: ToastKind, message: impl Into<String>) {

@@ -64,9 +64,10 @@ fn add_rules(state: AppState, items: impl IntoIterator<Item = String>) {
     }
     let mut current = state.summary().direct_rules;
     current.extend(items);
-    set_direct_rules(state, current, false);
-    state.rule_draft.set(String::new());
-    state.show_toast(ToastKind::Success, "规则已更新");
+    if set_direct_rules(state, current) {
+        state.rule_draft.set(String::new());
+        state.show_toast(ToastKind::Success, "规则已更新");
+    }
 }
 
 pub(super) fn rule_manager() -> Element {
@@ -234,7 +235,7 @@ fn rule_table(index: usize, rows: Memo<[RuleRows; 4]>, state: AppState) -> Eleme
         let mut rules = normalize_rules(state.summary().direct_rules);
         if index < rules.len() {
             rules.remove(index);
-            set_direct_rules(state, rules, false);
+            set_direct_rules(state, rules);
         }
     };
     rsx! {

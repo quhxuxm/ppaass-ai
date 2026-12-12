@@ -1,28 +1,54 @@
 use serde_json::json;
+use toml_edit::{Array, DocumentMut, Item, Table, value};
 
-use crate::bridge::{invoke, sleep_ms};
-use crate::config::apply_field_to_toml;
-use crate::models::AgentState;
+use crate::bridge::invoke;
+use crate::models::{AgentState, LoadedAgentConfig};
 use crate::state::{AppState, ToastKind};
 
-use super::{refresh_agent, save_config};
+use super::config::persist_config;
 
-pub fn set_direct_rules(state: AppState, rules: Vec<String>, allow_while_running: bool) {
-    if !allow_while_running && state.config_locked() {
-        state.show_toast(ToastKind::Error, "代理运行中，停止后再修改配置");
-        return;
+pub fn set_direct_rules(state: AppState, rules: Vec<String>) -> bool {
+    if state.config_locked() {
+        return false;
     }
     let Some(mut config) = state.config.get() else {
-        return;
+        return false;
     };
-    let rules = normalize_rules(rules);
-    if state.can_view_raw_config() {
-        config.raw = apply_field_to_toml(&config.raw, "direct_rules", &json!(rules));
+    if let Err(error) = update_rules(
+        &mut config,
+        normalize_rules(rules),
+        state.can_view_raw_config(),
+    ) {
+        state.show_toast(ToastKind::Error, error);
+        return false;
     }
-    config.summary.direct_rules = rules;
     state.config.set(Some(config));
     state.diagnostics.set(None);
     state.dirty.set(true);
+    true
+}
+
+fn update_rules(
+    config: &mut LoadedAgentConfig,
+    rules: Vec<String>,
+    raw_capable: bool,
+) -> Result<(), String> {
+    if raw_capable {
+        let mut document = config
+            .raw
+            .parse::<DocumentMut>()
+            .map_err(|error| format!("配置 TOML 解析失败：{error}"))?;
+        let direct_access = document
+            .entry("direct_access")
+            .or_insert_with(|| Item::Table(Table::new()))
+            .as_table_like_mut()
+            .ok_or_else(|| "配置中的 direct_access 必须是 TOML 表".to_string())?;
+        let entries: Array = rules.iter().map(String::as_str).collect();
+        direct_access.insert("rules", value(entries));
+        config.raw = document.to_string();
+    }
+    config.summary.direct_rules = rules;
+    Ok(())
 }
 
 pub fn normalize_rules(rules: Vec<String>) -> Vec<String> {
@@ -35,18 +61,18 @@ pub fn normalize_rules(rules: Vec<String>) -> Vec<String> {
         .collect()
 }
 
-pub async fn add_rules_and_restart(state: AppState, rules: Vec<String>) {
+pub async fn add_rules_and_restart(state: AppState, rules: Vec<String>) -> bool {
     let Some(config) = state.config.get() else {
-        return;
+        return false;
     };
     let mut next = config.summary.direct_rules.clone();
     next.extend(rules);
-    apply_rules_and_restart(state, normalize_rules(next), true).await;
+    apply_rules_and_restart(state, config, normalize_rules(next), true).await
 }
 
-pub async fn remove_rules_and_restart(state: AppState, rules: Vec<String>) {
+pub async fn remove_rules_and_restart(state: AppState, rules: Vec<String>) -> bool {
     let Some(config) = state.config.get() else {
-        return;
+        return false;
     };
     let remove: std::collections::HashSet<String> = normalize_rules(rules)
         .into_iter()
@@ -55,23 +81,24 @@ pub async fn remove_rules_and_restart(state: AppState, rules: Vec<String>) {
     let next: Vec<String> = config
         .summary
         .direct_rules
-        .into_iter()
+        .iter()
         .filter(|rule| !remove.contains(&rule.to_lowercase()))
+        .cloned()
         .collect();
-    apply_rules_and_restart(state, normalize_rules(next), false).await;
+    apply_rules_and_restart(state, config, normalize_rules(next), false).await
 }
 
-async fn apply_rules_and_restart(state: AppState, rules: Vec<String>, adding: bool) {
+async fn apply_rules_and_restart(
+    state: AppState,
+    mut config: LoadedAgentConfig,
+    rules: Vec<String>,
+    adding: bool,
+) -> bool {
     if state.busy.get() {
         state.show_toast(ToastKind::Info, "正在处理其他操作");
-        return;
+        return false;
     }
-    let current = state
-        .config
-        .get()
-        .map(|config| config.summary.direct_rules)
-        .unwrap_or_default();
-    if normalize_rules(current.clone()) == rules {
+    if normalize_rules(config.summary.direct_rules.clone()) == rules {
         state.show_toast(
             ToastKind::Info,
             if adding {
@@ -80,47 +107,69 @@ async fn apply_rules_and_restart(state: AppState, rules: Vec<String>, adding: bo
                 "所选 DNS 没有可移出的直连规则"
             },
         );
-        return;
+        return false;
     }
-    let was_running = state.agent.get().running;
+    let raw_capable = state.can_view_raw_config();
+    if let Err(error) = update_rules(&mut config, rules, raw_capable) {
+        state.show_toast(ToastKind::Error, error);
+        return false;
+    }
+    let was_running = state.agent.with(|agent| agent.running);
     state.busy.set(true);
-    set_direct_rules(state, rules, true);
-    if !save_config(state).await {
-        state.busy.set(false);
-        return;
-    }
-    if !was_running {
-        state.busy.set(false);
-        state.show_toast(
-            ToastKind::Success,
-            if adding {
-                "直连规则已添加并保存"
-            } else {
-                "直连规则已移出并保存"
-            },
-        );
-        return;
-    }
-    let _ = invoke::<AgentState>("stop_agent", json!({})).await;
-    let path = state
-        .config
-        .get()
-        .map(|config| config.path)
-        .unwrap_or_default();
-    let _ = invoke::<AgentState>("start_agent", json!({ "configPath": path })).await;
-    sleep_ms(1800).await;
-    refresh_agent(state).await;
-    state.busy.set(false);
-    if state.agent.get().running {
-        state.show_toast(
-            ToastKind::Success,
-            if adding {
-                "直连规则已添加，Agent 已重启"
-            } else {
-                "直连规则已移出，Agent 已重启"
-            },
-        );
+    let saved = match persist_config(config, raw_capable).await {
+        Ok(saved) => saved,
+        Err(error) => {
+            state.busy.set(false);
+            state.show_toast(ToastKind::Error, format!("无法保存直连规则：{error}"));
+            return false;
+        }
+    };
+    let path = saved.path.clone();
+    state.config.set(Some(saved));
+    state.diagnostics.set(None);
+    state.dirty.set(false);
+    let result = if was_running {
+        restart_agent(state, path).await
     } else {
-        state.show_toast(ToastKind::Error, "直连规则已保存，但 Agent 重启失败");
+        Ok(())
+    };
+    state.busy.set(false);
+    match result {
+        Ok(()) => state.show_toast(
+            ToastKind::Success,
+            match (adding, was_running) {
+                (true, true) => "直连规则已添加，Agent 已重启",
+                (false, true) => "直连规则已移出，Agent 已重启",
+                (true, false) => "直连规则已添加并保存",
+                (false, false) => "直连规则已移出并保存",
+            },
+        ),
+        Err(error) => state.show_toast(ToastKind::Error, format!("直连规则已保存，{error}")),
+    }
+    true
+}
+
+async fn restart_agent(state: AppState, path: String) -> Result<(), String> {
+    let stopped = invoke::<AgentState>("stop_agent", json!({}))
+        .await
+        .map_err(|error| format!("停止 Agent 失败：{error}"))?;
+    if stopped.running {
+        state.agent.set(stopped);
+        return Err("Agent 仍在运行，未能重启".to_string());
+    }
+    match invoke::<AgentState>("start_agent", json!({ "configPath": path })).await {
+        Ok(started) => {
+            let running = started.running;
+            state.agent.set(started);
+            if running {
+                Ok(())
+            } else {
+                Err("启动 Agent 后未进入运行状态".to_string())
+            }
+        }
+        Err(error) => {
+            state.agent.set(stopped);
+            Err(format!("启动 Agent 失败：{error}"))
+        }
     }
 }

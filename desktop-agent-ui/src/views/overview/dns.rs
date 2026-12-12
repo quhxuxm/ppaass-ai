@@ -110,12 +110,15 @@ fn DnsRecords() -> Element {
         if rules.is_empty() || state.busy.get_untracked() {
             return;
         }
-        selected.set(HashSet::new());
+        let submitted = selected.get_untracked();
         crate::bridge::spawn(async move {
-            if adding {
-                add_rules_and_restart(state, rules).await;
+            let saved = if adding {
+                add_rules_and_restart(state, rules).await
             } else {
-                remove_rules_and_restart(state, rules).await;
+                remove_rules_and_restart(state, rules).await
+            };
+            if saved {
+                selected.update(|domains| domains.retain(|domain| !submitted.contains(domain)));
             }
         });
     };
