@@ -12,7 +12,7 @@ pub struct Theme {
     pub mode: &'static str,
 }
 
-pub const THEMES: [Theme; 6] = [
+pub const THEMES: [Theme; 5] = [
     Theme {
         value: DEFAULT_THEME,
         label: "GitHub 深色",
@@ -37,11 +37,6 @@ pub const THEMES: [Theme; 6] = [
         value: "solarized-light",
         label: "Solarized 浅色",
         mode: "light",
-    },
-    Theme {
-        value: "forest",
-        label: "石松绿",
-        mode: "dark",
     },
 ];
 

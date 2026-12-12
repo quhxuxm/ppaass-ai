@@ -66,17 +66,7 @@ final class UiPalette {
                     new Interaction(
                             0xFFF1EBDC, 0xFFEAE3D1, 0xFFEAE3D1, 0xFFE4DBC2,
                             0xFFD1C5AA, 0xFF006C9D, 0xFFE4DBC2,
-                            0xFF00698B, 0xFF00516F)),
-            new Theme("forest", "石松绿", "Pine Green",
-                    false, R.style.AppTheme_Forest, new Colors(
-                            0xFF19201D, 0xFF222B27, 0xFF2B3630,
-                            0xFFE5EEE9, 0xFFA9B9AF, 0xFF424F46, 0xFFA0B9A7,
-                            0xFFAAC9B1, 0xFF19251E, 0xFFA3C5D6, 0xFFD4B684,
-                            0xFFDFA09A, 0xFF91C0A3, 0xFF8FBFBA),
-                    new Interaction(
-                            0xFF323F38, 0xFF3D4F43, 0xFF3A493F, 0xFF425549,
-                            0xFF526357, 0xFFA0B9A7, 0xFF45574A,
-                            0xFFB8D4BD, 0xFF9BBCAA))));
+                            0xFF00698B, 0xFF00516F))));
 
     static final class Theme {
         final String key;

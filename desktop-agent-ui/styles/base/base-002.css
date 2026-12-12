@@ -240,7 +240,8 @@
 
 .card-group {
   display: grid;
-  gap: 12px;
+  gap: 24px;
+  padding: 24px;
 }
 
 .card-group-heading {
@@ -249,7 +250,7 @@
   justify-content: space-between;
   gap: 16px;
   min-width: 0;
-  padding: 4px 2px 0;
+  padding: 0;
 }
 
 .card-group-heading h2 {

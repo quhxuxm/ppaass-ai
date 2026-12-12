@@ -67,17 +67,4 @@
         <item name="android:textColorPrimary">#073642</item>
         <item name="android:textColorSecondary">#586E75</item>
     </style>
-    <style name="AppTheme.Forest" parent="AppTheme">
-        <item name="android:windowBackground">#19201D</item>
-        <item name="android:colorBackground">#222B27</item>
-        <item name="android:statusBarColor">#19201D</item>
-        <item name="android:navigationBarColor">#222B27</item>
-        <item name="android:windowLightStatusBar">false</item>
-        <item name="android:colorAccent">#A0B9A7</item>
-        <item name="android:colorControlActivated">#A0B9A7</item>
-        <item name="android:colorControlHighlight">#30526357</item>
-        <item name="android:textColorHighlight">#45574A</item>
-        <item name="android:textColorPrimary">#E5EEE9</item>
-        <item name="android:textColorSecondary">#A9B9AF</item>
-    </style>
 </resources>

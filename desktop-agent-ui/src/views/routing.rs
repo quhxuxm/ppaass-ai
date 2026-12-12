@@ -42,7 +42,7 @@ fn RoutingView() -> Element {
                                 }
                             }
                         }
-                        span { class: "p-tag p-tag-secondary", "全局" }
+                        span { class: "p-tag p-tag-info", "全局" }
                     }
                     div { class: "panel p-card",
                         h2 { "运行参数" }

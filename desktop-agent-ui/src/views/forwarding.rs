@@ -33,7 +33,7 @@ fn ForwardingView() -> Element {
                         h2 { "HTTP / SOCKS5 代理" }
                         p { {summary().listen_addr} }
                     }
-                    span { class: "p-tag p-tag-success", "随代理启动" }
+                    span { class: "p-tag p-tag-info", "随代理启动" }
                 }
                 div { class: "card-group-grid",
                     div { class: "panel p-card",
