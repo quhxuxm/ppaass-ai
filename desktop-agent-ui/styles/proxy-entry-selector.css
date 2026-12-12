@@ -12,11 +12,10 @@
   display: grid;
   place-items: center;
   flex: 0 0 auto;
-  border: 1px solid color-mix(in srgb, var(--app-primary) 42%, var(--app-border));
+  border: 1px solid var(--app-border);
   border-radius: 15px;
-  background: color-mix(in srgb, var(--app-primary) 15%, var(--app-surface));
-  color: var(--app-primary);
-  box-shadow: 0 8px 18px color-mix(in srgb, var(--app-primary) 14%, transparent);
+  background: var(--app-surface);
+  color: var(--app-text-muted);
 }
 
 .proxy-entry-icon.large {
@@ -46,10 +45,6 @@
   line-height: 1.4;
 }
 
-.app-light .proxy-entry-dialog .proxy-entry-actions .p-button-info {
-  color: #0ea5e9;
-  border-color: #bae6fd;
-}
 .proxy-entry-dialog {
   height: fit-content;
   max-height: calc(100dvh - 48px);
@@ -71,9 +66,10 @@
   height: 42px;
   display: grid;
   place-items: center;
+  border: 1px solid var(--app-border);
   border-radius: 14px;
-  background: color-mix(in srgb, var(--app-primary) 12%, var(--app-surface));
-  color: var(--app-primary);
+  background: var(--app-muted-surface);
+  color: var(--app-text-muted);
 }
 
 .proxy-entry-dialog-heading h2,

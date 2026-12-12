@@ -174,13 +174,6 @@
   color: inherit;
 }
 
-.auth-login-options > input {
-  width: 1.25rem;
-  height: 1.25rem;
-  margin: 0;
-  accent-color: var(--app-primary);
-}
-
 .p-toggleswitch {
   position: relative;
   display: inline-block;
@@ -323,16 +316,21 @@ dialog.proxy-entry-dialog:not([open]) {
 }
 
 .auth-login-options > input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  flex: none;
   appearance: none;
   display: grid;
   place-content: center;
-  border: 1px solid var(--app-border);
+  border: 1px solid var(--palette-input-border, var(--app-border));
   border-radius: 4px;
-  background: var(--app-muted-surface);
+  background: var(--palette-input, var(--app-muted-surface));
   cursor: pointer;
 }
 
 .auth-login-options > input:checked {
+  border-color: var(--app-primary);
   background: var(--app-primary);
 }
 

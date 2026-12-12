@@ -106,6 +106,13 @@ final class DirectRulePresetUi {
         return TEAMS_RULES.clone();
     }
 
-    private record Preset(String label, String[] rules) {
+    private static final class Preset {
+        final String label;
+        final String[] rules;
+
+        Preset(String label, String[] rules) {
+            this.label = label;
+            this.rules = rules;
+        }
     }
 }

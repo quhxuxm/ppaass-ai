@@ -3,8 +3,10 @@ package com.ppaass.ai.agent;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import java.io.IOException;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 
 final class AgentSessionStore {
@@ -13,6 +15,7 @@ final class AgentSessionStore {
     static final String PREF_AVATAR_URL = "managed_account_avatar_url";
     static final String PREF_PERMISSIONS = "managed_agent_permissions";
     static final String PREF_ACCESS_TOKEN = "managed_agent_access_token";
+    private static final String PREF_REGISTRY_URL = "managed_agent_registry_url";
     static final String PREF_ACCESS_TOKEN_EXPIRES_AT =
             "managed_agent_access_token_expires_at";
     static final String PREF_REFRESH_SECONDS = "managed_agent_refresh_seconds";
@@ -37,7 +40,8 @@ final class AgentSessionStore {
 
     static void installInto(
             SharedPreferences.Editor editor,
-            AgentAuthClient.LoginResult result) {
+            AgentAuthClient.LoginResult result,
+            String registryUrl) {
         editor.putString(PREF_ROLE, result.role)
                 .putString(PREF_DISPLAY_NAME, result.displayName)
                 .putString(PREF_AVATAR_URL, result.avatarUrl)
@@ -56,6 +60,7 @@ final class AgentSessionStore {
                         PREF_PROXY_ASSIGNMENT_STATE,
                         PROXY_ASSIGNMENT_ASSIGNED)
                 .putString(PREF_ACCESS_TOKEN, result.accessToken)
+                .putString(PREF_REGISTRY_URL, registryUrl)
                 .putLong(PREF_ACCESS_TOKEN_EXPIRES_AT, result.accessTokenExpiresAt)
                 .putInt(PREF_REFRESH_SECONDS, result.refreshAfterSeconds)
                 .putString(PREF_SYNC_STATE, STATE_CURRENT)
@@ -79,16 +84,16 @@ final class AgentSessionStore {
                 Collections.emptySet());
         Set<String> permissions = AgentPermissions.immutableCopy(
                 stored == null ? Collections.emptySet() : new HashSet<>(stored));
-        String token = preferences.getString(PREF_ACCESS_TOKEN, "");
-        if (token == null) {
-            token = "";
-        }
+        Map<String, ?> credentials = preferences.getAll();
+        String token = credentials.get(PREF_ACCESS_TOKEN) instanceof String value ? value : "";
+        String registryUrl = credentials.get(PREF_REGISTRY_URL) instanceof String value ? value : "";
         return new StoredSession(
                 role,
                 preferences.getString(PREF_DISPLAY_NAME, ""),
                 preferences.getString(PREF_AVATAR_URL, ""),
                 permissions,
                 token,
+                registryUrl,
                 preferences.getLong(PREF_ACCESS_TOKEN_EXPIRES_AT, -1),
                 clampedRefresh(preferences.getInt(
                         PREF_REFRESH_SECONDS,
@@ -233,6 +238,7 @@ final class AgentSessionStore {
                 .remove(ManagedProxyEntries.LEGACY_PREF_SELECTED_ID)
                 .remove(PREF_PROXY_ASSIGNMENT_STATE)
                 .remove(PREF_ACCESS_TOKEN)
+                .remove(PREF_REGISTRY_URL)
                 .remove(PREF_ACCESS_TOKEN_EXPIRES_AT)
                 .remove(PREF_REFRESH_SECONDS)
                 .remove(PREF_SYNC_STATE)
@@ -282,6 +288,7 @@ final class AgentSessionStore {
         final String avatarUrl;
         final Set<String> permissions;
         final String accessToken;
+        private final String registryUrl;
         final long accessTokenExpiresAt;
         final int refreshSeconds;
         final boolean needsRelogin;
@@ -292,6 +299,7 @@ final class AgentSessionStore {
                 String avatarUrl,
                 Set<String> permissions,
                 String accessToken,
+                String registryUrl,
                 long accessTokenExpiresAt,
                 int refreshSeconds,
                 boolean needsRelogin) {
@@ -300,9 +308,18 @@ final class AgentSessionStore {
             this.avatarUrl = avatarUrl == null ? "" : avatarUrl;
             this.permissions = permissions;
             this.accessToken = accessToken;
+            this.registryUrl = registryUrl;
             this.accessTokenExpiresAt = accessTokenExpiresAt;
             this.refreshSeconds = refreshSeconds;
             this.needsRelogin = needsRelogin;
+        }
+
+        String registryUrl(Context context) throws IOException {
+            return registryUrl.isEmpty() ? AgentAuthConfig.bundledRegistryUrl(context) : registryUrl;
+        }
+
+        boolean sameRegistry(StoredSession current) {
+            return registryUrl.equals(current.registryUrl);
         }
     }
 }

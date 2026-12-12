@@ -43,7 +43,7 @@ fn Sidebar() -> Element {
     let collapsed = state.sidebar_collapsed;
 
     let manage = move |_| {
-        crate::bridge::spawn(auth_actions::open_account_management(state));
+        crate::bridge::spawn(auth_actions::open_account_management(state, None));
     };
     let rotate = move |_| state.rotate_dialog.set(true);
     let logout = move |_| {

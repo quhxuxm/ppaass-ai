@@ -145,24 +145,15 @@ Entry 在同一数值端口同时监听 TCP 与原生 UDP。它会使用 Control
    cargo tauri dev --config '{"identifier":"com.ppaass.agent.local"}'
    ```
 
-3. 首次启动生成 `agent.toml` 后，退出开发应用。编辑开发应用数据目录内的 `agent.toml`，
-   将 `proxy_registry_url` 指向本地 Registry。macOS 的目录为
-   `~/Library/Application Support/com.ppaass.agent.local`，Windows 为
-   `%APPDATA%\com.ppaass.agent.local`，Linux 为
-   `${XDG_DATA_HOME:-$HOME/.local/share}/com.ppaass.agent.local`。
+3. 在登录页点击「更改 Registry 地址」，输入 `http://127.0.0.1:8787`。登录成功后会记住该地址。
+   切换到其他 Registry 时，先退出当前账号，再填写新的服务根地址。
 
-   ```toml
-   listen_addr = "127.0.0.1:11080"
-   proxy_registry_url = "http://127.0.0.1:8787"
-   transport_mode = "udp" # 也可为 auto 或 tcp
-   ```
-
-4. 用同一条开发命令重启应用，登录后在界面上启动 Agent。原生后端领取受管用户名、私钥、
+4. 登录后在界面上启动 Agent。原生后端领取受管用户名、私钥、
    Agent access token 和已分配的 Entry 地址。受管凭据由原生后端保存，请勿手动复制进仓库。
 
 在 `desktop-agent-ui` 目录运行 `cargo tauri build` 时，安装包会带上
-[`config/agent.toml`](../config/agent.toml) 中的生产 Registry 地址。升级或重装沿用已有的
-应用数据配置。
+[`config/agent.toml`](../config/agent.toml) 中的生产 Registry 地址 `https://140.82.30.214:443`。
+升级或重装沿用已有的应用数据配置。
 
 产品 `desktop-agent` 命令行不会接受旧的公开 Proxy 地址参数，也不会在未认证状态下启动
 正常代理流量。若目的是集成测试，使用测试专用 harness，见[测试指南](TESTING.md#4-本地端到端测试)。

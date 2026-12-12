@@ -26,7 +26,8 @@ final class ManagedCredentials {
     @SuppressLint("ApplySharedPref")
     static void install(
             Context context,
-            AgentAuthClient.LoginResult result) throws IOException {
+            AgentAuthClient.LoginResult result,
+            String registryUrl) throws IOException {
         String username = result.username;
         long keyVersion = result.keyVersion;
         long expiresAt = result.expiresAt;
@@ -96,7 +97,7 @@ final class ManagedCredentials {
                     .putString(PREF_PRIVATE_KEY_SHA256, privateKeySha256)
                     .remove("username")
                     .remove("private_key_pem");
-            AgentSessionStore.installInto(editor, result);
+            AgentSessionStore.installInto(editor, result, registryUrl);
             installed = editor.commit();
             if (!installed) {
                 throw new IOException("无法保存 Agent 托管凭据");

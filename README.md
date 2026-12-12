@@ -149,7 +149,7 @@ Proxy 地址由登录后的受管 profile 提供，不应手工把生产私钥�
 | 配置 | 说明 |
 | --- | --- |
 | `listen_addr` | 本地 HTTP/SOCKS5 监听地址；示例配置为 `0.0.0.0:10080`。 |
-| `proxy_registry_url` | Registry 登录地址；回环地址可用 HTTP，远程地址应使用 HTTPS。 |
+| `proxy_registry_url` | 正式版默认使用 `https://140.82.30.214:443`。需要切换时，在登录页点击「更改 Registry 地址」。 |
 | `transport_mode` | `udp` 为原生加密 UDP，`tcp` 为 TCP/Yamux，`auto` 为每个 UDP session slot 从原生 UDP 自动回退 TCP/Yamux；TCP 目标始终是 direct framed TCP。 |
 | `udp_session_pool_size` | 原生 UDP/`auto` 的 session 数，范围 `1–8`；`tcp` 模式不使用它。 |
 | `compression_mode` | `none`、`lz4`、`gzip`、`zstd`；仅用于 framed TCP/TCP-Yamux，不压缩原生 UDP 数据报。 |

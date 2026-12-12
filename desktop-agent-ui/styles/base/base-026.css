@@ -1,7 +1,9 @@
 .auth-card {
   display: grid;
   gap: 25px;
-  width: min(460px, calc(100vw - 72px));
+  flex: none;
+  width: min(460px, 100%);
+  margin-block: auto;
   padding: 30px;
   border: 1px solid color-mix(in srgb, var(--app-border) 84%, white);
   border-radius: 24px;
@@ -102,6 +104,7 @@
 
 .auth-login-options {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 9px;
 }
@@ -112,6 +115,13 @@
   font-size: 12px;
   font-weight: 700;
   line-height: 20px;
+}
+
+.auth-registry-toggle.p-button {
+  margin-inline-start: auto;
+  padding: 5px 8px;
+  font-size: 12px;
+  white-space: nowrap;
 }
 
 .auth-field > .p-inputtext,
@@ -213,8 +223,7 @@
 }
 
 .auth-checking {
-  display: flex;
-  flex-direction: column;
+  justify-content: safe center;
   gap: 10px;
   color: var(--app-text-muted);
 }

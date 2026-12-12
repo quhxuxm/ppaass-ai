@@ -123,7 +123,7 @@ html[data-color-theme] .desktop-calendar :is(.p-datepicker-header, .p-datepicker
 }
 
 html[data-color-theme] :is(.p-inputtext, .field .p-inputnumber .p-inputnumber-input, .field .p-select,
-  .p-textarea, .p-select, .app-select-native, .toml-editor, .toml-editor-shell, .auth-login-options input) {
+  .p-textarea, .p-select, .app-select-native, .toml-editor, .toml-editor-shell) {
   background: var(--palette-input);
   color: var(--palette-text);
   border-color: var(--palette-input-border);

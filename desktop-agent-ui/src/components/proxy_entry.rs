@@ -336,7 +336,7 @@ fn entry_option(entry: ProxyEntry, active: bool, selection: Selection) -> Elemen
                         event.stop_propagation();
                         spawn(selection.test(speed_test_id.clone()));
                     },
-                    class: "p-button p-button-sm p-button-info p-button-outlined",
+                    class: "p-button p-button-sm p-button-secondary p-button-outlined",
                     {if testing { "测速中" } else { "测速" }}
                 }
             }

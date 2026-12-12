@@ -284,13 +284,33 @@
 }
 
 /* Authentication gate. The Agent workspace is not mounted until this gate succeeds. */
-.auth-gate {
+html .auth-gate {
   position: relative;
   isolation: isolate;
-  display: grid;
-  place-items: center;
-  min-height: 100vh;
-  padding: 36px;
-  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  padding: clamp(12px, 4vmin, 36px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-gutter: stable both-edges;
+  scrollbar-color: auto;
   background: var(--app-bg);
+}
+
+html .auth-gate::-webkit-scrollbar {
+  width: 9px;
+}
+
+html .auth-gate::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+html .auth-gate::-webkit-scrollbar-thumb {
+  border: 2px solid var(--app-bg);
+  border-radius: 999px;
+  background: var(--app-text-muted);
 }

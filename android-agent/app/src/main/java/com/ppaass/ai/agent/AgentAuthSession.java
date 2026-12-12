@@ -130,8 +130,10 @@ final class AgentAuthSession {
 
     static synchronized boolean applySynchronizedProfile(
             Context context,
-            AgentAuthClient.ProfileSyncResult result) throws IOException {
-        if (!isActive(context) || !username.equals(result.username)) {
+            AgentAuthClient.ProfileSyncResult result,
+            AgentSessionStore.StoredSession expected) throws IOException {
+        if (!isActive(context) || !username.equals(result.username)
+                || !expected.sameRegistry(AgentSessionStore.load(context))) {
             throw new IOException("权限同步返回的账号与当前登录不一致");
         }
         List<String> previousProxyAddresses = ManagedProxyAddresses.load(context);

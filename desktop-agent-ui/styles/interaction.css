@@ -18,6 +18,11 @@ html[data-color-theme] :is(button, input, select, textarea, summary, [tabindex])
   outline-offset: 2px;
 }
 
+html[data-color-theme] .auth-form :is(.p-inputtext, .auth-login-options > input):focus {
+  outline: 2px solid var(--interaction-focus);
+  outline-offset: 2px;
+}
+
 html[data-color-theme] :is(.p-inputtext, .p-textarea, .p-select, .app-select-native,
   .field .p-inputnumber .p-inputnumber-input):focus,
 html[data-color-theme] :is(.toml-editor-shell:focus-within, .p-select-open) {

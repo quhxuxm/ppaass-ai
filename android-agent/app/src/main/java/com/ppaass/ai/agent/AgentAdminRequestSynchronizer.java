@@ -12,16 +12,19 @@ final class AgentAdminRequestSynchronizer {
     private AgentAdminRequestSynchronizer() {
     }
 
-    static void synchronize(Context context, String accessToken) {
+    static void synchronize(Context context, AgentSessionStore.StoredSession session) {
         if (!AgentAuthSession.isAdmin(context)) {
             clear(context);
             return;
         }
+        if (session.accessToken.isEmpty()) {
+            return;
+        }
         try {
-            String baseUrl = AgentAuthConfig.proxyRegistryUrl(context);
+            String baseUrl = session.registryUrl(context);
             List<AgentAdminModels.KeyRequest> requests =
                     new AgentAdminClient(context, baseUrl)
-                            .listKeyRequests(accessToken);
+                            .listKeyRequests(session.accessToken);
             AgentAdminRequestStore.Update update =
                     AgentAdminRequestStore.replace(
                             context,

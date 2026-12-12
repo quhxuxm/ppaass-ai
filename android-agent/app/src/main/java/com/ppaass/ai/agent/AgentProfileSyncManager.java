@@ -76,7 +76,7 @@ final class AgentProfileSyncManager {
             try {
                 client = new AgentServerEventClient(
                         context,
-                        AgentAuthConfig.proxyRegistryUrl(context));
+                        stored.registryUrl(context));
             } catch (IOException | RuntimeException error) {
                 recordConnectionFailure(context, error);
                 if (!waitForReconnect(expectedGeneration, reconnectSeconds)) {
@@ -142,17 +142,17 @@ final class AgentProfileSyncManager {
             AgentAuthClient.ProfileSyncResult result =
                     new AgentAuthClient(
                             context,
-                            AgentAuthConfig.proxyRegistryUrl(context))
+                            stored.registryUrl(context))
                             .syncProfile(
                                     stored.accessToken,
                                     AgentAuthSession.username());
             if (!isCurrent(expectedGeneration)) {
                 return false;
             }
-            AgentAuthSession.applySynchronizedProfile(context, result);
+            AgentAuthSession.applySynchronizedProfile(context, result, stored);
             AgentAdminRequestSynchronizer.synchronize(
                     context,
-                    result.accessToken);
+                    AgentSessionStore.load(context));
             Log.i(TAG, "Agent state synchronized after SSE event");
             return true;
         } catch (AgentAuthClient.SyncException error) {
@@ -182,7 +182,7 @@ final class AgentProfileSyncManager {
         if (!stored.accessToken.isEmpty()) {
             AgentAdminRequestSynchronizer.synchronize(
                     context,
-                    stored.accessToken);
+                    stored);
         }
     }
 

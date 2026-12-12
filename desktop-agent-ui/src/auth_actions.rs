@@ -50,15 +50,23 @@ pub fn apply_auth(state: AppState, next: AgentAuthState) {
     }
 }
 
-pub async fn login(state: AppState, username: String, password: String) -> bool {
-    if state.logging_in.get() || state.logging_out.get() {
+pub async fn login(
+    state: AppState,
+    username: String,
+    password: String,
+    registry_url: String,
+) -> bool {
+    if state.logging_in.get() || state.logging_out.get() || state.account_management_loading.get() {
         return false;
     }
     state.logging_in.set(true);
     state.error.set(String::new());
     let result = invoke::<AgentAuthState>(
         "login_and_provision_agent",
-        json!({ "request": { "username": username.trim(), "password": password } }),
+        json!({
+            "request": { "username": username.trim(), "password": password },
+            "proxyRegistryUrl": registry_url,
+        }),
     )
     .await;
     state.logging_in.set(false);
@@ -84,13 +92,17 @@ pub async fn login(state: AppState, username: String, password: String) -> bool 
     }
 }
 
-pub async fn open_account_management(state: AppState) {
+pub async fn open_account_management(state: AppState, registry_url: Option<String>) {
     if state.account_management_loading.get() || state.logging_in.get() || state.logging_out.get() {
         return;
     }
     state.account_management_loading.set(true);
     state.error.set(String::new());
-    if let Err(error) = invoke::<serde_json::Value>("open_user_account_management", json!({})).await
+    if let Err(error) = invoke::<serde_json::Value>(
+        "open_user_account_management",
+        json!({ "proxyRegistryUrl": registry_url }),
+    )
+    .await
     {
         state.error.set(error);
     }

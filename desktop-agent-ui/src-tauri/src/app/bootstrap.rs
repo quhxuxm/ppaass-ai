@@ -103,6 +103,7 @@ pub fn run() {
         .manage(runtime)
         .invoke_handler(tauri::generate_handler![
             get_agent_auth_state,
+            get_login_registry_url,
             open_user_account_management,
             login_and_provision_agent,
             rotate_agent_key,

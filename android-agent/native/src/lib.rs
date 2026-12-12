@@ -19,10 +19,10 @@ mod tcp_relay;
 mod traffic_stats;
 pub mod yamux_session;
 
-use mimalloc::MiMalloc;
-
+// Use the system allocator in Android's JVM-hosted process.
+#[cfg(not(target_os = "android"))]
 #[global_allocator]
-static GLOBAL: MiMalloc = MiMalloc;
+static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
 pub use authentication::{
     AUTHENTICATION_UNCONFIRMED, AUTHENTICATION_USER_DISABLED, AUTHENTICATION_USER_EXPIRED,
