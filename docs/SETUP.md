@@ -138,26 +138,31 @@ Entry 在同一数值端口同时监听 TCP 与原生 UDP。它会使用 Control
 
 1. 打开 Registry 页面，注册普通账号；管理员以 `admin` 登录后，按界面流程批准该账号的
    密钥申请并设置有效期。
-2. 在 [`config/agent.toml`](../config/agent.toml) 中确认 `proxy_registry_url` 指向本地 Registry：
+2. 安装[桌面构建工具](#桌面构建工具)后，从仓库根目录启动独立的开发应用。
+
+   ```bash
+   cd desktop-agent-ui
+   cargo tauri dev --config '{"identifier":"com.ppaass.agent.local"}'
+   ```
+
+3. 首次启动生成 `agent.toml` 后，退出开发应用。编辑开发应用数据目录内的 `agent.toml`，
+   将 `proxy_registry_url` 指向本地 Registry。macOS 的目录为
+   `~/Library/Application Support/com.ppaass.agent.local`，Windows 为
+   `%APPDATA%\com.ppaass.agent.local`，Linux 为
+   `${XDG_DATA_HOME:-$HOME/.local/share}/com.ppaass.agent.local`。
 
    ```toml
-   listen_addr = "127.0.0.1:10080"
+   listen_addr = "127.0.0.1:11080"
    proxy_registry_url = "http://127.0.0.1:8787"
    transport_mode = "udp" # 也可为 auto 或 tcp
    ```
 
-3. 安装[桌面构建工具](#桌面构建工具)后，从仓库根目录启动 Desktop UI 并登录。
+4. 用同一条开发命令重启应用，登录后在界面上启动 Agent。原生后端领取受管用户名、私钥、
+   Agent access token 和已分配的 Entry 地址。受管凭据由原生后端保存，请勿手动复制进仓库。
 
-   ```bash
-   cd desktop-agent-ui
-   cargo tauri dev
-   ```
-
-   `cargo tauri dev` 会启动 `trunk serve`。同一目录下的 `cargo tauri build` 会执行
-   `trunk build --release` 并打包为当前平台的桌面应用。
-
-4. 在 UI 中启动 Agent。登录后的原生后端领取受管用户名、私钥、Agent access token 和
-   已分配的 Entry 地址；它们不会暴露给 Tauri WebView，也不应手动复制进仓库。
+在 `desktop-agent-ui` 目录运行 `cargo tauri build` 时，安装包会带上
+[`config/agent.toml`](../config/agent.toml) 中的生产 Registry 地址。升级或重装沿用已有的
+应用数据配置。
 
 产品 `desktop-agent` 命令行不会接受旧的公开 Proxy 地址参数，也不会在未认证状态下启动
 正常代理流量。若目的是集成测试，使用测试专用 harness，见[测试指南](TESTING.md#4-本地端到端测试)。

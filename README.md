@@ -132,6 +132,8 @@ cargo tauri dev
 ```
 
 在同一目录运行 `cargo tauri build` 打包。Desktop UI 支持 Windows、macOS 和 Linux。
+桌面安装包预置生产 Registry 地址。本地 Registry 联调使用独立的开发配置，见
+[桌面本地联调](docs/SETUP.md#5-登录并启动-desktop-agent)。
 Linux 构建依赖、安装包与 TUN 权限设置见
 [Linux 桌面运行说明](docs/SETUP.md#linux-desktop)。
 
