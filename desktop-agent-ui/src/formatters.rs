@@ -104,10 +104,6 @@ pub fn local_hour() -> u32 {
     js_sys::Date::new_0().get_hours()
 }
 
-pub fn dns_answers(record: &DnsResolutionRecord) -> &[String] {
-    &record.answers
-}
-
 pub fn dns_answer_label(record: &DnsResolutionRecord) -> String {
     if !record.answers.is_empty() {
         return record
@@ -171,12 +167,4 @@ pub fn dns_record_matches_filter(record: &DnsResolutionRecord, filter: &str) -> 
     haystack.push(String::new());
     let haystack = haystack.join(" ").to_lowercase();
     terms.iter().all(|term| haystack.contains(term))
-}
-
-pub fn error_message(error: &str, fallback: &str) -> String {
-    if error.trim().is_empty() {
-        fallback.to_string()
-    } else {
-        error.to_string()
-    }
 }

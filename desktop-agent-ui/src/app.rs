@@ -33,7 +33,7 @@ pub fn app() -> Element {
         {
             match state.phase.get() {
                 AuthPhase::Checking => loading(),
-                AuthPhase::Anonymous | AuthPhase::Authenticating => login_view(),
+                AuthPhase::Anonymous => login_view(),
                 _ => workspace(),
             }
         }

@@ -351,25 +351,3 @@ pub fn apply_field_to_toml(raw: &str, field: &str, value: &serde_json::Value) ->
     }
     lines.join("\n")
 }
-
-pub fn coerce_number(field: &str, value: &str) -> Option<u64> {
-    if value.trim().is_empty() {
-        return None;
-    }
-    let parsed: u64 = value.trim().parse().ok()?;
-    let minimum = match field {
-        "udp_session_pool_size"
-        | "udp_yamux_sessions"
-        | "udp_yamux_max_streams_per_session"
-        | "udp_yamux_open_stream_timeout_secs"
-        | "udp_yamux_connection_write_timeout_secs"
-        | "runtime_threads" => 1,
-        "udp_yamux_stream_window_size_kb" => 256,
-        _ => 0,
-    };
-    let mut normalized = parsed.max(minimum);
-    if field == "udp_session_pool_size" {
-        normalized = normalized.min(8);
-    }
-    Some(normalized)
-}

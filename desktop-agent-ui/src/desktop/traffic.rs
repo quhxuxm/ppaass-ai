@@ -1,7 +1,7 @@
 use serde_json::json;
 
 use crate::bridge::invoke;
-use crate::formatters::{format_bytes, local_hour};
+use crate::formatters::local_hour;
 use crate::models::{DnsResolutionRecord, NetworkTrafficSnapshot};
 use crate::state::{AppState, TrafficState};
 
@@ -84,14 +84,4 @@ fn update_hourly(traffic: &mut TrafficState, snapshot: &NetworkTrafficSnapshot) 
     traffic.last_sampled_at_ms = snapshot.sampled_at_ms;
     traffic.day_download_bytes = traffic.hourly_download.iter().sum();
     traffic.day_upload_bytes = traffic.hourly_upload.iter().sum();
-}
-
-pub fn traffic_summary(state: AppState) -> (String, String, String, String) {
-    let traffic = state.traffic.get();
-    (
-        format_bytes(traffic.day_download_bytes),
-        format_bytes(traffic.day_upload_bytes),
-        format!("{}/s", format_bytes(traffic.download_bps)),
-        format!("{}/s", format_bytes(traffic.upload_bps)),
-    )
 }

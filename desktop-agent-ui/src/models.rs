@@ -13,28 +13,11 @@ pub enum TabKey {
     Toml,
 }
 
-impl TabKey {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            TabKey::Overview => "overview",
-            TabKey::AdminRequests => "admin-requests",
-            TabKey::Forwarding => "forwarding",
-            TabKey::Egress => "egress",
-            TabKey::Routing => "routing",
-            TabKey::Capture => "capture",
-            TabKey::Diagnostics => "diagnostics",
-            TabKey::Logs => "logs",
-            TabKey::Toml => "toml",
-        }
-    }
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum AuthPhase {
     #[default]
     Checking,
     Anonymous,
-    Authenticating,
     Authenticated,
     LoggingOut,
 }
