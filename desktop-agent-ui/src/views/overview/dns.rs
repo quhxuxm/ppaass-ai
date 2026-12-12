@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use crate::reactive::prelude::*;
 use wasm_bindgen::JsCast;
@@ -10,6 +10,14 @@ use crate::models::DnsResolutionRecord;
 use crate::state::expect_state;
 
 use super::dns_rules::{changes, covers, domain};
+
+type DnsRecordIdentity = (u128, String, String, String);
+
+#[derive(Clone, PartialEq, Eq)]
+struct DnsRow {
+    key: (DnsRecordIdentity, usize),
+    record: DnsResolutionRecord,
+}
 
 pub(super) fn dns_records() -> Element {
     rsx! {
@@ -24,23 +32,18 @@ fn DnsRecords() -> Element {
     let selected = UiSignal::use_value(|| HashSet::<String>::new());
     let focused = UiSignal::use_value(|| false);
     let scrolled = UiSignal::use_value(|| false);
-    let displayed = UiSignal::use_value(|| Vec::<DnsResolutionRecord>::new());
+    let displayed = UiSignal::use_value(Vec::<DnsRow>::new);
     let list = DomRef::<web_sys::HtmlDivElement>::use_ref();
-    let recent = use_memo(move || {
-        let mut records = state.dns_records.get();
-        records.sort_by_key(|record| std::cmp::Reverse(record.timestamp_ms));
-        records.truncate(80);
-        records
-    });
+    let recent = use_memo(move || recent_rows(state.dns_records.get()));
     let pending = UiSignal::use_value(|| 0usize);
     use_effect(move || {
         let latest = recent();
         if focused.get() || scrolled.get() || !selected.with(HashSet::is_empty) {
-            let count = displayed.with_untracked(|records| {
-                let current = records.iter().map(record_key).collect::<HashSet<_>>();
+            let count = displayed.with_untracked(|rows| {
+                let current = rows.iter().map(|row| &row.key).collect::<HashSet<_>>();
                 latest
                     .iter()
-                    .filter(|record| !current.contains(&record_key(record)))
+                    .filter(|row| !current.contains(&row.key))
                     .count()
             });
             pending.set(count);
@@ -56,7 +59,8 @@ fn DnsRecords() -> Element {
         displayed.with(|records| {
             records
                 .iter()
-                .filter(|record| {
+                .filter(|row| {
+                    let record = &row.record;
                     dns_record_matches_filter(record, &query)
                         || !query.trim().is_empty()
                             && ["已直连", "direct"]
@@ -72,7 +76,7 @@ fn DnsRecords() -> Element {
         filtered.with(|records| {
             records
                 .iter()
-                .map(domain)
+                .map(|row| domain(&row.record))
                 .filter(|name| !name.is_empty())
                 .collect::<HashSet<_>>()
         })
@@ -84,7 +88,10 @@ fn DnsRecords() -> Element {
     };
     let rule_changes = use_memo(move || {
         let existing = state.summary().direct_rules;
-        displayed.with(|records| selected.with(|selected| changes(records, selected, &existing)))
+        displayed.with(|rows| {
+            selected
+                .with(|selected| changes(rows.iter().map(|row| &row.record), selected, &existing))
+        })
     });
     let toggle_all = move |_| {
         let all = all_selected();
@@ -241,8 +248,8 @@ fn DnsRecords() -> Element {
                                         span { "没有符合过滤条件的 DNS 记录" }
                                     }
                                 }
-                                for record in filtered() {
-                                    Fragment { key: "{record_key(&record):?}", {dns_row(record, selected)} }
+                                for row in filtered() {
+                                    Fragment { key: "{row.key:?}", {dns_row(row.record, selected)} }
                                 }
                             }
                         }
@@ -257,13 +264,26 @@ fn DnsRecords() -> Element {
     }
 }
 
-fn record_key(record: &DnsResolutionRecord) -> (u128, String, String, String) {
-    (
-        record.timestamp_ms,
-        record.client.clone(),
-        record.query.clone(),
-        record.record_type.clone(),
-    )
+fn recent_rows(mut records: Vec<DnsResolutionRecord>) -> Vec<DnsRow> {
+    records.sort_by_key(|record| std::cmp::Reverse(record.timestamp_ms));
+    let mut occurrences = HashMap::new();
+    records
+        .into_iter()
+        .take(80)
+        .map(|record| {
+            let identity = (
+                record.timestamp_ms,
+                record.client.clone(),
+                record.query.clone(),
+                record.record_type.clone(),
+            );
+            // Equal timestamps retain their arrival order. Assign keys before filtering.
+            let occurrence = occurrences.entry(identity.clone()).or_insert(0);
+            let key = (identity, *occurrence);
+            *occurrence += 1;
+            DnsRow { key, record }
+        })
+        .collect()
 }
 
 fn empty_dns(glyph: &'static str, message: &'static str) -> Element {

@@ -17,8 +17,8 @@ pub(super) fn covers(rule: &str, domain: &str) -> bool {
         })
 }
 
-pub(super) fn changes(
-    displayed: &[DnsResolutionRecord],
+pub(super) fn changes<'a>(
+    displayed: impl IntoIterator<Item = &'a DnsResolutionRecord>,
     selected: &HashSet<String>,
     existing: &[String],
 ) -> (Vec<String>, Vec<String>) {
