@@ -7,7 +7,7 @@
 ```mermaid
 flowchart LR
   subgraph clients[客户端]
-    desktop[Desktop Agent\nTauri + Vue + Rust]
+    desktop[Desktop Agent\nTauri + Dioxus + Rust]
     android[Android Agent\nJava + VpnService + Rust JNI]
   end
   subgraph registry[控制面：Proxy Registry]
@@ -42,7 +42,7 @@ flowchart LR
 | `protocol` | Agent–Entry 消息、编解码、TCP/UDP 加密传输 | Rust、serde/bitcode、tokio-util codec、RSA、AES-GCM、HKDF |
 | `common` | 客户端认证连接、Yamux、DNS、socket 绑定、TUN 控制和 tracing | Tokio、tokio-yamux、socket2 |
 | `desktop-agent-be` | Desktop 本地代理、TUN、直连和抓包 | Tokio、Hyper、fast-socks5、tun-rs、netstack-smoltcp |
-| `desktop-agent-ui` | Windows/macOS 桌面壳和管理界面 | Tauri 2、Dioxus Web 0.7、Rust、Trunk |
+| `desktop-agent-ui` | Windows、macOS 和 Linux 桌面壳和管理界面 | Tauri 2、Dioxus Web 0.7、Rust、Trunk |
 | `android-agent` | Android VPN/显式代理、登录和原生桥接 | Java、`VpnService`、JNI、Rust cdylib |
 | `proxy-entry` | 数据面认证、目标连接、中继、快照同步和访问上报 | Tokio、Tokio Yamux、Reqwest、SQLx/SQLite |
 | `proxy-registry` | 账号/密钥/节点/审计/访问控制面和 Web UI | Axum、SQLx/SQLite、Argon2id、Vue 3、PrimeVue |
@@ -112,7 +112,7 @@ flowchart LR
 
 Desktop UI 的 Dioxus Web 层位于 `desktop-agent-ui/src/`，Tauri/Rust 壳位于 `desktop-agent-ui/src-tauri/src/`。Tauri 后端负责：
 
-- 从本地受管配置读取 Registry URL，调用原生登录 API，保存受限的私钥和 Agent token；Vue WebView 不接触密码、cookie、token 或 PEM。
+- 从本地受管配置读取 Registry URL，接收 Dioxus 登录表单提交的凭据并调用原生登录 API。领取的私钥和 Agent token 由原生后端保存。
 - 依据账号权限对命令和配置做二次校验，启动/停止 `desktop-agent`，并推送状态、日志、流量和 DNS 记录给 UI。
 - 解析 PCAP，以协议层、方向、端点、流重组及 HTTP/TLS/DNS/QUIC 摘要呈现抓包数据。
 - 提供前台/托盘控制、诊断、Entry 选择和加密测速；TUN 在 macOS 可交给特权 helper，Windows 有服务运行支持。

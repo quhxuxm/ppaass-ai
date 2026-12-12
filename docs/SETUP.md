@@ -11,14 +11,27 @@
 | --- | --- |
 | Rust 1.100.1 | 与核心 Rust 和桌面 CI 一致的 Rust 工具链 |
 | C/C++ 编译工具、`pkg-config`、OpenSSL 开发库 | 构建 Rust 网络与加密依赖 |
-| Node.js 24 | 构建 Proxy Registry Vue 前端 |
-| Trunk、`wasm-bindgen-cli`、Tauri CLI + Tauri 平台依赖 | 构建并运行 Desktop UI；支持 macOS、Windows 和 Linux |
+| Node.js 24 和 npm | 构建与测试 Proxy Registry 的 Vue 管理台 |
+| `wasm32-unknown-unknown`、Trunk、`wasm-bindgen-cli`、Tauri CLI、Tauri 平台依赖 | 开发和打包 Desktop UI，支持 macOS、Windows 和 Linux |
 | 浏览器或 Desktop UI | 注册、登录、密钥审批和启动受管 Agent |
 
 Android 开发还需要 JDK 17、Android Platform 35、Build Tools 35.0.0 和 NDK
 `28.2.13676358`；完整命令见[测试指南](TESTING.md#6-android-本地验证)。
 
-确认工具链：
+### 桌面构建工具
+
+Trunk 将 Dioxus 前端编译为 Tauri WebView 加载的 WebAssembly。单独开发桌面端时可以跳过
+Node.js 和 npm。首次构建前安装以下工具，其中 `wasm-bindgen-cli` 版本须与仓库根目录的
+`Cargo.lock` 保持一致。
+
+```bash
+rustup target add wasm32-unknown-unknown
+cargo install trunk --locked
+cargo install wasm-bindgen-cli --version 0.2.130 --locked
+cargo install tauri-cli --version "^2" --locked
+```
+
+确认工具可用。
 
 ```bash
 rustc --version
@@ -35,12 +48,6 @@ cargo tauri --version
 ```bash
 # 构建核心 Rust crate 的所有 target，并严格使用 Cargo.lock
 cargo build --workspace --exclude desktop-agent-ui --all-targets --release --locked
-
-# 构建 Registry Web 前端
-cd proxy-registry/frontend
-npm ci --no-audit --no-fund
-npm run build
-cd ../..
 ```
 
 若只需运行本地控制面与数据面，可只构建相应 crate：
@@ -55,6 +62,13 @@ cargo build -p proxy-entry --release --locked
 Registry 是账户、设备、密钥、授权和 Entry 目录的权威数据源。默认公开 API 监听
 `127.0.0.1:8787`，Entry 控制 API 单独监听 `127.0.0.1:8797`。两者都只用于本地开发；
 生产环境应由 Caddy 在 HTTPS 后暴露。
+
+如需使用浏览器管理台，在仓库根目录构建 Registry 的 Vue 前端。
+
+```bash
+npm ci --prefix proxy-registry/frontend --no-audit --no-fund
+npm run build --prefix proxy-registry/frontend
+```
 
 先创建仅供本地开发的密钥和共享 Token。Control Token 必须同时传给 Registry 与 Entry；
 密钥加密主密钥一旦写入一个已有数据库就不能改变。
@@ -132,12 +146,15 @@ Entry 在同一数值端口同时监听 TCP 与原生 UDP。它会使用 Control
    transport_mode = "udp" # 也可为 auto 或 tcp
    ```
 
-3. 启动 Desktop UI 并在 UI 中登录：
+3. 安装[桌面构建工具](#桌面构建工具)后，从仓库根目录启动 Desktop UI 并登录。
 
    ```bash
    cd desktop-agent-ui
    cargo tauri dev
    ```
+
+   `cargo tauri dev` 会启动 `trunk serve`。同一目录下的 `cargo tauri build` 会执行
+   `trunk build --release` 并打包为当前平台的桌面应用。
 
 4. 在 UI 中启动 Agent。登录后的原生后端领取受管用户名、私钥、Agent access token 和
    已分配的 Entry 地址；它们不会暴露给 Tauri WebView，也不应手动复制进仓库。

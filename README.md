@@ -70,7 +70,8 @@ flowchart LR
 
 - Rust `1.100.1`（与核心 Rust 和桌面 CI 一致）。
 - C/C++ 构建工具、`pkg-config` 和 OpenSSL 开发库。
-- Registry 前端需要 Node.js `24`；桌面 UI 使用 Rust、Trunk 和 `wasm-bindgen` 构建，不依赖 Node.js。
+- 桌面 UI 使用 Rust、Trunk、`wasm-bindgen-cli` 和 Tauri CLI 开发与打包。
+- Node.js `24` 和 npm 用于构建和测试 Proxy Registry 的 Vue 管理台。
 - Android 构建还需要 JDK 17、Android Platform 35、Build Tools 35.0.0 和 NDK
   `28.2.13676358`，详见[测试指南](docs/TESTING.md#6-android-本地验证)。
 
@@ -83,14 +84,16 @@ cargo build --workspace --exclude desktop-agent-ui --all-targets --release --loc
 # 单独构建数据面与控制面
 cargo build -p proxy-entry --release --locked
 cargo build -p proxy-registry --release --locked
-
-# 构建 Registry 管理前端
-cd proxy-registry/frontend
-npm ci --no-audit --no-fund
-npm run build
 ```
 
 ### 启动本地 Registry
+
+如需在浏览器中使用本地 Registry 管理台，先在仓库根目录构建其 Vue 前端。
+
+```bash
+npm ci --prefix proxy-registry/frontend --no-audit --no-fund
+npm run build --prefix proxy-registry/frontend
+```
 
 首次启动空数据库时，Registry 使用环境变量创建固定用户名 `admin` 的管理员账号。密钥
 加密主密钥和 Control Token 都必须至少 32 字节；主密钥一旦用于生产数据库，之后必须保持
@@ -108,7 +111,7 @@ cargo run -p proxy-registry
 [Proxy Registry 文档](proxy-registry/README.md)。生产环境不要把这些秘密写入仓库、配置
 文件或命令行历史；应采用受控的 Secret 管理方式。
 
-### 启动 Proxy Entry 与 Desktop UI
+### 启动本地 Proxy Entry
 
 先为 Entry 准备有效的 `registry_url`、Control Token 文件、稳定 `entry_id`、公告地址和
 本地授权 SQLite 路径；可从 [`config/proxy-entry.toml`](config/proxy-entry.toml) 开始。Entry
@@ -116,17 +119,20 @@ cargo run -p proxy-registry
 
 ```bash
 cargo run -p proxy-entry -- --config config/proxy-entry.toml
+```
 
-# 另一个终端：启动 Desktop Tauri 应用并在 UI 中登录
-rustup target add wasm32-unknown-unknown
-cargo install trunk --locked
-cargo install wasm-bindgen-cli --version 0.2.130 --locked
-cargo install tauri-cli --version "^2" --locked
+### 启动桌面 UI
+
+首次开发或打包前，按[桌面构建工具](docs/SETUP.md#桌面构建工具)安装 Rust 的 WebAssembly 目标和构建工具。
+从仓库根目录执行以下命令，然后在应用里登录已有的 Registry。
+
+```bash
 cd desktop-agent-ui
 cargo tauri dev
 ```
 
-Desktop UI 支持 Windows、macOS 和 Linux。Linux 构建依赖、安装包与 TUN 权限设置见
+在同一目录运行 `cargo tauri build` 打包。Desktop UI 支持 Windows、macOS 和 Linux。
+Linux 构建依赖、安装包与 TUN 权限设置见
 [Linux 桌面运行说明](docs/SETUP.md#linux-desktop)。
 
 生产 Agent 从登录后的受管 profile 取得用户名、私钥和 Entry 地址。产品 `desktop-agent`
@@ -192,7 +198,7 @@ Environment 名称、必填 Secret、Caddy 健康检查、端口/防火墙、发
 
 ## 安全边界
 
-- 用户私钥只由受控 Agent 原生后端领取与保存，不能返回给 Vue WebView 或写入日志。
+- 用户私钥由受管 Agent 的原生后端领取和保存。该后端禁止将私钥返回给 Tauri WebView 或写入日志。
 - Registry 负责账户、设备、私钥托管、访问审计和权威授权；Entry 只持有可用于认证的公开
   快照，并在首个完整快照前拒绝认证。
 - 原生 UDP 使用独立 AEAD 数据报、序号和重放窗口，不提供可靠有序语义；TCP 可靠性由其

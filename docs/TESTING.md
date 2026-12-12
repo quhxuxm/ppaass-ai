@@ -9,7 +9,8 @@
 | --- | --- | --- | --- |
 | 结构与发布契约 | `scripts/` | 源码行数、Rust 测试布局、Entry/Registry 部署文件边界 | `check-source-line-limits.sh`、`test-proxy-deployment-layout.sh` |
 | Rust 集成测试 | 各 crate 顶层 `tests/` | 协议、加密、状态存储、控制面、转发、TUN 与平台适配 | `cargo test --workspace --locked` |
-| Web/桌面前端测试 | `proxy-registry/frontend`、`desktop-agent-ui` | 页面结构、认证流程、配置序列化、凭据处理 | `npm test`（Registry）、`cargo test`（Desktop） |
+| Registry 前端 | `proxy-registry/frontend` | Vue 页面结构、认证流程与构建 | `npm test`、`npm run build` |
+| 桌面应用 | `desktop-agent-ui` | Dioxus WebAssembly 构建、Tauri 后端配置与凭据处理、应用打包 | `trunk build`、`cargo test -p desktop-agent-ui --locked`、`cargo tauri build` |
 | Android 测试 | `android-agent`、`android-agent/native` | Java/Kotlin 单元测试、Android lint、JNI/Rust native 行为 | Gradle、`cargo test --manifest-path` |
 | 端到端集成测试 | `tests/` crate | Mock Target → Entry → 测试专用 Agent → HTTP/SOCKS5 客户端 | `run-tests.sh integration` |
 | 性能/诊断测试 | `tests/` crate | TCP、UDP、QUIC、Range 下载、端到端峰值吞吐 | `run-tests.sh <mode>` |
@@ -44,12 +45,13 @@ npm test
 npm run build
 ```
 
-若改动桌面前端或其凭据/配置逻辑，执行：
+若改动桌面前端或配置与凭据逻辑，先安装[桌面构建工具](SETUP.md#桌面构建工具)，
+再从仓库根目录执行以下命令。Cargo 测试运行 Tauri 后端的集成测试，Trunk 构建 Dioxus 前端。
 
 ```bash
+cargo test -p desktop-agent-ui --locked
 cd desktop-agent-ui
-cargo test --manifest-path src-tauri/Cargo.toml --locked
-trunk build
+trunk build --release --locked
 ```
 
 桌面 Rust 测试也使用仓库根目录的 `Cargo.lock`。桌面应用的完整打包

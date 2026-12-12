@@ -100,9 +100,9 @@ PPAASS 是一个由客户端 Agent、数据面 Proxy Entry 和控制面 Proxy Re
 
 ## 6. 交付与质量保障
 
-- Rust workspace 包含协议、公共库、Entry、Registry、Desktop Agent 后端、Android JNI 库和集成/性能测试工具；前端分别使用 Vue/Tauri 与 Vue/PrimeVue，Android 使用 Java + JNI。
+- Rust workspace 包含协议、公共库、Entry、Registry、Desktop Agent 前后端、Android JNI 库和集成/性能测试工具。桌面应用使用 Tauri 2 和 Dioxus Web，Registry 管理台使用 Vue 3 和 PrimeVue，Android 使用 Java 和 JNI。
 - 集成测试提供 HTTP、TCP 和 UDP mock target/client，覆盖认证、协议、连接、数据转发、回压、并发、会话回归和容量边界。性能工具生成 HTML、JSON 和 Markdown 报告，包含吞吐、延迟百分位和资源指标。
-- CI 包含 Rust 构建/测试、源码行数限制、Registry 前端测试与构建、Desktop Windows/macOS 构建测试、Android Java/Rust 测试及 APK 构建，以及独立集成测试和静态/安全扫描。
+- CI 包含 Rust 构建与测试、源码行数限制、Registry 前端测试与构建、Windows、macOS 和 Linux 的桌面构建与测试、Android Java/Rust 测试及 APK 构建，以及独立集成测试和静态安全扫描。
 - 提供独立的 Entry 与 Registry 部署工作流。生产 Registry 使用两个共享 SQLite 的进程并由 Caddy 对外提供 HTTPS；Entry 可部署到另一台机器，运行时不依赖访问 Registry 的数据库文件。
 
 ## 7. 明确的安全与产品边界
