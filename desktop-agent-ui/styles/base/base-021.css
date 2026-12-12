@@ -4,18 +4,15 @@
   gap: 7px;
   height: 40px;
   padding: 0 8px 0 11px;
-  border: 1px solid rgba(var(--theme-primary-rgb, 143, 156, 255), 0.3);
+  border: 1px solid var(--app-border);
   border-radius: 10px;
-  background: rgba(var(--theme-primary-rgb, 143, 156, 255), 0.08);
+  background: var(--app-surface);
   color: var(--app-text-muted);
 }
 
 .theme-picker-dot {
   width: 10px;
   height: 10px;
-  border-radius: 50%;
-  background: var(--theme-primary, var(--app-primary));
-  box-shadow: 0 0 12px rgba(var(--theme-primary-rgb, 143, 156, 255), 0.7);
 }
 
 .theme-picker-label {
@@ -25,6 +22,7 @@
 }
 
 .theme-picker .p-select {
+  --palette-input: transparent;
   display: inline-flex;
   align-items: center;
   width: 108px;

@@ -26,9 +26,7 @@ final class AppListAdapter extends BaseAdapter {
     private final int COLOR_TEXT = UiPalette.TEXT;
     private final int COLOR_MUTED = UiPalette.MUTED;
     private final int COLOR_ACCENT = UiPalette.ACCENT;
-    private final int COLOR_ACCENT_DARK = UiPalette.ACCENT_STRONG;
     private final int COLOR_ACCENT_SOFT = UiPalette.ACCENT_SOFT;
-    private final int COLOR_ACTION_START = UiPalette.ACTION_WARN;
 
     private final Context context;
     private final List<AppEntry> apps;
@@ -122,11 +120,11 @@ final class AppListAdapter extends BaseAdapter {
 
     private void bindRow(AppRow row, AppEntry app, boolean selected) {
         row.icon.setImageDrawable(app.icon);
-        row.icon.setBackground(iconPlate(selected ? COLOR_ACCENT_DARK : COLOR_ACTION_START));
+        row.icon.setBackground(rounded(COLOR_CONTROL));
         row.item.setBackground(interactiveRounded(
                 selected ? COLOR_ACCENT_SOFT : COLOR_CONTROL));
         row.label.setText(app.label);
-        row.label.setTextColor(selected ? COLOR_ACCENT_DARK : COLOR_TEXT);
+        row.label.setTextColor(COLOR_TEXT);
         row.packageName.setText(app.packageName);
         row.systemBadge.setVisibility(app.systemApp ? View.VISIBLE : View.GONE);
         row.checkBox.setChecked(selected);
@@ -171,13 +169,6 @@ final class AppListAdapter extends BaseAdapter {
     private GradientDrawable rounded(int fill) {
         GradientDrawable drawable = new GradientDrawable();
         drawable.setColor(fill);
-        drawable.setCornerRadius(dp(12));
-        return drawable;
-    }
-
-    private GradientDrawable iconPlate(int color) {
-        GradientDrawable drawable = new GradientDrawable();
-        drawable.setColor(alphaColor(color, 24));
         drawable.setCornerRadius(dp(12));
         return drawable;
     }

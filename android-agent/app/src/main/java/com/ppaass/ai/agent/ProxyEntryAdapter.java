@@ -199,12 +199,10 @@ final class ProxyEntryAdapter extends ArrayAdapter<ManagedProxyEntries.Entry> {
         boolean current = currentIds.contains(entry.id);
         boolean pending = pendingIds.contains(entry.id);
         boolean changed = current != pending;
-        int fill = changed
-                ? host.COLOR_ACTION_INFO_SOFT
-                : current ? host.COLOR_ACCENT_SOFT : host.COLOR_CONTROL;
+        int fill = current || pending ? host.COLOR_ACCENT_SOFT : host.COLOR_CONTROL;
         int stroke = changed
                 ? host.COLOR_ACTION_INFO
-                : current ? host.COLOR_ACCENT : host.COLOR_BORDER;
+                : current ? UiPalette.interaction.border : host.COLOR_BORDER;
         holder.row.setBackground(host.interactiveRounded(fill, stroke, host.COLOR_ACCENT));
         holder.badge.setBackground(iconBackground(entry));
         holder.text.name.setText(entry.name);

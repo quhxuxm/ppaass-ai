@@ -6,6 +6,8 @@
   --app-sidebar: var(--palette-surface);
   --app-muted-surface: var(--palette-control);
   --app-control: var(--palette-control);
+  --palette-input: var(--palette-control);
+  --palette-input-border: var(--palette-border);
   --app-border: var(--palette-border);
   --app-border-soft: var(--palette-border);
   --app-text-strong: var(--palette-text);
@@ -36,12 +38,21 @@
   --capture-upload-text: var(--palette-upload);
   --capture-upload-background: var(--palette-upload-soft);
   --palette-tint: 8%;
-  --palette-info-soft: color-mix(in srgb, var(--palette-info) var(--palette-tint), var(--palette-surface));
+  --palette-info-soft: var(--palette-control);
   --palette-warning-soft: color-mix(in srgb, var(--palette-warning) var(--palette-tint), var(--palette-surface));
   --palette-danger-soft: color-mix(in srgb, var(--palette-danger) var(--palette-tint), var(--palette-surface));
   --palette-success-soft: color-mix(in srgb, var(--palette-success) var(--palette-tint), var(--palette-surface));
   --palette-upload-soft: color-mix(in srgb, var(--palette-upload) var(--palette-tint), var(--palette-surface));
   --palette-overlay-shadow: 0 8px 24px rgb(0 0 0 / 14%);
+}
+
+:root.app-light[data-color-theme],
+:root.app-light[data-color-theme] .app-frame {
+  --palette-input: var(--palette-surface);
+  --palette-input-border: color-mix(in srgb, var(--palette-muted) 65%, var(--palette-border));
+  --gauge-download-track: color-mix(in srgb, var(--palette-border) 70%, var(--palette-control));
+  --gauge-upload-track: var(--gauge-download-track);
+  --capture-table-stripe: color-mix(in srgb, var(--palette-control) 60%, var(--palette-surface));
 }
 
 :root.app-dark[data-color-theme],
@@ -87,7 +98,7 @@ html[data-color-theme] :is(.auth-security-note, .auth-security-note strong) {
   color: var(--palette-text);
 }
 
-html[data-color-theme] :is(.auth-brand-mark, .brand-mark, .theme-picker-dot) {
+html[data-color-theme] :is(.auth-brand-mark, .brand-mark) {
   background: transparent;
   border-color: transparent;
   box-shadow: none;
@@ -113,9 +124,9 @@ html[data-color-theme] .desktop-calendar :is(.p-datepicker-header, .p-datepicker
 
 html[data-color-theme] :is(.p-inputtext, .field .p-inputnumber .p-inputnumber-input, .field .p-select,
   .p-textarea, .p-select, .app-select-native, .toml-editor, .toml-editor-shell, .auth-login-options input) {
-  background: var(--palette-control);
+  background: var(--palette-input);
   color: var(--palette-text);
-  border-color: var(--palette-border);
+  border-color: var(--palette-input-border);
   box-shadow: none;
   border-radius: 8px;
 }
@@ -148,7 +159,8 @@ html[data-color-theme] .p-button {
   --button-fill: var(--palette-surface);
   --button-text: var(--palette-text);
   --button-border: var(--palette-border);
-  --button-tint: var(--palette-accent);
+  --button-hover: var(--interaction-hover);
+  --button-pressed: var(--interaction-pressed);
 }
 
 html[data-color-theme] :is(.p-button, .toolbar .p-button.p-button-primary,
@@ -164,21 +176,25 @@ html[data-color-theme] :is(.p-button, .toolbar .p-button.p-button-primary,
 html[data-color-theme] .p-button.p-button-text {
   --button-fill: transparent;
   --button-border: transparent;
-  --button-state-surface: var(--palette-surface);
 }
 
 html[data-color-theme] .p-button:is(.p-button-primary, .auth-submit):not(.p-button-text):not(.p-button-outlined) {
   --button-fill: var(--palette-start);
   --button-border: var(--palette-start);
   --button-text: var(--palette-on-bright);
-  --button-tint: var(--palette-primary-shade, #000);
+  --button-hover: var(--interaction-primary-hover);
+  --button-pressed: var(--interaction-primary-pressed);
 }
 
 html[data-color-theme] .p-button:is(.p-button-danger, .p-button-warn, .p-button-success, .p-button-info) {
   --button-fill: var(--status-fill);
   --button-border: color-mix(in srgb, var(--status-color) 34%, var(--palette-border));
   --button-text: var(--status-color);
-  --button-tint: var(--status-color);
+}
+
+html[data-color-theme] .p-button:is(.p-button-danger, .p-button-warn, .p-button-success) {
+  --button-hover: color-mix(in srgb, var(--status-color) 12%, var(--palette-surface));
+  --button-pressed: color-mix(in srgb, var(--status-color) 18%, var(--palette-surface));
 }
 
 html[data-color-theme] .p-button.p-button-icon-only.p-button-rounded {
@@ -188,7 +204,6 @@ html[data-color-theme] .p-button.p-button-icon-only.p-button-rounded {
 html[data-color-theme] .nav-button.p-button {
   --button-fill: transparent;
   --button-border: transparent;
-  --button-state-surface: var(--palette-surface);
 }
 
 html[data-color-theme] .nav-button.p-button :is(.p-button-label, .nav-icon-plate) {

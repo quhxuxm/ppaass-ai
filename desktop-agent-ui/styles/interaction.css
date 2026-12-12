@@ -1,13 +1,4 @@
-/* Interaction colors derive from the active palette on every surface. */
-html[data-color-theme] {
-  --interaction-hover: color-mix(in srgb, var(--palette-accent) 8%, var(--palette-surface));
-  --interaction-control-hover: color-mix(in srgb, var(--palette-accent) 8%, var(--palette-control));
-  --interaction-selected: color-mix(in srgb, var(--palette-accent) 14%, var(--palette-surface));
-  --interaction-selected-hover: color-mix(in srgb, var(--palette-accent) 19%, var(--palette-surface));
-  --interaction-border: color-mix(in srgb, var(--palette-accent) 38%, var(--palette-border));
-  --interaction-text-selection: color-mix(in srgb, var(--palette-accent) 24%, var(--palette-control));
-}
-
+/* State colors are set per theme in palette.css. */
 html[data-color-theme] ::selection {
   color: var(--palette-text);
   background: var(--interaction-text-selection);
@@ -15,17 +6,22 @@ html[data-color-theme] ::selection {
 
 html[data-color-theme] .toml-editor::selection {
   color: transparent;
+  background: color-mix(in srgb, var(--interaction-text-selection) 54%, transparent);
+}
+
+html[data-color-theme] .toml-editor {
+  caret-color: var(--interaction-focus);
 }
 
 html[data-color-theme] :is(button, input, select, textarea, summary, [tabindex]):focus-visible {
-  outline: 2px solid var(--palette-accent);
+  outline: 2px solid var(--interaction-focus);
   outline-offset: 2px;
 }
 
 html[data-color-theme] :is(.p-inputtext, .p-textarea, .p-select, .app-select-native,
   .field .p-inputnumber .p-inputnumber-input):focus,
 html[data-color-theme] :is(.toml-editor-shell:focus-within, .p-select-open) {
-  border-color: var(--palette-accent);
+  border-color: var(--interaction-focus);
   box-shadow: none;
 }
 
@@ -39,13 +35,13 @@ html[data-color-theme] :is(.p-select-option, .capture-table tbody tr, .rule-chip
 
 html[data-color-theme] :is(.p-button, .sidebar-toggle.p-button, .toolbar .p-button.p-button-primary,
   .p-dialog .p-dialog-footer .p-button):enabled:is(:hover, :active) {
-  background: color-mix(in srgb, var(--button-tint) var(--button-state-weight, 8%),
-    var(--button-state-surface, var(--button-fill))) !important;
+  background: var(--button-hover) !important;
   box-shadow: none !important;
 }
 
-html[data-color-theme] .p-button:enabled:active {
-  --button-state-weight: 14%;
+html[data-color-theme] :is(.p-button, .sidebar-toggle.p-button, .toolbar .p-button.p-button-primary,
+  .p-dialog .p-dialog-footer .p-button):enabled:active {
+  background: var(--button-pressed) !important;
 }
 
 html[data-color-theme] .p-button:enabled:hover :is(.p-button-label, .p-button-icon, .app-icon) {
@@ -55,18 +51,18 @@ html[data-color-theme] .p-button:enabled:hover :is(.p-button-label, .p-button-ic
 html[data-color-theme] .nav-button.p-button.active {
   --button-fill: var(--interaction-selected);
   --button-border: var(--interaction-border);
-  --button-text: var(--app-primary-strong);
-  --button-state-surface: var(--interaction-selected);
-  box-shadow: inset 2px 0 var(--palette-accent) !important;
+  --button-text: var(--palette-text);
+  --button-hover: var(--interaction-selected);
+  --button-pressed: var(--interaction-selected);
+  box-shadow: inset 2px 0 var(--interaction-marker) !important;
 }
 
-html[data-color-theme] .nav-button.p-button.active:enabled:hover {
-  background: var(--interaction-selected-hover) !important;
-  box-shadow: inset 2px 0 var(--palette-accent) !important;
+html[data-color-theme] .nav-button.p-button.active:enabled:is(:hover, :active) {
+  box-shadow: inset 2px 0 var(--interaction-marker) !important;
 }
 
 html[data-color-theme] .nav-button.p-button.active .nav-icon-plate.p-button-icon {
-  color: var(--app-primary-strong) !important;
+  color: var(--palette-text) !important;
 }
 
 html[data-color-theme] :is(.topbar-more > summary:hover, .topbar-more[open] > summary) {
@@ -75,50 +71,57 @@ html[data-color-theme] :is(.topbar-more > summary:hover, .topbar-more[open] > su
   color: var(--palette-text);
 }
 
+html[data-color-theme] .theme-picker .p-select:enabled:is(:hover, .p-select-open) {
+  background: var(--interaction-hover);
+}
+
+html[data-color-theme] .theme-picker .p-select:enabled:active {
+  background: var(--interaction-pressed);
+}
+
 html[data-color-theme] :is(.overview-drag-handle, .app-password-toggle, .capture-size-step,
   .preset-button, .rule-type-tabs button):enabled:hover {
-  background: var(--interaction-control-hover) !important;
+  background: var(--interaction-hover) !important;
   border-color: var(--interaction-border) !important;
   color: var(--palette-text) !important;
 }
 
 html[data-color-theme] :is(.p-select, .app-select-native, .p-inputtext, .p-textarea,
   .field .p-inputnumber .p-inputnumber-input):enabled:hover:not(:focus) {
-  border-color: var(--interaction-border);
+  border-color: var(--palette-input-border);
 }
 
-html[data-color-theme] :is(.p-select-option:not([aria-disabled="true"]):hover,
-  .p-select-option:focus, .p-select-option[data-highlighted]) {
+html[data-color-theme] .p-select-option:not([aria-disabled="true"]):where(:hover, :focus, [data-highlighted]) {
   color: var(--palette-text);
   background: var(--interaction-hover);
 }
 
 html[data-color-theme] .p-select-option[aria-selected="true"] {
-  color: var(--app-primary-strong);
+  color: var(--palette-text);
   background: var(--interaction-selected);
 }
 
-html[data-color-theme] .p-select-option[aria-selected="true"]:is(:hover, :focus) {
-  background: var(--interaction-selected-hover);
+html[data-color-theme] .p-select-option[aria-selected="true"]:not([aria-disabled="true"]):focus-visible {
+  background: var(--interaction-selected-focus);
 }
 
 html[data-color-theme] :is(.p-togglebutton, .segmented button):enabled:hover {
   color: var(--palette-text);
-  background: var(--interaction-control-hover);
+  background: var(--interaction-hover);
 }
 
 html[data-color-theme] :is(.p-togglebutton[aria-pressed="true"], .segmented button.selected,
   .rule-type-tabs button.active) {
-  color: var(--app-primary-strong);
+  color: var(--palette-text);
   background: var(--interaction-selected) !important;
   border-color: var(--interaction-border) !important;
   box-shadow: none;
 }
 
 html[data-color-theme] :is(.p-togglebutton[aria-pressed="true"], .segmented button.selected,
-  .rule-type-tabs button.active):enabled:hover {
-  background: var(--interaction-selected-hover) !important;
-  color: var(--app-primary-strong) !important;
+  .rule-type-tabs button.active):enabled:focus-visible {
+  background: var(--interaction-selected-focus) !important;
+  color: var(--palette-text) !important;
 }
 
 html[data-color-theme] .p-toggleswitch:enabled:hover .p-toggleswitch-slider {
@@ -126,11 +129,11 @@ html[data-color-theme] .p-toggleswitch:enabled:hover .p-toggleswitch-slider {
 }
 
 html[data-color-theme] .p-toggleswitch-checked:enabled:hover .p-toggleswitch-slider {
-  background: color-mix(in srgb, var(--palette-start) 92%, var(--palette-primary-shade, #000));
+  background: var(--interaction-primary-hover);
   border-color: transparent;
 }
 
-html[data-color-theme] :is(.calendar-arrow, .calendar-day, .calendar-month-grid button,
+html[data-color-theme] :is(.calendar-arrow, .calendar-day:where(:not(.calendar-selected)), .calendar-month-grid button,
   .p-datepicker-header button):enabled:hover {
   background: var(--interaction-hover);
   color: var(--palette-text);
@@ -138,17 +141,17 @@ html[data-color-theme] :is(.calendar-arrow, .calendar-day, .calendar-month-grid 
 
 html[data-color-theme] .desktop-calendar .calendar-selected {
   background: var(--interaction-selected);
-  color: var(--app-primary-strong);
+  color: var(--palette-text);
 }
 
-html[data-color-theme] .desktop-calendar .calendar-selected:enabled:hover {
-  background: var(--interaction-selected-hover);
-  color: var(--app-primary-strong);
+html[data-color-theme] .desktop-calendar .calendar-selected:enabled:focus-visible {
+  background: var(--interaction-selected-focus);
+  color: var(--palette-text);
 }
 
 html[data-color-theme] :is(.metric-tile, .endpoint-row, .kv-row, .switch-row, .method-fact,
   .policy-fact, .forwarding-method, .rule-scope-item):hover {
-  background: var(--interaction-control-hover);
+  background: var(--interaction-hover);
   border-color: var(--interaction-border);
 }
 
@@ -164,20 +167,20 @@ html[data-color-theme] :is(.dns-record-row.interactive.selected, .proxy-entry-op
   .proxy-entry-option.pending, .overview-card.drop-target) {
   background: var(--interaction-selected);
   border-color: var(--interaction-border);
-  box-shadow: inset 2px 0 var(--palette-accent);
+  box-shadow: inset 2px 0 var(--interaction-marker);
 }
 
 html[data-color-theme] :is(.dns-record-row.interactive.selected, .proxy-entry-option.current,
-  .proxy-entry-option.pending):hover {
-  background: var(--interaction-selected-hover);
+  .proxy-entry-option.pending):focus-visible {
+  background: var(--interaction-selected-focus);
+}
+
+html[data-color-theme] .capture-sort-button.active {
+  color: var(--palette-text);
 }
 
 html[data-color-theme] :is(.rule-table-remove, .rule-chip-remove):enabled:hover {
   color: var(--palette-danger);
   background: var(--palette-danger-soft);
   border-color: color-mix(in srgb, var(--palette-danger) 32%, var(--palette-border));
-}
-
-html[data-color-theme] .capture-sort-button:is(.active, :hover) {
-  color: var(--app-primary-strong);
 }

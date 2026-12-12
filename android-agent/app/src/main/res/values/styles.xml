@@ -7,22 +7,24 @@
         <item name="android:statusBarColor">#0D1117</item>
         <item name="android:navigationBarColor">#161B22</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:colorAccent">#58A6FF</item>
-        <item name="android:colorControlActivated">#58A6FF</item>
-        <item name="android:colorControlHighlight">#2458A6FF</item>
+        <item name="android:colorAccent">#2F81F7</item>
+        <item name="android:colorControlActivated">#2F81F7</item>
+        <item name="android:colorControlHighlight">#24656C76</item>
+        <item name="android:textColorHighlight">#3D444D</item>
         <item name="android:textColorPrimary">#E6EDF3</item>
         <item name="android:textColorSecondary">#AAB4BE</item>
     </style>
     <style name="AppTheme.Light" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:fontFamily">sans</item>
-        <item name="android:windowBackground">#F6F8FA</item>
+        <item name="android:windowBackground">#FFFFFF</item>
         <item name="android:colorBackground">#FFFFFF</item>
-        <item name="android:statusBarColor">#F6F8FA</item>
+        <item name="android:statusBarColor">#FFFFFF</item>
         <item name="android:navigationBarColor">#FFFFFF</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:colorAccent">#0969DA</item>
         <item name="android:colorControlActivated">#0969DA</item>
-        <item name="android:colorControlHighlight">#240969DA</item>
+        <item name="android:colorControlHighlight">#1A818B98</item>
+        <item name="android:textColorHighlight">#D1D9E0</item>
         <item name="android:textColorPrimary">#1F2328</item>
         <item name="android:textColorSecondary">#59636E</item>
     </style>
@@ -32,9 +34,10 @@
         <item name="android:statusBarColor">#181818</item>
         <item name="android:navigationBarColor">#1E1E1E</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:colorAccent">#75BEFF</item>
-        <item name="android:colorControlActivated">#75BEFF</item>
-        <item name="android:colorControlHighlight">#2475BEFF</item>
+        <item name="android:colorAccent">#007ACC</item>
+        <item name="android:colorControlActivated">#007ACC</item>
+        <item name="android:colorControlHighlight">#24A6A6A6</item>
+        <item name="android:textColorHighlight">#264F78</item>
         <item name="android:textColorPrimary">#D4D4D4</item>
         <item name="android:textColorSecondary">#A6A6A6</item>
     </style>
@@ -44,21 +47,23 @@
         <item name="android:statusBarColor">#2B2B2B</item>
         <item name="android:navigationBarColor">#3C3F41</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:colorAccent">#EDB88A</item>
-        <item name="android:colorControlActivated">#EDB88A</item>
-        <item name="android:colorControlHighlight">#24EDB88A</item>
+        <item name="android:colorAccent">#589DF6</item>
+        <item name="android:colorControlActivated">#589DF6</item>
+        <item name="android:colorControlHighlight">#245E6060</item>
+        <item name="android:textColorHighlight">#113A5C</item>
         <item name="android:textColorPrimary">#E0E1E2</item>
         <item name="android:textColorSecondary">#B6B9BA</item>
     </style>
     <style name="AppTheme.Solarized" parent="AppTheme.Light">
-        <item name="android:windowBackground">#EEE8D5</item>
-        <item name="android:colorBackground">#FDF6E3</item>
-        <item name="android:statusBarColor">#EEE8D5</item>
-        <item name="android:navigationBarColor">#FDF6E3</item>
+        <item name="android:windowBackground">#FFFDF8</item>
+        <item name="android:colorBackground">#FFFFFF</item>
+        <item name="android:statusBarColor">#FFFDF8</item>
+        <item name="android:navigationBarColor">#FFFFFF</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:colorAccent">#006C9D</item>
         <item name="android:colorControlActivated">#006C9D</item>
-        <item name="android:colorControlHighlight">#24006C9D</item>
+        <item name="android:colorControlHighlight">#24D1C5AA</item>
+        <item name="android:textColorHighlight">#E4DBC2</item>
         <item name="android:textColorPrimary">#073642</item>
         <item name="android:textColorSecondary">#586E75</item>
     </style>
@@ -70,7 +75,8 @@
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:colorAccent">#A0B9A7</item>
         <item name="android:colorControlActivated">#A0B9A7</item>
-        <item name="android:colorControlHighlight">#24A0B9A7</item>
+        <item name="android:colorControlHighlight">#30526357</item>
+        <item name="android:textColorHighlight">#45574A</item>
         <item name="android:textColorPrimary">#E5EEE9</item>
         <item name="android:textColorSecondary">#A9B9AF</item>
     </style>

@@ -22,37 +22,61 @@ final class UiPalette {
                             0xFF0D1117, 0xFF161B22, 0xFF21262D,
                             0xFFE6EDF3, 0xFFAAB4BE, 0xFF30363D, 0xFF58A6FF,
                             0xFF1A7F37, 0xFFFFFFFF, 0xFF79C0FF, 0xFFE3B341,
-                            0xFFFFA198, 0xFF7EE787, 0xFF76C6B7)),
+                            0xFFFFA198, 0xFF7EE787, 0xFF76C6B7),
+                    new Interaction(
+                            0xFF262C36, 0xFF2A313C, 0xFF2A313C, 0xFF30363D,
+                            0xFF3D444D, 0xFF2F81F7, 0xFF3D444D,
+                            0xFF238636, 0xFF196C2E)),
             new Theme("github-light", "GitHub 浅色", "GitHub Light",
                     true, R.style.AppTheme_Light, new Colors(
-                            0xFFF6F8FA, 0xFFFFFFFF, 0xFFEEF1F4,
-                            0xFF1F2328, 0xFF59636E, 0xFFD0D7DE, 0xFF0969DA,
+                            0xFFFFFFFF, 0xFFFFFFFF, 0xFFF7F7F7,
+                            0xFF1F2328, 0xFF59636E, 0xFFDEDEDE, 0xFF0969DA,
                             0xFF1A7F37, 0xFFFFFFFF, 0xFF0550AE, 0xFF7D4E00,
-                            0xFFA40E26, 0xFF116329, 0xFF21645F)),
+                            0xFFA40E26, 0xFF116329, 0xFF21645F),
+                    new Interaction(
+                            0xFFEFF2F5, 0xFFE6EAEF, 0xFFE6EAEF, 0xFFE6EAEF,
+                            0xFFD1D9E0, 0xFF0969DA, 0xFFD1D9E0,
+                            0xFF1C8139, 0xFF197935)),
             new Theme("vscode-dark", "VS Code Dark+", "VS Code Dark+",
                     false, R.style.AppTheme_VsCode, new Colors(
                             0xFF181818, 0xFF1E1E1E, 0xFF252526,
                             0xFFD4D4D4, 0xFFA6A6A6, 0xFF454545, 0xFF75BEFF,
                             0xFF006EB8, 0xFFFFFFFF, 0xFF9CDCFE, 0xFFDCDCAA,
-                            0xFFF48771, 0xFFA6C68A, 0xFF4EC9B0)),
+                            0xFFF48771, 0xFFA6C68A, 0xFF4EC9B0),
+                    new Interaction(
+                            0xFF2A2D2E, 0xFF383B3D, 0xFF37373D, 0xFF04395E,
+                            0xFF454545, 0xFF007ACC, 0xFF264F78,
+                            0xFF1177BB, 0xFF005F9E)),
             new Theme("intellij-darcula", "IntelliJ Darcula", "IntelliJ Darcula",
                     false, R.style.AppTheme_Darcula, new Colors(
                             0xFF2B2B2B, 0xFF3C3F41, 0xFF45494A,
                             0xFFE0E1E2, 0xFFB6B9BA, 0xFF555A5E, 0xFFEDB88A,
-                            0xFF775037, 0xFFFFFFFF, 0xFF9ABCE7, 0xFFE6C17A,
-                            0xFFE99893, 0xFFA8C98A, 0xFF86BAB4)),
+                            0xFF365880, 0xFFFFFFFF, 0xFF9ABCE7, 0xFFE6C17A,
+                            0xFFE99893, 0xFFA8C98A, 0xFF86BAB4),
+                    new Interaction(
+                            0xFF4C5052, 0xFF4C5052, 0xFF4C5052, 0xFF113A5C,
+                            0xFF5E6060, 0xFF589DF6, 0xFF113A5C,
+                            0xFF43688C, 0xFF305275)),
             new Theme("solarized-light", "Solarized 浅色", "Solarized Light",
                     true, R.style.AppTheme_Solarized, new Colors(
-                            0xFFEEE8D5, 0xFFFDF6E3, 0xFFF4EFDE,
-                            0xFF073642, 0xFF586E75, 0xFFD7CCB0, 0xFF006C9D,
+                            0xFFFFFDF8, 0xFFFFFFFF, 0xFFFAF8F2,
+                            0xFF073642, 0xFF586E75, 0xFFE4DFD2, 0xFF006C9D,
                             0xFF005D81, 0xFFFFFFFF, 0xFF155E89, 0xFF745200,
-                            0xFFA3342F, 0xFF496000, 0xFF22665F)),
+                            0xFFA3342F, 0xFF496000, 0xFF22665F),
+                    new Interaction(
+                            0xFFF1EBDC, 0xFFEAE3D1, 0xFFEAE3D1, 0xFFE4DBC2,
+                            0xFFD1C5AA, 0xFF006C9D, 0xFFE4DBC2,
+                            0xFF00698B, 0xFF00516F)),
             new Theme("forest", "石松绿", "Pine Green",
                     false, R.style.AppTheme_Forest, new Colors(
                             0xFF19201D, 0xFF222B27, 0xFF2B3630,
                             0xFFE5EEE9, 0xFFA9B9AF, 0xFF424F46, 0xFFA0B9A7,
                             0xFFAAC9B1, 0xFF19251E, 0xFFA3C5D6, 0xFFD4B684,
-                            0xFFDFA09A, 0xFF91C0A3, 0xFF8FBFBA))));
+                            0xFFDFA09A, 0xFF91C0A3, 0xFF8FBFBA),
+                    new Interaction(
+                            0xFF323F38, 0xFF3D4F43, 0xFF3A493F, 0xFF425549,
+                            0xFF526357, 0xFFA0B9A7, 0xFF45574A,
+                            0xFFB8D4BD, 0xFF9BBCAA))));
 
     static final class Theme {
         final String key;
@@ -61,15 +85,17 @@ final class UiPalette {
         private final String englishLabel;
         private final boolean light;
         private final Colors colors;
+        private final Interaction interaction;
 
         private Theme(String key, String label, String englishLabel,
-                      boolean light, int style, Colors colors) {
+                      boolean light, int style, Colors colors, Interaction interaction) {
             this.key = key;
             this.label = label;
             this.englishLabel = englishLabel;
             this.light = light;
             this.style = style;
             this.colors = colors;
+            this.interaction = interaction;
         }
     }
 
@@ -111,10 +137,39 @@ final class UiPalette {
         }
     }
 
+    static final class Interaction {
+        final int hover;
+        final int pressed;
+        final int selected;
+        final int selectedFocus;
+        final int border;
+        final int focus;
+        final int textSelection;
+        final int primaryHover;
+        final int primaryPressed;
+
+        private Interaction(int hover, int pressed, int selected, int selectedFocus,
+                            int border, int focus, int textSelection,
+                            int primaryHover, int primaryPressed) {
+            this.hover = hover;
+            this.pressed = pressed;
+            this.selected = selected;
+            this.selectedFocus = selectedFocus;
+            this.border = border;
+            this.focus = focus;
+            this.textSelection = textSelection;
+            this.primaryHover = primaryHover;
+            this.primaryPressed = primaryPressed;
+        }
+    }
+
+    static Interaction interaction;
     static boolean IS_LIGHT;
     static int BACKGROUND;
     static int SURFACE;
     static int CONTROL;
+    static int INPUT;
+    static int INPUT_BORDER;
     static int TEXT;
     static int MUTED;
     static int BORDER;
@@ -144,6 +199,7 @@ final class UiPalette {
 
     static void apply(Theme theme) {
         IS_LIGHT = theme.light;
+        interaction = theme.interaction;
         Colors colors = theme.colors;
         BACKGROUND = colors.background;
         SURFACE = colors.surface;
@@ -151,6 +207,8 @@ final class UiPalette {
         TEXT = colors.text;
         MUTED = colors.muted;
         BORDER = colors.border;
+        INPUT = IS_LIGHT ? SURFACE : CONTROL;
+        INPUT_BORDER = IS_LIGHT ? blend(MUTED, BORDER, 0.65f) : BORDER;
         ACCENT = colors.accent;
         ACTION_START = colors.start;
         ON_BRIGHT = colors.onBright;
@@ -161,15 +219,15 @@ final class UiPalette {
         CHART_UPLOAD = colors.upload;
         ACCENT_STRONG = IS_LIGHT ? ACCENT : blend(Color.WHITE, ACCENT, 0.24f);
         float tint = IS_LIGHT ? 0.08f : 0.12f;
-        ACCENT_SOFT = blend(ACCENT, SURFACE, tint);
-        ACTION_START_SOFT = blend(ACTION_START, SURFACE, tint);
-        ACTION_INFO_SOFT = blend(ACTION_INFO, SURFACE, tint);
+        ACCENT_SOFT = interaction.selected;
+        ACTION_START_SOFT = CONTROL;
+        ACTION_INFO_SOFT = CONTROL;
         ACTION_WARN_SOFT = blend(ACTION_WARN, SURFACE, tint);
         ACTION_STOP_SOFT = blend(ACTION_STOP, SURFACE, tint);
         STATUS_RUNNING_SOFT = blend(STATUS_RUNNING, SURFACE, tint);
         STATUS_STOPPED = MUTED;
         STATUS_STOPPED_SOFT = CONTROL;
-        CHART_TRACK = CONTROL;
+        CHART_TRACK = IS_LIGHT ? blend(BORDER, CONTROL, 0.70f) : CONTROL;
         CHART_IDLE = BORDER;
     }
 
@@ -200,20 +258,28 @@ final class UiPalette {
 
     static StateListDrawable interactiveBackground(
             int fill, int tint, IntFunction<GradientDrawable> shape) {
+        boolean primary = fill == ACTION_START;
+        boolean semantic = tint == ACTION_STOP || tint == ACTION_WARN || tint == STATUS_RUNNING;
+        boolean selected = fill == interaction.selected;
+        int hover = selected ? fill : interaction.hover;
+        int pressed = selected ? interaction.selectedFocus : interaction.pressed;
+        int focused = selected ? interaction.selectedFocus : interaction.hover;
+        if (primary) {
+            hover = interaction.primaryHover;
+            pressed = interaction.primaryPressed;
+            focused = interaction.primaryHover;
+        } else if (semantic) {
+            hover = blend(tint, fill, 0.12f);
+            pressed = blend(tint, fill, 0.18f);
+            focused = hover;
+        }
         StateListDrawable background = new StateListDrawable();
         background.addState(new int[]{-android.R.attr.state_enabled}, shape.apply(fill));
-        background.addState(new int[]{android.R.attr.state_pressed},
-                shape.apply(blend(tint, fill, 0.14f)));
-        background.addState(new int[]{android.R.attr.state_focused},
-                shape.apply(blend(tint, fill, 0.12f)));
-        background.addState(new int[]{android.R.attr.state_hovered},
-                shape.apply(blend(tint, fill, 0.08f)));
+        background.addState(new int[]{android.R.attr.state_pressed}, shape.apply(pressed));
+        background.addState(new int[]{android.R.attr.state_focused}, shape.apply(focused));
+        background.addState(new int[]{android.R.attr.state_hovered}, shape.apply(hover));
         background.addState(new int[]{}, shape.apply(fill));
         return background;
-    }
-
-    static int primaryShade() {
-        return ON_BRIGHT == Color.WHITE ? Color.BLACK : Color.WHITE;
     }
 
     static int withAlpha(int color, int alpha) {

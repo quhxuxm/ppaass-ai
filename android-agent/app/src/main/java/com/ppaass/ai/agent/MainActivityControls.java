@@ -35,7 +35,7 @@ abstract class MainActivityControls extends MainActivityState {
         button.setMinHeight(0);
         button.setMinWidth(0);
         button.setPadding(dp(8), 0, dp(8), 0);
-        button.setTextColor(interactiveTextColors(COLOR_ACCENT_DARK, COLOR_TEXT));
+        button.setTextColor(interactiveTextColors(COLOR_TEXT, COLOR_TEXT));
         button.setBackground(interactiveRounded(
                 COLOR_SURFACE,
                 COLOR_BORDER,
@@ -53,8 +53,9 @@ abstract class MainActivityControls extends MainActivityState {
     }
 
     protected GradientDrawable iconPlateBackground(int color) {
-        GradientDrawable drawable = rounded(
-                UiPalette.blend(color, COLOR_CONTROL, 0.04f), COLOR_BORDER);
+        int border = color == COLOR_ACTION_STOP || color == COLOR_ACTION_WARN
+                ? UiPalette.blend(color, COLOR_BORDER, 0.25f) : COLOR_BORDER;
+        GradientDrawable drawable = rounded(COLOR_CONTROL, border);
         drawable.setCornerRadius(dp(8));
         return drawable;
     }
@@ -79,20 +80,21 @@ abstract class MainActivityControls extends MainActivityState {
 
     protected Drawable controlBackground() {
         StateListDrawable background = new StateListDrawable();
+        int fill = UiPalette.INPUT;
+        int border = UiPalette.INPUT_BORDER;
         background.addState(
                 new int[]{-android.R.attr.state_enabled},
                 rounded(alphaColor(COLOR_CONTROL, 176), alphaColor(COLOR_BORDER, 150)));
         background.addState(
                 new int[]{android.R.attr.state_focused},
-                rounded(COLOR_CONTROL, COLOR_ACCENT));
-        int hoverBorder = UiPalette.blend(COLOR_ACCENT, COLOR_BORDER, 0.38f);
+                rounded(fill, UiPalette.interaction.focus));
         background.addState(
                 new int[]{android.R.attr.state_pressed},
-                rounded(UiPalette.blend(COLOR_ACCENT, COLOR_CONTROL, 0.14f), hoverBorder));
+                rounded(UiPalette.interaction.pressed, border));
         background.addState(
                 new int[]{android.R.attr.state_hovered},
-                rounded(UiPalette.blend(COLOR_ACCENT, COLOR_CONTROL, 0.08f), hoverBorder));
-        background.addState(new int[]{}, rounded(COLOR_CONTROL, COLOR_BORDER));
+                rounded(UiPalette.interaction.hover, border));
+        background.addState(new int[]{}, rounded(fill, border));
         return background;
     }
 
@@ -103,13 +105,13 @@ abstract class MainActivityControls extends MainActivityState {
     protected void styleInput(EditText edit) {
         edit.setTextColor(COLOR_TEXT);
         edit.setHintTextColor(COLOR_MUTED);
-        edit.setHighlightColor(alphaColor(COLOR_ACCENT, 61));
+        edit.setHighlightColor(UiPalette.interaction.textSelection);
         edit.setBackground(controlBackground());
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             Drawable cursor = edit.getTextCursorDrawable();
             if (cursor != null) {
                 cursor = cursor.mutate();
-                cursor.setTint(COLOR_ACCENT);
+                cursor.setTint(UiPalette.interaction.focus);
                 edit.setTextCursorDrawable(cursor);
             }
         }
@@ -278,16 +280,14 @@ abstract class MainActivityControls extends MainActivityState {
             button.setBackground(interactiveRounded(
                     COLOR_ACTION_START,
                     COLOR_ACTION_START,
-                    UiPalette.primaryShade()));
+                    COLOR_ACTION_START));
             return;
         }
         if (color == COLOR_ACCENT) {
-            button.setTextColor(interactiveTextColors(
-                    COLOR_ACCENT_DARK,
-                    COLOR_TEXT));
+            button.setTextColor(interactiveTextColors(COLOR_TEXT, COLOR_TEXT));
             button.setBackground(interactiveRounded(
                     COLOR_ACCENT_SOFT,
-                    alphaColor(COLOR_ACCENT, 120),
+                    UiPalette.interaction.border,
                     COLOR_ACCENT));
             return;
         }

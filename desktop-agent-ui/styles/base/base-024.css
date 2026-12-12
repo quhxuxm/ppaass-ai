@@ -172,8 +172,6 @@
 }
 /* Packet capture result explorer. */
 .capture-page {
-  --capture-table-header: color-mix(in srgb, var(--app-surface) 78%, var(--app-bg));
-  --capture-table-stripe: color-mix(in srgb, var(--app-muted-surface) 34%, transparent);
   --capture-upload-background: rgba(245, 158, 11, 0.14);
   --capture-upload-text: #b45309;
   --capture-download-background: rgba(16, 185, 129, 0.14);

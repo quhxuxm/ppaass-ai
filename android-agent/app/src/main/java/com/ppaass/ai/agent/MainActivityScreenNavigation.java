@@ -101,12 +101,12 @@ abstract class MainActivityScreenNavigation extends MainActivityControls {
             boolean selected = i == selectedIndex;
             button.setSelected(selected);
             button.setTextColor(interactiveTextColors(
-                    selected ? COLOR_ACCENT_DARK : COLOR_MUTED,
-                    COLOR_ACCENT_DARK));
+                    selected ? COLOR_TEXT : COLOR_MUTED,
+                    COLOR_TEXT));
             button.setBackground(selected
                     ? interactiveRounded(
                             COLOR_ACCENT_SOFT,
-                            alphaColor(COLOR_ACCENT, 138),
+                            UiPalette.interaction.border,
                             COLOR_ACCENT)
                     : interactiveRounded(
                             COLOR_CONTROL,

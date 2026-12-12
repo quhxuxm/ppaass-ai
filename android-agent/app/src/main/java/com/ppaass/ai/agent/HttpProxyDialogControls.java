@@ -33,11 +33,11 @@ final class HttpProxyDialogControls {
 
     void styleTab(Button button, boolean selected) {
         button.setSelected(selected);
-        button.setTextColor(textColors(selected ? UiPalette.ACCENT_STRONG : UiPalette.MUTED));
+        button.setTextColor(textColors(selected ? UiPalette.TEXT : UiPalette.MUTED));
         int fill = selected ? UiPalette.ACCENT_SOFT : UiPalette.CONTROL;
         button.setBackground(interactiveRounded(
                 fill,
-                selected ? UiPalette.withAlpha(UiPalette.ACCENT, 138) : fill,
+                selected ? UiPalette.interaction.border : fill,
                 UiPalette.ACCENT));
     }
 
@@ -51,8 +51,8 @@ final class HttpProxyDialogControls {
         button.setPadding(dp(8), dp(8), dp(8), dp(8));
         button.setMinimumHeight(0);
         button.setMinimumWidth(0);
-        int fill = UiPalette.blend(tint, UiPalette.SURFACE, 0.08f);
-        int stroke = UiPalette.blend(tint, UiPalette.BORDER, 0.28f);
+        int fill = UiPalette.CONTROL;
+        int stroke = UiPalette.BORDER;
         button.setBackground(interactiveRounded(fill, stroke, tint));
         flattenButton(button);
         return button;
