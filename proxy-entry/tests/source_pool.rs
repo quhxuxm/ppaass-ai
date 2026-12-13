@@ -128,6 +128,41 @@ fn auto_pool_filters_loopback_and_link_local_addresses() {
     assert!(pool.refresh().is_ok());
 }
 
+#[cfg(target_os = "linux")]
+#[tokio::test]
+async fn auto_pool_includes_labeled_ipv4_addresses() {
+    use proxy_entry::connection::EgressState;
+    use std::net::SocketAddr;
+
+    let interfaces = get_if_addrs().unwrap();
+    for address in &interfaces {
+        let if_addrs::IfAddr::V4(ipv4) = &address.addr else {
+            continue;
+        };
+        let Some((device, _)) = address.name.split_once(':') else {
+            continue;
+        };
+        let ip = IpAddr::V4(ipv4.ip);
+        if !is_usable_source_ip(ip) {
+            continue;
+        }
+
+        let config = parse_config(&format!(
+            "outbound_interface = \"{device}\"\noutbound_source_ips_auto = true"
+        ));
+        let pool = SourceIpPool::from_config(&config).unwrap();
+        assert!(pool.contains(ip), "{ip} under {} is missing", address.name);
+        let egress = EgressState::with_source_pool(Some(device), None, pool).unwrap();
+        let target = SocketAddr::new(ip, 9).to_string();
+        let socket = egress.connect_udp_from(&target, Some(ip)).await.unwrap();
+        assert_eq!(socket.local_addr().unwrap().ip(), ip);
+        println!(
+            "verified discovery and UDP source binding for {} ({ip})",
+            address.name
+        );
+    }
+}
+
 fn is_loopback_or_link_local(address: IpAddr) -> bool {
     address.is_loopback()
         || match address {

@@ -1,3 +1,4 @@
+use crate::source_pool::interface_owns_address;
 use arc_swap::ArcSwapOption;
 use if_addrs::{IfAddr, Ifv4Addr, Ifv6Addr, Interface, get_if_addrs};
 use parking_lot::Mutex;
@@ -103,7 +104,7 @@ fn interface_bind_addrs_from_snapshot(
 
     for iface in interfaces {
         // 只处理用户配置或 auto 选中的那一块网卡。
-        if iface.name.as_str() != interface {
+        if !interface_owns_address(interface, iface) {
             continue;
         }
 

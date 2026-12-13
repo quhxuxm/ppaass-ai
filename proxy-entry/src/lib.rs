@@ -14,6 +14,7 @@ pub mod user_manager;
 
 use crate::config::ProxyConfig;
 use crate::server::ProxyServer;
+use crate::source_pool::interface_owns_address;
 use anyhow::{Result, anyhow};
 use common::{init_tracing, panic_payload_message};
 use futures::FutureExt;
@@ -132,22 +133,26 @@ fn validate_outbound_interface(config: &ProxyConfig) -> Result<()> {
         info!("自动绑定出站网络设备：{}", interface);
         return Ok(());
     }
-    let interfaces = if_addrs::get_if_addrs()
-        .map_err(|e| anyhow!("读取本机网络设备列表失败：{e}"))?
-        .into_iter()
-        .map(|iface| iface.name)
+    let interfaces =
+        if_addrs::get_if_addrs().map_err(|e| anyhow!("读取本机网络设备列表失败：{e}"))?;
+    let names = interfaces
+        .iter()
+        .map(|iface| iface.name.as_str())
         .collect::<BTreeSet<_>>();
     info!(
         "本机网络设备列表：{}",
-        interfaces.iter().cloned().collect::<Vec<_>>().join(", ")
+        names.iter().copied().collect::<Vec<_>>().join(", ")
     );
-    if interfaces.contains(interface) {
+    if interfaces
+        .iter()
+        .any(|iface| interface_owns_address(interface, iface))
+    {
         return Ok(());
     }
-    let available = if interfaces.is_empty() {
+    let available = if names.is_empty() {
         "<未发现可用网络设备>".to_string()
     } else {
-        interfaces.into_iter().collect::<Vec<_>>().join(", ")
+        names.into_iter().collect::<Vec<_>>().join(", ")
     };
 
     Err(anyhow!(
@@ -207,7 +212,7 @@ fn validate_outbound_source_ips(config: &ProxyConfig) -> Result<()> {
         if_addrs::get_if_addrs().map_err(|e| anyhow!("读取本机网络设备列表失败：{e}"))?;
     let assigned = interfaces
         .iter()
-        .filter(|iface| iface.name == interface)
+        .filter(|iface| interface_owns_address(interface, iface))
         .filter_map(|iface| match &iface.addr {
             if_addrs::IfAddr::V4(addr) => Some(IpAddr::V4(addr.ip)),
             if_addrs::IfAddr::V6(addr) => Some(IpAddr::V6(addr.ip)),

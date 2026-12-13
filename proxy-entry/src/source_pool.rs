@@ -1,7 +1,7 @@
 //! 出站源 IP 池：支持静态配置和按网卡运行期自动发现。
 
 use arc_swap::ArcSwap;
-use if_addrs::{IfAddr, get_if_addrs};
+use if_addrs::{IfAddr, Interface, get_if_addrs};
 use std::collections::BTreeSet;
 use std::io;
 use std::net::IpAddr;
@@ -157,7 +157,7 @@ pub fn discover_interface_addresses(interface: &str) -> io::Result<Vec<IpAddr>> 
     let mut interface_exists = false;
     let mut addresses = BTreeSet::new();
     for iface in get_if_addrs()? {
-        if iface.name != interface {
+        if !interface_owns_address(interface, &iface) {
             continue;
         }
         interface_exists = true;
@@ -176,6 +176,17 @@ pub fn discover_interface_addresses(interface: &str) -> io::Result<Vec<IpAddr>> 
         ));
     }
     Ok(addresses.into_iter().collect())
+}
+
+pub(crate) fn interface_owns_address(interface: &str, address: &Interface) -> bool {
+    // Linux getifaddrs 返回 IPv4 地址标签（如 eth0:1），实际设备仍是 eth0。
+    address.name == interface
+        || (cfg!(target_os = "linux")
+            && matches!(address.addr, IfAddr::V4(_))
+            && address
+                .name
+                .split_once(':')
+                .is_some_and(|(device, label)| device == interface && !label.is_empty()))
 }
 
 pub fn is_usable_source_ip(address: IpAddr) -> bool {
