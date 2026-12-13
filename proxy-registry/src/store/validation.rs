@@ -13,6 +13,8 @@ pub const MAX_AUDIT_REASON_CHARS: usize = 500;
 pub const MAX_PROXY_ADDRESS_BYTES: usize = 512;
 pub const MAX_PROXY_ADDRESS_LABEL_BYTES: usize = 128;
 pub const MAX_PROXY_ADDRESSES_PER_ACCOUNT: usize = 32;
+pub(super) const MAX_OUTBOUND_SOURCE_IPS: usize = 16;
+pub(super) const MAX_OUTBOUND_SOURCE_IP_BYTES: usize = 64;
 const MIN_RSA_BITS: usize = 2048;
 
 #[derive(Debug, Clone, Error, PartialEq, Eq)]
@@ -88,6 +90,15 @@ pub enum ValidationError {
 
     #[error("Proxy 地址分配不能包含重复 ID")]
     DuplicateProxyAddressId,
+
+    #[error("出口源 IP 不能超过 {MAX_OUTBOUND_SOURCE_IPS} 个")]
+    TooManyOutboundSourceIps,
+
+    #[error("出口源 IP 不能超过 {MAX_OUTBOUND_SOURCE_IP_BYTES} 字节：{0}")]
+    OutboundSourceIpTooLong(String),
+
+    #[error("出口源 IP 无效或不可用于出站绑定：{0}")]
+    InvalidOutboundSourceIp(String),
 
     #[error("账号字段无效：{0}")]
     InvalidAccountField(String),

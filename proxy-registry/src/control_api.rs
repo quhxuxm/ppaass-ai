@@ -117,10 +117,14 @@ async fn get_authorization_snapshot(
     require_control_token(&state, &headers)?;
     let query = validate_authorization_snapshot_query(query)?;
     let snapshot = state.users.read_authorization_snapshot_page(query).await?;
+    let mut outbound_source_ips = snapshot.outbound_source_ips;
     let authorizations = snapshot
         .users
         .into_iter()
-        .map(authorization_from_user)
+        .map(|user| {
+            let source_ip = outbound_source_ips.remove(&user.username).flatten();
+            authorization_from_user(user, source_ip)
+        })
         .collect();
     Ok(Json(AuthorizationSnapshotResponse {
         authorizations,
@@ -143,6 +147,7 @@ fn validate_authorization_snapshot_query(
             "limit 必须是 1..={MAX_AUTHORIZATION_SNAPSHOT_LIMIT}"
         )));
     }
+    validate_safe_identifier("entry_id", &query.entry_id, MAX_ENTRY_ID_BYTES)?;
     let after_username = query
         .after_username
         .map(|cursor| {
@@ -155,13 +160,17 @@ fn validate_authorization_snapshot_query(
         })
         .transpose()?;
     Ok(crate::store::UserAuthorizationSnapshotQuery {
+        entry_id: query.entry_id,
         after_username,
         expected_revision: query.revision,
         limit,
     })
 }
 
-fn authorization_from_user(user: crate::store::UserRecord) -> AuthorizationSnapshot {
+fn authorization_from_user(
+    user: crate::store::UserRecord,
+    outbound_source_ip: Option<String>,
+) -> AuthorizationSnapshot {
     AuthorizationSnapshot {
         username: user.username,
         public_key_pem: user.public_key_pem,
@@ -169,6 +178,7 @@ fn authorization_from_user(user: crate::store::UserRecord) -> AuthorizationSnaps
         enabled: user.enabled,
         key_version: user.key_version,
         expires_at: user.expires_at,
+        outbound_source_ip,
     }
 }
 

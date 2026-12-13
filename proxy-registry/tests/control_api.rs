@@ -102,7 +102,7 @@ async fn authorization_snapshot_is_token_protected_and_supports_an_empty_page() 
         .oneshot(
             Request::builder()
                 .method("GET")
-                .uri(AUTHORIZATION_SNAPSHOT_PATH)
+                .uri(format!("{AUTHORIZATION_SNAPSHOT_PATH}?entry_id=entry-test"))
                 .body(Body::empty())
                 .unwrap(),
         )
@@ -110,7 +110,11 @@ async fn authorization_snapshot_is_token_protected_and_supports_an_empty_page() 
         .unwrap();
     assert_eq!(unauthorized.status(), StatusCode::UNAUTHORIZED);
 
-    let snapshot = get_snapshot(app, AUTHORIZATION_SNAPSHOT_PATH).await;
+    let snapshot = get_snapshot(
+        app,
+        &format!("{AUTHORIZATION_SNAPSHOT_PATH}?entry_id=entry-test"),
+    )
+    .await;
     assert_eq!(snapshot.revision, 0);
     assert!(snapshot.authorizations.is_empty());
     assert_eq!(snapshot.next_cursor, None);
@@ -131,7 +135,7 @@ async fn authorization_snapshot_uses_username_keyset_pagination() {
 
     let first = get_snapshot(
         app.clone(),
-        &format!("{AUTHORIZATION_SNAPSHOT_PATH}?limit=2"),
+        &format!("{AUTHORIZATION_SNAPSHOT_PATH}?entry_id=entry-test&limit=2"),
     )
     .await;
     assert_eq!(first.revision, expected_revision);
@@ -156,7 +160,7 @@ async fn authorization_snapshot_uses_username_keyset_pagination() {
     let second = get_snapshot(
         app,
         &format!(
-            "{AUTHORIZATION_SNAPSHOT_PATH}?after_username=bob&revision={expected_revision}&limit=2"
+            "{AUTHORIZATION_SNAPSHOT_PATH}?entry_id=entry-test&after_username=bob&revision={expected_revision}&limit=2"
         ),
     )
     .await;
@@ -178,7 +182,7 @@ async fn authorization_snapshot_rejects_revision_changes_between_pages() {
     let app = router_for(users.clone(), access).await;
     let first = get_snapshot(
         app.clone(),
-        &format!("{AUTHORIZATION_SNAPSHOT_PATH}?limit=1"),
+        &format!("{AUTHORIZATION_SNAPSHOT_PATH}?entry_id=entry-test&limit=1"),
     )
     .await;
     users.create_user("charlie", &key, None).await.unwrap();
@@ -186,7 +190,7 @@ async fn authorization_snapshot_rejects_revision_changes_between_pages() {
     let response = app
         .clone()
         .oneshot(authorized_get_request(&format!(
-            "{AUTHORIZATION_SNAPSHOT_PATH}?after_username=alice&revision={}&limit=1",
+            "{AUTHORIZATION_SNAPSHOT_PATH}?entry_id=entry-test&after_username=alice&revision={}&limit=1",
             first.revision
         )))
         .await
@@ -197,7 +201,7 @@ async fn authorization_snapshot_rejects_revision_changes_between_pages() {
         let response = app
             .clone()
             .oneshot(authorized_get_request(&format!(
-                "{AUTHORIZATION_SNAPSHOT_PATH}?{invalid_query}"
+                "{AUTHORIZATION_SNAPSHOT_PATH}?entry_id=entry-test&{invalid_query}"
             )))
             .await
             .unwrap();
@@ -244,6 +248,7 @@ async fn entry_registration_is_protected_and_upserts_the_catalog_node() {
         entry_id: "entry-test".to_string(),
         version: "1.2.3".to_string(),
         protocol_version: CONTROL_PROTOCOL_VERSION,
+        outbound_source_ips: Vec::new(),
         advertised_address: "Entry.EXAMPLE:443".to_string(),
     };
     let unauthorized = app
@@ -295,6 +300,7 @@ async fn entry_registration_is_protected_and_upserts_the_catalog_node() {
             ENTRY_REGISTRATION_PATH,
             EntryRegistrationRequest {
                 entry_id: "entry-conflict".to_string(),
+                outbound_source_ips: Vec::new(),
                 advertised_address: "entry.example:443".to_string(),
                 ..request
             },
@@ -314,6 +320,7 @@ async fn entry_registration_rejects_an_incompatible_protocol_version() {
                 entry_id: "entry-old".to_string(),
                 version: "1.0.0".to_string(),
                 protocol_version: CONTROL_PROTOCOL_VERSION - 1,
+                outbound_source_ips: Vec::new(),
                 advertised_address: "old.example:443".to_string(),
             },
         ))

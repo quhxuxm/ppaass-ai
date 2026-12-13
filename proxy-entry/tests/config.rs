@@ -28,6 +28,7 @@ fn user_with_expiry(expires_at: Option<&str>) -> UserConfig {
         ],
         enabled: true,
         key_version: None,
+        outbound_source_ip: None,
     }
 }
 

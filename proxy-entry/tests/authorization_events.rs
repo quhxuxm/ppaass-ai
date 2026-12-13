@@ -87,6 +87,7 @@ async fn persisted_revision_is_reused_and_sse_body_has_no_total_request_timeout(
             enabled: true,
             key_version: 1,
             expires_at: None,
+            outbound_source_ip: None,
         },
         last_event_ids: Arc::new(Mutex::new(Vec::new())),
         event_connected: Arc::new(Notify::new()),

@@ -152,10 +152,13 @@ fn proxy_entry_selection_never_serializes_connection_addresses() {
             address: "127.0.0.1:18881".to_string(),
             description: "低延迟线路".to_string(),
             icon_key: "building".to_string(),
+            outbound_source_ips: Vec::new(),
+            selected_outbound_source_ip: None,
             entry_id: Some("entry_shanghai".to_string()),
             online: Some(true),
         }],
         selected_proxy_entry_ids: vec!["pxy_shanghai".to_string()],
+        proxy_entry_source_ips: std::collections::BTreeMap::new(),
     };
 
     let serialized = serde_json::to_string(&selection).unwrap();

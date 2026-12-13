@@ -61,9 +61,9 @@ Registry 工作流使用 Rust `1.98.1` 和 Node.js `24`，依次执行：
 
 ### 2.2 Entry 工作流
 
-Entry 工作流使用 Rust `1.98.1`，并先对安装、实例布局、防火墙和 Registry URL 校验脚本
-执行 `bash -n`。随后构建 `proxy-entry` release，并将以下内容打包：二进制、安装及辅助
-脚本、配置模板、Control Token 和 `deploy.env`。
+Entry 工作流使用 Rust `1.98.1`，并先对安装、实例布局、防火墙、出口探测和 Registry URL
+校验脚本执行 `bash -n`。随后构建 `proxy-entry` release，并将以下内容打包：二进制、安装
+及辅助脚本、配置模板、Control Token 和 `deploy.env`。
 
 工作流在上传前校验 Entry ID、公告地址、Registry URL、实例数、运行时根目录及 Token。
 Registry URL 必须是根路径 HTTP/HTTPS URL：不允许用户名密码、额外路径、查询参数或
@@ -170,6 +170,8 @@ Environment 中。建议把生产凭据放在 Environment 内并启用审批保�
 | Variable | 默认值 | 约束 |
 | --- | --- | --- |
 | `ENTRY_PRODUCTION_RUNTIME_ROOT` | `/opt/ppaass-entry` | 必须位于 `/opt` 或 `/srv` 下 |
+| `ENTRY_PRODUCTION_OUTBOUND_INTERFACE` | 空（自动探测） | 现有网卡名，或 `auto`；`auto` 表示不启用源 IP 池 |
+| `ENTRY_PRODUCTION_OUTBOUND_SOURCE_IPS` | 空（按主机自动） | 逗号分隔 IP；非空时必须同时指定明确接口，且地址已绑定到该接口 |
 
 ## 5. Registry 远端安装方案
 
@@ -243,6 +245,24 @@ firewalld，则维护 `ppaass-proxy-entry` service。二者都为当前端口范
 Entry 安装成功仅表示本地数据面进程已监听并处于 `active`；安装器不会等待 Registry 可达。
 Entry 随后由后台任务自行连接 Registry，完成注册、授权快照拉取和心跳重试。因此 Registry
 维护窗口内发布 Entry 是允许的，但最终验收必须检查 Entry 是否已在 Registry 中恢复在线。
+
+安装器会在写配置前探测 Entry 主机的默认 IPv4 出口，并据此决定
+`outbound_interface` / `outbound_source_ips`：
+
+- 两个可选变量都为空时，仅当默认出口网卡有至少两个全局 IPv4 地址、且没有全局 IPv6
+  地址，才自动写入该接口和这些地址组成的源 IP 池；其他情况保持系统默认路由。存在全局
+  IPv6 时跳过自动池，是因为当前“每 Entry 一个选中源 IP”会固定地址族，自动选 IPv4 会
+  破坏 IPv6 目标连接；需要多 IPv4 时请显式设置接口和源 IP。
+- 指定接口但未指定源 IP 时，仅在该网卡有至少两个全局 IPv4、且没有全局 IPv6 时自动
+  组成池；其他情况只写接口，保留系统默认源地址选择。
+- 显式指定源 IP 时，安装器要求同时指定接口，并逐个确认地址确实绑定在该网卡上；重复、
+  回环、链路本地或不可用地址会使部署失败。
+- 设置 `ENTRY_PRODUCTION_OUTBOUND_INTERFACE=auto` 且不设置源 IP 时，只写入
+  `outbound_interface = "auto"`，用于 Entry 与启用 TUN 的 Agent 同机运行的场景。
+
+自动探测只收集默认出口网卡上的全局 IPv4，并依赖 `iproute2` 的 `ip` 命令；安装器会在
+启动前检查该命令。若需要指定其他网卡、单个强制源地址或 IPv6 源地址，请显式设置上述两个
+变量；安装器不会猜测多个网卡之间的流量分配。
 
 ## 7. 持久化、版本保留与回滚边界
 

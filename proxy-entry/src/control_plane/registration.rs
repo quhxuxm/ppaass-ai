@@ -75,6 +75,7 @@ async fn register_entry(control: &RemoteControlPlane) -> Result<EntryRegistratio
             version: env!("CARGO_PKG_VERSION").to_string(),
             protocol_version: CONTROL_PROTOCOL_VERSION,
             advertised_address: control.advertised_address.to_string(),
+            outbound_source_ips: control.outbound_source_ips.to_vec(),
         })
         .send()
         .await

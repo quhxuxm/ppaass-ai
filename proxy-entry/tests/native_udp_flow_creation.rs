@@ -22,6 +22,7 @@ async fn consecutive_new_channels_all_forward_their_first_datagram() {
         permissions: vec!["proxy.connect.udp".into()],
         enabled: true,
         key_version: Some(1),
+        outbound_source_ip: None,
     };
     let manager = Arc::new(UserManager::new(Arc::new(
         support::TestAuthorizationProvider::new([user]),
@@ -42,6 +43,7 @@ async fn consecutive_new_channels_all_forward_their_first_datagram() {
         authenticated_public_key_pem: "session-key".into(),
         authenticated_key_version: Some(1),
         expires_at: None,
+        outbound_source_ip: None,
         peer: client.local_addr().unwrap(),
     };
     let codec = |role| UdpSessionCodec::new(role, [1; 16], [2; 32], [3; 32], [4; 32]).unwrap();

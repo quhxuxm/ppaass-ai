@@ -23,6 +23,8 @@ async fn missing_assignment_uses_the_stable_agent_error_code() {
         providers: Vec::new(),
         assigned_proxy_addresses: Vec::new(),
         selected_proxy_addresses: Vec::new(),
+        proxy_entry_source_ips: std::collections::BTreeMap::new(),
+        selected_proxy_entry_source_ips: std::collections::BTreeMap::new(),
     };
     let response = resolve_assigned_proxy_addresses(&managed, &account)
         .unwrap_err()

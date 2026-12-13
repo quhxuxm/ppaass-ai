@@ -205,6 +205,18 @@ pub(super) async fn validate_schema(transaction: &mut Transaction<'_, Sqlite>) -
     .await?;
     require_columns(
         transaction,
+        "proxy_entry_source_ips",
+        &["proxy_address_id", "source_ip", "ordinal"],
+    )
+    .await?;
+    require_columns(
+        transaction,
+        "account_proxy_entry_source_selections",
+        &["account_id", "proxy_address_id", "source_ip", "selected_at"],
+    )
+    .await?;
+    require_columns(
+        transaction,
         "registry_agent_events",
         &["event_id", "kind", "account_id", "created_at"],
     )

@@ -13,6 +13,7 @@ struct AgentPermissionSyncResponse {
 #[derive(Serialize)]
 struct SelectAgentProxyEntryPayload<'a> {
     proxy_entry_ids: &'a [String],
+    proxy_entry_source_ips: &'a std::collections::BTreeMap<String, String>,
 }
 
 pub struct AgentPermissionSnapshot {
@@ -23,6 +24,7 @@ pub struct AgentPermissionSnapshot {
     pub proxy_addresses: Vec<String>,
     pub proxy_entries: Vec<AgentProxyEntry>,
     pub selected_proxy_entry_ids: Vec<String>,
+    pub proxy_entry_source_ips: std::collections::BTreeMap<String, String>,
     pub profile_enabled: Option<bool>,
     pub key_version: Option<i64>,
     pub expires_at: Option<i64>,
@@ -35,6 +37,7 @@ impl AgentPermissionSnapshot {
         AgentProxyEntrySelection {
             entries: self.proxy_entries.clone(),
             selected_proxy_entry_ids: self.selected_proxy_entry_ids.clone(),
+            proxy_entry_source_ips: self.proxy_entry_source_ips.clone(),
         }
     }
 }
@@ -113,6 +116,7 @@ pub async fn select_agent_proxy_entry_snapshot(
     access_token: &str,
     expected_username: &str,
     proxy_entry_ids: &[String],
+    proxy_entry_source_ips: &std::collections::BTreeMap<String, String>,
 ) -> Result<AgentPermissionSnapshot, String> {
     if proxy_entry_ids.is_empty()
         || proxy_entry_ids.len() > 32
@@ -122,12 +126,22 @@ pub async fn select_agent_proxy_entry_snapshot(
     {
         return Err("请选择有效的 Proxy Entry".to_string());
     }
+    if proxy_entry_source_ips.len() > 32
+        || proxy_entry_source_ips
+            .keys()
+            .any(|id| !proxy_entry_ids.contains(id))
+    {
+        return Err("请选择有效的出口 IP".to_string());
+    }
     let base_url = normalize_proxy_registry_url(proxy_registry_url)?;
     let client = build_proxy_registry_client()?;
     let response = client
         .put(endpoint(&base_url, "api/v1/agent/proxy-entry")?)
         .bearer_auth(access_token)
-        .json(&SelectAgentProxyEntryPayload { proxy_entry_ids })
+        .json(&SelectAgentProxyEntryPayload {
+            proxy_entry_ids,
+            proxy_entry_source_ips,
+        })
         .send()
         .await
         .map_err(map_request_error)?;
@@ -149,6 +163,15 @@ pub async fn select_agent_proxy_entry_snapshot(
         decode_json_response::<AgentPermissionSyncResponse>(response, MAX_NORMAL_RESPONSE_BYTES)
             .await?;
     validate_permission_sync_response(response, expected_username)
+}
+
+fn effective_entry_source_ip(entry: &AgentProxyEntry) -> Option<String> {
+    entry
+        .selected_outbound_source_ip
+        .as_ref()
+        .filter(|source_ip| entry.outbound_source_ips.contains(source_ip))
+        .cloned()
+        .or_else(|| entry.outbound_source_ips.first().cloned())
 }
 
 fn validate_permission_sync_response(
@@ -173,16 +196,37 @@ fn validate_permission_sync_response(
         if validate_managed_proxy_addresses(proxy_addresses, false).is_err() {
             return Err("管理员未分配 Proxy 地址".to_string());
         }
-        validate_agent_proxy_entries(
-            profile.proxy_entries.as_deref().unwrap_or_default(),
-            profile
-                .selected_proxy_entry_ids
-                .as_deref()
-                .unwrap_or_default(),
-        )?;
+        let proxy_entries = profile.proxy_entries.as_deref().unwrap_or_default();
+        let selected_ids = profile
+            .selected_proxy_entry_ids
+            .as_deref()
+            .unwrap_or_default();
+        validate_agent_proxy_entries(proxy_entries, selected_ids)?;
     } else if response.key_state == "active" {
         return Err("权限同步缺少 active 用户配置".to_string());
     }
+    let proxy_entry_source_ips = profile
+        .as_ref()
+        .map(|profile| {
+            profile
+                .proxy_entries
+                .as_deref()
+                .unwrap_or_default()
+                .iter()
+                .filter(|entry| {
+                    profile
+                        .selected_proxy_entry_ids
+                        .as_deref()
+                        .unwrap_or_default()
+                        .contains(&entry.proxy_entry_id)
+                })
+                .filter_map(|entry| {
+                    effective_entry_source_ip(entry)
+                        .map(|source_ip| (entry.proxy_entry_id.clone(), source_ip))
+                })
+                .collect()
+        })
+        .unwrap_or_default();
     let account_status = if response.account.status != "active"
         || response.key_state == "disabled"
         || profile.as_ref().is_some_and(|profile| !profile.enabled)
@@ -217,6 +261,7 @@ fn validate_permission_sync_response(
             .as_ref()
             .and_then(|profile| profile.selected_proxy_entry_ids.clone())
             .unwrap_or_default(),
+        proxy_entry_source_ips,
         profile_enabled: profile.as_ref().map(|profile| profile.enabled),
         key_version: profile.as_ref().map(|profile| profile.key_version),
         expires_at: profile.as_ref().and_then(|profile| profile.expires_at),

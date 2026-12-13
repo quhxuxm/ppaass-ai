@@ -35,16 +35,34 @@ struct SourceCandidate {
     score: u8,
 }
 
+pub(super) fn validate_preferred_source(
+    allowed_sources: &[IpAddr],
+    preferred_source: Option<IpAddr>,
+) -> io::Result<Option<IpAddr>> {
+    let Some(ip) = preferred_source else {
+        return Ok(None);
+    };
+    if allowed_sources.contains(&ip) {
+        Ok(Some(ip))
+    } else {
+        Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            format!("选定的出站源 IP {ip} 不在 outbound_source_ips 配置中"),
+        ))
+    }
+}
+
 pub(super) fn interface_bind_addrs(
     interface: &str,
     dst: SocketAddr,
+    preferred: Option<IpAddr>,
 ) -> io::Result<Vec<BoundSource>> {
     let interfaces = cached_if_addrs()?;
-    match interface_bind_addrs_from_snapshot(interface, dst, &interfaces) {
+    match interface_bind_addrs_from_snapshot(interface, dst, &interfaces, preferred) {
         Ok(sources) => Ok(sources),
         Err(err) if should_refresh_if_addrs(&err) => {
             let interfaces = refresh_if_addrs()?;
-            interface_bind_addrs_from_snapshot(interface, dst, &interfaces)
+            interface_bind_addrs_from_snapshot(interface, dst, &interfaces, preferred)
         }
         Err(err) => Err(err),
     }
@@ -93,6 +111,7 @@ fn interface_bind_addrs_from_snapshot(
     interface: &str,
     dst: SocketAddr,
     interfaces: &[Interface],
+    preferred: Option<IpAddr>,
 ) -> io::Result<Vec<BoundSource>> {
     // 遍历系统网卡地址，找出指定设备上能连接目标地址族的本地源地址。
     let mut interface_exists = false;
@@ -158,6 +177,22 @@ fn interface_bind_addrs_from_snapshot(
         };
 
         return Err(io::Error::new(io::ErrorKind::AddrNotAvailable, message));
+    }
+
+    if let Some(preferred) = preferred {
+        let selected = candidates
+            .into_iter()
+            .find(|candidate| candidate.source.addr.ip() == preferred)
+            .map(|candidate| candidate.source)
+            .ok_or_else(|| {
+                io::Error::new(
+                    io::ErrorKind::AddrNotAvailable,
+                    format!(
+                        "选定的出站源 IP {preferred} 不在网络设备 {interface} 上或与目标 {dst} 地址族不匹配"
+                    ),
+                )
+            })?;
+        return Ok(vec![selected]);
     }
 
     // 分数越低越适合，优先使用同子网地址再尝试其他可达地址。

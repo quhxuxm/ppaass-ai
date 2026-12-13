@@ -224,3 +224,21 @@ fn response_packet(query_id: u16, name: &Name, record_type: RecordType) -> Vec<u
     };
     response.to_vec().unwrap()
 }
+
+#[tokio::test]
+async fn preferred_source_ip_must_be_in_the_configured_pool() {
+    let egress = EgressState::with_source_ips(None, None, &["203.0.113.10".to_string()]).unwrap();
+    let result = egress
+        .connect_tcp_from("127.0.0.1:9", Some("192.0.2.10".parse().unwrap()))
+        .await;
+    assert!(matches!(result, Err(error) if error.kind() == io::ErrorKind::PermissionDenied));
+}
+
+#[tokio::test]
+async fn preferred_source_ip_requires_an_explicit_outbound_interface() {
+    let egress = EgressState::with_source_ips(None, None, &["203.0.113.10".to_string()]).unwrap();
+    let result = egress
+        .connect_tcp_from("127.0.0.1:9", Some("203.0.113.10".parse().unwrap()))
+        .await;
+    assert!(matches!(result, Err(error) if error.kind() == io::ErrorKind::InvalidInput));
+}

@@ -11,6 +11,10 @@ pub struct ProxyEntry {
     #[serde(default)]
     pub icon_key: String,
     #[serde(default)]
+    pub outbound_source_ips: Vec<String>,
+    #[serde(default)]
+    pub selected_outbound_source_ip: Option<String>,
+    #[serde(default)]
     pub entry_id: Option<String>,
     #[serde(default)]
     pub online: Option<bool>,
@@ -22,6 +26,8 @@ pub struct ProxyEntrySelection {
     pub entries: Vec<ProxyEntry>,
     #[serde(default)]
     pub selected_proxy_entry_ids: Vec<String>,
+    #[serde(default)]
+    pub proxy_entry_source_ips: std::collections::BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]

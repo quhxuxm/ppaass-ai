@@ -242,3 +242,27 @@
     right: 12px;
   }
 }
+
+.proxy-entry-source-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.proxy-entry-source-picker select {
+  max-width: 11rem;
+  padding: 4px 26px 4px 8px;
+  border: 1px solid var(--app-border);
+  border-radius: 8px;
+  background: var(--app-surface);
+  color: var(--app-text);
+  font: inherit;
+  font-size: 0.78rem;
+}
+
+.proxy-entry-source-static {
+  color: var(--app-text-muted);
+  font-size: 0.78rem;
+  white-space: nowrap;
+}

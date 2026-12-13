@@ -106,6 +106,7 @@ async fn v15_migration_keeps_only_assigned_selection_and_enables_multi_select() 
         .select_proxy_addresses(
             "acc-migration-assigned",
             &[TEST_PROXY_ADDRESS_ID.to_string(), "pxy_backup".to_string()],
+            &std::collections::BTreeMap::new(),
             "agent.proxy_entry.select",
         )
         .await

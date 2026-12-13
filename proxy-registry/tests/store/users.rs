@@ -59,6 +59,7 @@ async fn authorization_snapshot_pages_users_with_its_database_revision() {
 
     let first = store
         .read_authorization_snapshot_page(UserAuthorizationSnapshotQuery {
+            entry_id: "entry-test".to_string(),
             after_username: None,
             expected_revision: None,
             limit: 1,
@@ -79,6 +80,7 @@ async fn authorization_snapshot_pages_users_with_its_database_revision() {
 
     let second = store
         .read_authorization_snapshot_page(UserAuthorizationSnapshotQuery {
+            entry_id: "entry-test".to_string(),
             after_username: first.next_cursor,
             expected_revision: Some(first.revision),
             limit: 1,
@@ -101,6 +103,7 @@ async fn authorization_snapshot_rejects_a_stale_revision_between_pages() {
         .unwrap();
     let first = store
         .read_authorization_snapshot_page(UserAuthorizationSnapshotQuery {
+            entry_id: "entry-test".to_string(),
             after_username: None,
             expected_revision: None,
             limit: 1,
@@ -111,6 +114,7 @@ async fn authorization_snapshot_rejects_a_stale_revision_between_pages() {
 
     let error = store
         .read_authorization_snapshot_page(UserAuthorizationSnapshotQuery {
+            entry_id: "entry-test".to_string(),
             after_username: Some("alice".to_string()),
             expected_revision: Some(first.revision),
             limit: 1,
@@ -127,6 +131,7 @@ async fn authorization_snapshot_rejects_a_stale_revision_between_pages() {
 
     let invalid_limit = store
         .read_authorization_snapshot_page(UserAuthorizationSnapshotQuery {
+            entry_id: "entry-test".to_string(),
             after_username: None,
             expected_revision: None,
             limit: 257,

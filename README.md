@@ -166,7 +166,8 @@ Proxy Entry 的主要配置为：
 | `entry_id` / `advertised_address` | 稳定的 Entry 身份和下发给 Agent 的公网 `host:port`。 |
 | `registry_url` / `registry_control_token_path` | Registry 根 URL 与控制面 Bearer Token 文件。 |
 | `authorization_database_path` | Entry 的公开授权快照 SQLite；不是 Registry 权威数据库。 |
-| `outbound_interface` | 空值使用系统默认路由；可指定网卡或使用 `auto` 选择原始物理出口。 |
+| `outbound_interface` | 空值使用系统默认路由；可指定网卡或使用 `auto` 选择原始物理出口。Entry 部署脚本会按主机默认 IPv4 出口自动写入具体网卡。 |
+| `outbound_source_ips` | 可选出口源 IP 池；必须配合明确的 `outbound_interface`，不支持 `auto`。部署脚本可在无全局 IPv6 的多 IPv4 主机上自动生成池；桌面端按账号 + Entry 选择。 |
 
 更完整的配置、授权同步、数据库和安全边界见
 [技术架构与实现细节](docs/TECHNICAL_DETAILS.md)。

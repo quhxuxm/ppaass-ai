@@ -56,6 +56,7 @@ jobs:
           bash -n deploy/proxy-entry/instance-layout.sh
           bash -n deploy/proxy-entry/configure-firewall.sh
           bash -n deploy/proxy-entry/check-ports.sh
+          bash -n deploy/proxy-entry/detect-egress.sh
           cargo build -p proxy-entry --release
 
       - name: Package Entry release
@@ -64,6 +65,8 @@ jobs:
           ADVERTISED_ADDRESS: ${{ vars[format('{0}_ADVERTISED_ADDRESS', inputs.environment)] }}
           REGISTRY_URL: ${{ vars[format('{0}_REGISTRY_URL', inputs.environment)] }}
           RUNTIME_ROOT: ${{ vars[format('{0}_RUNTIME_ROOT', inputs.environment)] }}
+          OUTBOUND_INTERFACE: ${{ vars[format('{0}_OUTBOUND_INTERFACE', inputs.environment)] }}
+          OUTBOUND_SOURCE_IPS: ${{ vars[format('{0}_OUTBOUND_SOURCE_IPS', inputs.environment)] }}
           CONTROL_TOKEN: ${{ secrets[format('{0}_CONTROL_TOKEN', inputs.environment)] }}
           INSTANCE_COUNT: ${{ inputs.instance_count }}
         run: |
@@ -92,6 +95,8 @@ jobs:
             "$bundle/configure-firewall.sh"
           install -m 0755 deploy/proxy-entry/check-ports.sh \
             "$bundle/check-ports.sh"
+          install -m 0755 deploy/proxy-entry/detect-egress.sh \
+            "$bundle/detect-egress.sh"
           cp config/proxy-entry.toml "$bundle/proxy-entry.toml"
           printf '%s' "$CONTROL_TOKEN" >"$bundle/control-token"
           {
@@ -100,6 +105,8 @@ jobs:
             printf 'ADVERTISED_ADDRESS=%q\n' "$ADVERTISED_ADDRESS"
             printf 'REGISTRY_URL=%q\n' "$REGISTRY_URL"
             printf 'RUNTIME_ROOT=%q\n' "${RUNTIME_ROOT:-/opt/ppaass-entry}"
+            printf 'OUTBOUND_INTERFACE=%q\n' "${OUTBOUND_INTERFACE:-}"
+            printf 'OUTBOUND_SOURCE_IPS=%q\n' "${OUTBOUND_SOURCE_IPS:-}"
             printf 'INSTANCE_COUNT=%q\n' "$INSTANCE_COUNT"
           } >"$bundle/deploy.env"
           tar -C .deploy -czf .deploy/proxy-entry.tgz proxy-entry

@@ -101,6 +101,7 @@ impl RemoteControlPlane {
             )
             .header(header::AUTHORIZATION, self.bearer_value())
             .query(&AuthorizationSnapshotQuery {
+                entry_id: self.entry_id.to_string(),
                 after_username,
                 revision,
                 limit: Some(SNAPSHOT_LIMIT),

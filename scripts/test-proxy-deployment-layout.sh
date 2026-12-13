@@ -59,6 +59,12 @@ require_text .github/workflows/deploy-proxy-entry.yml 'printf '\''INSTANCE_COUNT
 require_text .github/workflows/deploy-proxy-entry.yml 'install -m 0755 deploy/proxy-entry/instance-layout.sh'
 require_text .github/workflows/deploy-proxy-entry.yml 'install -m 0755 deploy/proxy-entry/configure-firewall.sh'
 require_text .github/workflows/deploy-proxy-entry.yml 'install -m 0755 deploy/proxy-entry/check-ports.sh'
+require_text .github/workflows/deploy-proxy-entry.yml 'install -m 0755 deploy/proxy-entry/detect-egress.sh'
+require_text .github/workflows/deploy-proxy-entry.yml 'bash -n deploy/proxy-entry/detect-egress.sh'
+require_text .github/workflows/deploy-proxy-entry.yml "vars[format('{0}_OUTBOUND_INTERFACE', inputs.environment)]"
+require_text .github/workflows/deploy-proxy-entry.yml "vars[format('{0}_OUTBOUND_SOURCE_IPS', inputs.environment)]"
+require_text .github/workflows/deploy-proxy-entry.yml "printf 'OUTBOUND_INTERFACE=%q"
+require_text .github/workflows/deploy-proxy-entry.yml "printf 'OUTBOUND_SOURCE_IPS=%q"
 require_text .github/workflows/deploy-proxy-entry.yml "printf 'REGISTRY_URL=%q"
 require_text .github/workflows/deploy-proxy-entry.yml "printf 'ADVERTISED_ADDRESS=%q"
 require_text .github/workflows/deploy-proxy-entry.yml "_ADVERTISED_ADDRESS', inputs.environment)"
@@ -73,6 +79,10 @@ reject_text .github/workflows/deploy-proxy-entry.yml "printf 'CONTROL_URL=%q"
 reject_text .github/workflows/deploy-proxy-entry.yml 'control/v1/health'
 require_text deploy/proxy-entry/install.sh ': "${REGISTRY_URL:?}"'
 require_text deploy/proxy-entry/install.sh ': "${ADVERTISED_ADDRESS:?}"'
+require_text deploy/proxy-entry/install.sh '. "$bundle/detect-egress.sh"'
+require_text deploy/proxy-entry/install.sh 'resolve_outbound_settings "${OUTBOUND_INTERFACE:-}" "${OUTBOUND_SOURCE_IPS:-}"'
+require_text deploy/proxy-entry/install.sh 'for command in find ip readlink sort ss stat systemctl; do'
+require_text deploy/proxy-entry/install.sh 'outbound_source_ips = [$outbound_source_list]'
 require_text deploy/proxy-entry/install.sh '"$bundle/validate-registry-url.sh" "$REGISTRY_URL"'
 require_text deploy/proxy-entry/install.sh 'registry_url = \"$REGISTRY_URL\"'
 require_text deploy/proxy-entry/install.sh 'advertised_address = \"$instance_address\"'
@@ -215,6 +225,8 @@ reject_text proxy-registry/README.md 'registry-control.example.com'
 require_text .github/workflows/deploy-proxy-entry.yml 'options: [entry_production]'
 require_text .github/workflows/deploy-proxy-registry.yml 'options: [registry_production]'
 require_text docs/GITHUB_ACTIONS_DEPLOYMENT.md 'ENTRY_PRODUCTION_REMOTE_HOST'
+require_text docs/GITHUB_ACTIONS_DEPLOYMENT.md 'ENTRY_PRODUCTION_OUTBOUND_INTERFACE'
+require_text docs/GITHUB_ACTIONS_DEPLOYMENT.md 'ENTRY_PRODUCTION_OUTBOUND_SOURCE_IPS'
 require_text docs/GITHUB_ACTIONS_DEPLOYMENT.md 'REGISTRY_PRODUCTION_REMOTE_HOST'
 
 for registry_url in \
@@ -303,5 +315,7 @@ do
         exit 1
     fi
 done
+
+bash ./scripts/test-entry-egress-detection.sh
 
 echo "Proxy Entry/Registry split deployment checks passed"

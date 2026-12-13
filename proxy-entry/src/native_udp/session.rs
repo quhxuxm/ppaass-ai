@@ -31,6 +31,7 @@ pub struct SessionContext {
     pub authenticated_public_key_pem: String,
     pub authenticated_key_version: Option<i64>,
     pub expires_at: Option<i64>,
+    pub outbound_source_ip: Option<std::net::IpAddr>,
     pub peer: SocketAddr,
 }
 

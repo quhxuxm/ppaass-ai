@@ -1,5 +1,5 @@
 use std::collections::HashSet;
-use std::net::{Ipv4Addr, Ipv6Addr};
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 
 use crate::models::AgentProxyEntry;
 
@@ -48,6 +48,7 @@ pub fn validate_agent_proxy_entries(
             return Err("认证服务返回了无效的 Proxy Entry 信息".to_string());
         }
         validate_managed_proxy_addresses(std::slice::from_ref(&entry.address), false)?;
+        validate_entry_source_ips(entry)?;
         if !ids.insert(entry.proxy_entry_id.as_str()) {
             return Err("认证服务返回了重复的 Proxy Entry".to_string());
         }
@@ -60,6 +61,30 @@ pub fn validate_agent_proxy_entries(
     }
     if !entries.is_empty() && selected_ids.is_empty() {
         return Err("认证服务未返回已选择的 Proxy Entry".to_string());
+    }
+    Ok(())
+}
+
+fn validate_entry_source_ips(entry: &AgentProxyEntry) -> Result<(), String> {
+    if entry.outbound_source_ips.len() > 16 {
+        return Err("认证服务返回的出口 IP 数量过多".to_string());
+    }
+    let mut unique = HashSet::new();
+    for source_ip in &entry.outbound_source_ips {
+        let address = source_ip
+            .parse::<IpAddr>()
+            .map_err(|_| "认证服务返回了无效的出口 IP".to_string())?;
+        if address.is_unspecified() || address.is_loopback() || address.is_multicast() {
+            return Err("认证服务返回了不可用的出口 IP".to_string());
+        }
+        if !unique.insert(source_ip.as_str()) {
+            return Err("认证服务返回了重复的出口 IP".to_string());
+        }
+    }
+    if let Some(selected) = entry.selected_outbound_source_ip.as_deref() {
+        if !unique.contains(selected) {
+            return Err("认证服务返回的出口 IP 选择无效".to_string());
+        }
     }
     Ok(())
 }

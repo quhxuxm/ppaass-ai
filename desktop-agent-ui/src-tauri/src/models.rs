@@ -16,6 +16,10 @@ pub struct AgentProxyEntry {
     pub address: String,
     pub description: String,
     pub icon_key: String,
+    #[serde(default)]
+    pub outbound_source_ips: Vec<String>,
+    #[serde(default)]
+    pub selected_outbound_source_ip: Option<String>,
     pub entry_id: Option<String>,
     pub online: Option<bool>,
 }
@@ -24,6 +28,7 @@ pub struct AgentProxyEntry {
 pub struct AgentProxyEntrySelection {
     pub entries: Vec<AgentProxyEntry>,
     pub selected_proxy_entry_ids: Vec<String>,
+    pub proxy_entry_source_ips: std::collections::BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]

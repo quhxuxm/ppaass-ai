@@ -616,6 +616,7 @@ Proxy Entry 收到通过认证的 Connect 请求后，直接按目标地址建�
 - `replay_attack_tolerance`: Auth 时间戳容忍窗口，默认 300 秒。
 - `[yamux]`: Proxy 作为 `tcp` 模式与 `auto` 回退 UDP Yamux acceptor 的子流上限、窗口和超时。TCP 入站 framed 连接进入 PPAASS 流协议处理；raw UDP 入站进入独立的 session packet codec。
 - `outbound_interface`: 出站网卡，支持空、具体网卡、`auto`。
+- `outbound_source_ips`: 可选出口源 IP 池，必须配合明确的 `outbound_interface`。Registry 按账号 + Entry 保存桌面端选择；未选择时使用池中第一个 IP。
 - `dns_upstream_addr`: Proxy 端 DNS 上游。
 - `auth_timeout_secs`、`tcp_relay_idle_timeout_secs`、`yamux_session_idle_timeout_secs`。
 - `udp_relay_channel_size`: 共享 UDP relay 每条内部队列大小。

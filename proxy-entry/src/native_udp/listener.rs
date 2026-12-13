@@ -230,6 +230,7 @@ impl NativeUdpListener {
             authenticated_public_key_pem: prepared.authenticated_public_key_pem,
             authenticated_key_version: prepared.authenticated_key_version,
             expires_at: prepared.expires_at,
+            outbound_source_ip: prepared.outbound_source_ip,
             peer,
         };
         let cleanup_tx = self.cleanup_tx.clone();

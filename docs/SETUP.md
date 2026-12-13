@@ -119,6 +119,10 @@ authorization_database_path = "data/proxy-entry-authorization.sqlite3"
 
 # 开发机上可保留默认系统路由；与本机 TUN 共存时可改为 "auto"。
 # outbound_interface = "auto"
+
+# 多出口 IP 示例：必须先在该网卡上配置这些地址。
+# outbound_interface = "eth0"
+# outbound_source_ips = ["203.0.113.10", "203.0.113.11"]
 ```
 
 启动 Entry：
