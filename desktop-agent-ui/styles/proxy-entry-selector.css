@@ -36,6 +36,7 @@
 }
 
 .proxy-entry-dialog .proxy-entry-actions .p-button {
+  flex-shrink: 0;
   min-width: 0;
   min-height: 0;
   height: 2.01em;
@@ -92,7 +93,7 @@
   display: grid;
   flex: 1 1 auto;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-auto-rows: 124px;
+  grid-auto-rows: 148px;
   align-content: start;
   gap: 14px;
   min-height: 0;
@@ -104,13 +105,13 @@
 
 .proxy-entry-option {
   position: relative;
-  height: 124px;
-  min-height: 116px;
+  height: 148px;
+  min-height: 140px;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
+  grid-template-columns: 52px minmax(0, 1fr);
+  align-items: start;
   gap: 12px;
-  padding: 13px 82px 13px 14px;
+  padding: 12px 14px;
   border: 1px solid var(--app-border);
   border-radius: 16px;
   background: color-mix(in srgb, var(--app-muted-surface) 88%, transparent);
@@ -119,33 +120,43 @@
   transition: border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
 }
 
-.proxy-entry-option-copy {
+.proxy-entry-body {
+  display: flex;
   min-width: 0;
-  display: grid;
-  grid-template-rows: 22px 19px 22px 18px;
-  align-content: center;
-  gap: 3px;
+  height: 100%;
+  flex-direction: column;
+  gap: 4px;
 }
 
-.proxy-entry-option-copy > strong,
-.proxy-entry-option-copy > span {
+.proxy-entry-head {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.proxy-entry-head > strong {
+  flex: 1 1 auto;
+  min-width: 0;
   overflow: hidden;
+  color: var(--app-text-strong, #172033);
+  font-size: 0.92rem;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.proxy-entry-option-copy > strong {
-  color: var(--app-text-strong, #172033);
-  font-size: 0.92rem;
-}
-
-.proxy-entry-option-copy > span {
+.proxy-entry-description {
+  min-width: 0;
+  overflow: hidden;
   color: var(--app-text-muted, #667085);
   font-size: 0.74rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .proxy-entry-meta-line {
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
   gap: 6px;
   color: var(--app-success) !important;
@@ -164,7 +175,7 @@
 }
 
 .proxy-entry-meta-line em {
-  visibility: hidden;
+  display: none;
   margin-left: 3px;
   padding: 2px 7px;
   border-radius: 999px;
@@ -175,9 +186,8 @@
   font-weight: 750;
 }
 
-.proxy-entry-meta-line em.visible,
-.proxy-entry-speed-result.visible {
-  visibility: visible;
+.proxy-entry-meta-line em.visible {
+  display: inline-block;
 }
 
 .proxy-entry-option.current:not(.pending) .proxy-entry-meta-line em {
@@ -185,20 +195,38 @@
   color: var(--app-success);
 }
 
+.proxy-entry-footer {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 9px;
+  border-top: 1px solid color-mix(in srgb, var(--app-border) 72%, transparent);
+}
+
 .proxy-entry-speed-result {
+  min-width: 0;
+  overflow: hidden;
   visibility: hidden;
   color: var(--app-text-muted) !important;
+  font-size: 0.68rem;
   font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.proxy-entry-speed-result.visible {
+  visibility: visible;
 }
 
 .proxy-entry-actions {
-  position: absolute;
-  top: 50%;
-  right: 13px;
   display: flex;
+  width: 100%;
   align-items: center;
-  justify-content: flex-end;
-  transform: translateY(-50%);
+  justify-content: flex-start;
+  gap: 8px;
 }
 
 .proxy-entry-loading,
@@ -229,29 +257,43 @@
 @media (max-width: 720px) {
   .proxy-entry-list {
     grid-template-columns: minmax(0, 1fr);
-    grid-auto-rows: 124px;
+    grid-auto-rows: 148px;
   }
 
   .proxy-entry-option {
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: 52px minmax(0, 1fr);
     gap: 10px;
-    padding: 13px 80px 13px 12px;
+    padding: 12px;
   }
+}
 
-  .proxy-entry-actions {
-    right: 12px;
-  }
+.proxy-entry-source-line {
+  display: flex;
+  flex: 0 0 auto;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
 }
 
 .proxy-entry-source-picker {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  display: flex;
+  width: 100%;
   min-width: 0;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+}
+
+.proxy-entry-source-label {
+  flex: 0 0 auto;
+  color: var(--app-text-muted);
+  font-size: 0.78rem;
 }
 
 .proxy-entry-source-picker select {
-  max-width: 11rem;
+  width: auto;
+  min-width: 0;
+  flex: 1 1 auto;
   padding: 4px 26px 4px 8px;
   border: 1px solid var(--app-border);
   border-radius: 8px;
@@ -262,7 +304,12 @@
 }
 
 .proxy-entry-source-static {
+  display: block;
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
   color: var(--app-text-muted);
   font-size: 0.78rem;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
