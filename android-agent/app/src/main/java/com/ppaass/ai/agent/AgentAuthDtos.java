@@ -1,6 +1,7 @@
 package com.ppaass.ai.agent;
 
 import java.util.List;
+import java.util.Map;
 
 final class AgentAuthDtos {
     private AgentAuthDtos() {
@@ -81,6 +82,8 @@ final class AgentAuthDtos {
         public String icon_key;
         public String entry_id;
         public Boolean online;
+        public List<String> outbound_source_ips;
+        public String selected_outbound_source_ip;
 
         public ProxyEntry() {
         }
@@ -88,9 +91,13 @@ final class AgentAuthDtos {
 
     static final class SelectProxyEntryRequest {
         public final List<String> proxy_entry_ids;
+        public final Map<String, String> proxy_entry_source_ips;
 
-        SelectProxyEntryRequest(List<String> proxyEntryIds) {
+        SelectProxyEntryRequest(
+                List<String> proxyEntryIds,
+                Map<String, String> proxyEntrySourceIps) {
             this.proxy_entry_ids = proxyEntryIds;
+            this.proxy_entry_source_ips = proxyEntrySourceIps;
         }
     }
 

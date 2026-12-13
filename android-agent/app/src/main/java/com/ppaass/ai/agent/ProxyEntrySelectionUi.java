@@ -7,6 +7,7 @@ import android.widget.Toast;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 
 final class ProxyEntrySelectionUi {
@@ -54,15 +55,20 @@ final class ProxyEntrySelectionUi {
             try {
                 AgentSessionStore.StoredSession session = AgentSessionStore.load(host);
                 ArrayList<String> selectedIds = new ArrayList<>(entries.size());
+                LinkedHashMap<String, String> sourceIps = new LinkedHashMap<>();
                 for (ManagedProxyEntries.Entry entry : entries) {
                     selectedIds.add(entry.id);
+                    if (!entry.selectedSourceIp.isEmpty()) {
+                        sourceIps.put(entry.id, entry.selectedSourceIp);
+                    }
                 }
                 AgentAuthClient.ProfileSyncResult result = new AgentProxyEntryClient(
                         host,
                         session.registryUrl(host)).select(
                         session.accessToken,
                         AgentAuthSession.username(),
-                        selectedIds);
+                        selectedIds,
+                        sourceIps);
                 if (!AgentAuthSession.applySynchronizedProfile(host, result, session)) {
                     throw new IOException("无法保存 Proxy Entry 选择");
                 }

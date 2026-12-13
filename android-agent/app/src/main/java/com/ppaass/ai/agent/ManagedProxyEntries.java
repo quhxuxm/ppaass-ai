@@ -48,6 +48,11 @@ final class ManagedProxyEntries {
             String iconKey = requiredText(value.icon_key, 128);
             String address = ManagedProxyAddresses.normalize(
                     List.of(value.address)).get(0);
+            List<String> sourceIps =
+                    ManagedProxySourceIps.normalize(value.outbound_source_ips);
+            String selectedSourceIp = ManagedProxySourceIps.selected(
+                    sourceIps,
+                    value.selected_outbound_source_ip);
             if (!ids.add(id)) {
                 throw invalidResponse();
             }
@@ -57,7 +62,9 @@ final class ManagedProxyEntries {
                     description,
                     iconKey,
                     address,
-                    Boolean.TRUE.equals(value.online)));
+                    Boolean.TRUE.equals(value.online),
+                    sourceIps,
+                    selectedSourceIp));
         }
         ArrayList<String> normalizedSelectedIds = new ArrayList<>(selectedIds.size());
         Set<String> uniqueSelectedIds = new HashSet<>();
@@ -84,7 +91,9 @@ final class ManagedProxyEntries {
                         .put("description", entry.description)
                         .put("icon_key", entry.iconKey)
                         .put("address", entry.address)
-                        .put("online", entry.online));
+                        .put("online", entry.online)
+                        .put("source_ips", new JSONArray(entry.sourceIps))
+                        .put("selected_source_ip", entry.selectedSourceIp));
             } catch (JSONException impossible) {
                 return "[]";
             }
@@ -104,21 +113,38 @@ final class ManagedProxyEntries {
             ArrayList<Entry> entries = new ArrayList<>(array.length());
             for (int index = 0; index < array.length(); index++) {
                 JSONObject value = array.getJSONObject(index);
+                List<String> sourceIps = ManagedProxySourceIps.normalize(
+                        strings(value.optJSONArray("source_ips")));
                 entries.add(new Entry(
                         value.getString("id"),
                         value.getString("name"),
                         value.getString("description"),
                         value.getString("icon_key"),
                         value.getString("address"),
-                        value.optBoolean("online", false)));
+                        value.optBoolean("online", false),
+                        sourceIps,
+                        ManagedProxySourceIps.effective(
+                                sourceIps,
+                                value.optString("selected_source_ip", ""))));
             }
             List<String> selectedIds = encodedSelectedIds == null
                     ? legacySelectedIds(preferences)
                     : parseSelectedIds(encodedSelectedIds);
             return new Selection(entries, selectedIds);
-        } catch (ClassCastException | JSONException error) {
+        } catch (ClassCastException | JSONException | AgentAuthClient.AuthException error) {
             return Selection.empty();
         }
+    }
+
+    private static List<String> strings(JSONArray values) throws JSONException {
+        if (values == null) {
+            return null;
+        }
+        ArrayList<String> strings = new ArrayList<>(values.length());
+        for (int index = 0; index < values.length(); index++) {
+            strings.add(values.getString(index));
+        }
+        return strings;
     }
 
     static String serializeSelectedIds(List<String> selectedIds) {
@@ -183,6 +209,8 @@ final class ManagedProxyEntries {
         final String iconKey;
         final String address;
         final boolean online;
+        final List<String> sourceIps;
+        final String selectedSourceIp;
 
         Entry(
                 String id,
@@ -190,13 +218,29 @@ final class ManagedProxyEntries {
                 String description,
                 String iconKey,
                 String address,
-                boolean online) {
+                boolean online,
+                List<String> sourceIps,
+                String selectedSourceIp) {
             this.id = id;
             this.name = name;
             this.description = description;
             this.iconKey = iconKey;
             this.address = address;
             this.online = online;
+            this.sourceIps = sourceIps;
+            this.selectedSourceIp = selectedSourceIp;
+        }
+
+        Entry withSelectedSourceIp(String sourceIp) {
+            return new Entry(
+                    id,
+                    name,
+                    description,
+                    iconKey,
+                    address,
+                    online,
+                    sourceIps,
+                    sourceIp);
         }
     }
 }
