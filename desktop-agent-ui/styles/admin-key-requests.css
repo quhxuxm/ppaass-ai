@@ -1,0 +1,224 @@
+.admin-request-page { display: grid; gap: 18px; }
+.admin-request-heading { display: flex; justify-content: space-between; gap: 20px; align-items: end; }
+.admin-request-heading h2 { margin: 3px 0 5px; font-size: 28px; }
+.admin-request-heading p, .admin-request-heading .eyebrow { margin: 0; color: var(--app-text-muted); }
+.eyebrow { font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.admin-request-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
+.admin-request-card { display: grid; gap: 14px; padding: 18px; border: 1px solid var(--app-border); border-radius: 18px; background: var(--app-surface); }
+.admin-request-identity { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.admin-request-identity > div { min-width: 0; display: grid; }
+.admin-request-identity strong, .admin-request-identity span, .admin-request-identity small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-request-avatar { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 14px; object-fit: cover; background: var(--app-muted-surface); color: var(--app-primary-strong); font-weight: 800; }
+.admin-request-kind { padding: 6px 9px; border-radius: 999px; font-size: 12px; font-weight: 800; }
+.admin-request-kind.initial { color: #0f8f67; background: rgba(16,185,129,.14); }
+.admin-request-kind.rotate { color: #d97706; background: rgba(245,158,11,.14); }
+.admin-request-meta { display: flex; gap: 8px; align-items: center; color: var(--app-text-muted); font-size: 13px; }
+.admin-request-meta .app-icon { width: 20px; height: 20px; }
+.admin-request-message { min-height: 88px; padding: 13px 14px; border-radius: 14px; background: var(--app-muted-surface); }
+.admin-request-message small { color: var(--app-text-muted); }
+.admin-request-message p { margin: 7px 0 0; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.muted { color: var(--app-text-muted); }
+.admin-request-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.admin-request-loading, .admin-request-empty { min-height: 260px; display: grid; place-items: center; align-content: center; gap: 10px; color: var(--app-text-muted); text-align: center; }
+.admin-request-empty .app-icon { width: 50px; height: 50px; }
+.admin-request-error { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-radius: 12px; color: #ef6c91; background: rgba(239,108,145,.1); }
+.approval-dialog-content { display: grid; gap: 18px; }
+.approval-user-summary { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 13px 15px; border-radius: 13px; background: var(--app-muted-surface); }
+.approval-user-summary span { color: var(--app-text-muted); }
+.approval-proxy-list { display: grid; gap: 8px; margin: 0; padding: 14px; border: 1px solid var(--app-border); border-radius: 14px; }
+.approval-proxy-list legend, .approval-expiry > span { font-weight: 800; }
+.approval-proxy-list > small { color: var(--app-text-muted); }
+.approval-proxy-row { display: flex; gap: 11px; align-items: center; padding: 10px; border-radius: 10px; background: var(--app-muted-surface); cursor: pointer; }
+.approval-proxy-row > span { min-width: 0; display: grid; }
+.approval-proxy-row small { color: var(--app-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.approval-proxy-empty { padding: 15px; color: var(--app-text-muted); text-align: center; }
+.approval-expiry { display: grid; gap: 8px; }
+.rejection-copy { line-height: 1.7; }
+.rejection-dialog-content, .rejection-reason { display: grid; gap: 10px; }
+.rejection-reason > span { font-weight: 800; }
+.rejection-reason > small { color: var(--app-text-muted); text-align: right; }
+@media (max-width: 720px) {
+  .admin-request-heading { align-items: stretch; flex-direction: column; }
+  .admin-request-list { grid-template-columns: 1fr; }
+}
+
+.admin-approval-dialog,
+.admin-rejection-dialog {
+  max-height: 90vh;
+  padding: 0;
+}
+
+.admin-approval-dialog { width: min(92vw, 620px); }
+.admin-rejection-dialog { width: min(92vw, 460px); }
+
+.admin-approval-dialog[open],
+.admin-rejection-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+}
+
+.admin-approval-dialog .p-dialog-footer,
+.admin-rejection-dialog .p-dialog-footer {
+  justify-content: flex-end;
+}
+
+.admin-approval-dialog .p-dialog-content,
+.admin-rejection-dialog .p-dialog-content {
+  min-width: 0;
+  overflow: auto;
+}
+
+.approval-proxy-row input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--app-primary);
+}
+
+.desktop-datepicker {
+  display: flex;
+  width: 100%;
+}
+
+.desktop-datepicker .p-datepicker-input {
+  flex: 1;
+  min-width: 0;
+  border-radius: 6px 0 0 6px;
+}
+
+.desktop-datepicker .p-datepicker-dropdown {
+  display: grid;
+  width: 2.5rem;
+  place-items: center;
+  border: 1px solid #cbd5e1;
+  border-inline-start: 0;
+  border-radius: 0 6px 6px 0;
+  background: #f1f5f9;
+  color: #475569;
+  cursor: pointer;
+}
+
+.app-dark .desktop-datepicker .p-datepicker-dropdown {
+  border-color: rgb(122 151 171 / 30%);
+  background: #27272a;
+  color: #d4d4d8;
+}
+
+.calendar-glyph {
+  width: 12px;
+  height: 13px;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  background: linear-gradient(currentColor,currentColor) 0 3px/100% 1px no-repeat;
+}
+
+.desktop-calendar {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 0.75rem;
+  max-height: calc(100vh - 12px);
+  border: 1px solid var(--app-border);
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 10%), 0 2px 4px -2px rgb(0 0 0 / 10%);
+  color: var(--app-text);
+  overflow: auto;
+}
+
+.app-dark .desktop-calendar {
+  background: #0b1118;
+  border-color: rgb(92 229 255 / 20%);
+}
+
+.desktop-calendar button {
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.desktop-calendar button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.desktop-calendar .p-datepicker-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--app-border);
+}
+
+.app-dark .desktop-calendar .p-datepicker-header,
+.app-dark .desktop-calendar .p-datepicker-time-picker {
+  border-color: rgb(92 229 255 / 20%);
+}
+
+.desktop-calendar .p-datepicker-header div {
+  display: flex;
+  gap: 20px;
+}
+
+.desktop-calendar .calendar-arrow {
+  display: inline-grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 1px solid var(--app-border);
+  border-radius: 50%;
+  background: var(--app-muted-surface);
+}
+
+.desktop-calendar .calendar-arrow .app-icon {
+  color: inherit;
+}
+
+.desktop-calendar .calendar-up .app-icon {
+  transform: rotate(180deg);
+}
+
+.desktop-calendar .p-datepicker-calendar,
+.desktop-calendar .calendar-month-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-auto-rows: 2.5rem;
+  align-items: center;
+  justify-items: center;
+  margin-top: 0.5rem;
+}
+
+.desktop-calendar .p-datepicker-calendar {
+  grid-template-rows: 1.9rem;
+}
+
+.desktop-calendar .calendar-month-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.desktop-calendar .calendar-day {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+}
+
+.desktop-calendar .calendar-other-month {
+  color: var(--app-text-muted);
+}
+
+.desktop-calendar .p-datepicker-time-picker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding-top: calc(0.5rem - 1px);
+  border-top: 1px solid var(--app-border);
+}
+
+.desktop-calendar .p-datepicker-time-picker div {
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+}

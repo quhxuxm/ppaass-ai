@@ -35,3 +35,4 @@ Cargo.lock
 /desktop-agent-ui/src-tauri/Cargo.lock
 /desktop-agent-ui/src-tauri/gen
 /desktop-agent-ui/package-lock.json
+/desktop-agent-ui/target

@@ -3,10 +3,8 @@ package com.ppaass.ai.agent;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.RectF;
-import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.view.View;
 
@@ -15,10 +13,8 @@ final class SpeedGaugeView extends View {
     private final int COLOR_TRACK = UiPalette.CHART_TRACK;
     private final int COLOR_TEXT = UiPalette.TEXT;
     private final int COLOR_MUTED = UiPalette.MUTED;
-    private final int COLOR_DOWNLOAD_A = UiPalette.ACTION_START;
-    private final int COLOR_DOWNLOAD_B = UiPalette.ACTION_WARN;
-    private final int COLOR_UPLOAD_A = UiPalette.STATUS_RUNNING;
-    private final int COLOR_UPLOAD_B = UiPalette.ACTION_INFO;
+    private final int COLOR_DOWNLOAD = UiPalette.ACTION_INFO;
+    private final int COLOR_UPLOAD = UiPalette.CHART_UPLOAD;
 
     private final Paint trackPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint progressPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -74,8 +70,7 @@ final class SpeedGaugeView extends View {
                 rxBytesPerSecond,
                 scale,
                 UiLanguage.tr(getContext(), "下载"),
-                COLOR_DOWNLOAD_A,
-                COLOR_DOWNLOAD_B);
+                COLOR_DOWNLOAD);
         drawGauge(
                 canvas,
                 rightCenterX,
@@ -84,8 +79,7 @@ final class SpeedGaugeView extends View {
                 txBytesPerSecond,
                 scale,
                 UiLanguage.tr(getContext(), "上传"),
-                COLOR_UPLOAD_A,
-                COLOR_UPLOAD_B);
+                COLOR_UPLOAD);
 
         textPaint.setTypeface(Typeface.DEFAULT);
         textPaint.setColor(COLOR_MUTED);
@@ -109,28 +103,19 @@ final class SpeedGaugeView extends View {
             long speed,
             long scale,
             String label,
-            int startColor,
-            int endColor) {
-        float stroke = Math.min(dp(14), Math.max(dp(9), radius * 0.22f));
+            int color) {
+        float stroke = Math.min(dp(10), Math.max(dp(6), radius * 0.15f));
         arcBounds.set(centerX - radius, centerY - radius, centerX + radius, centerY + radius);
         trackPaint.setStrokeWidth(stroke);
         progressPaint.setStrokeWidth(stroke);
-        progressPaint.setShader(new LinearGradient(
-                centerX - radius,
-                centerY,
-                centerX + radius,
-                centerY,
-                startColor,
-                endColor,
-                Shader.TileMode.CLAMP));
+        progressPaint.setColor(color);
 
         canvas.drawArc(arcBounds, 145f, 250f, false, trackPaint);
         float sweep = active ? Math.min(250f, speed * 250f / Math.max(1, scale)) : 0f;
         canvas.drawArc(arcBounds, 145f, sweep, false, progressPaint);
-        progressPaint.setShader(null);
 
         textPaint.setTypeface(Typeface.DEFAULT_BOLD);
-        textPaint.setColor(startColor);
+        textPaint.setColor(COLOR_TEXT);
         textPaint.setTextSize(dp(24));
         canvas.drawText(formatNumber(speed), centerX, centerY + dp(3), textPaint);
 
@@ -145,16 +130,8 @@ final class SpeedGaugeView extends View {
                 centerY + radius * 0.52f,
                 centerX + chipWidth / 2f,
                 centerY + radius * 0.52f + dp(24));
-        chipPaint.setShader(new LinearGradient(
-                chipBounds.left,
-                chipBounds.top,
-                chipBounds.right,
-                chipBounds.bottom,
-                Color.argb(64, startColor >> 16 & 0xff, startColor >> 8 & 0xff, startColor & 0xff),
-                Color.argb(78, endColor >> 16 & 0xff, endColor >> 8 & 0xff, endColor & 0xff),
-                Shader.TileMode.CLAMP));
-        canvas.drawRoundRect(chipBounds, dp(12), dp(12), chipPaint);
-        chipPaint.setShader(null);
+        chipPaint.setColor(Color.argb(28, Color.red(color), Color.green(color), Color.blue(color)));
+        canvas.drawRoundRect(chipBounds, dp(6), dp(6), chipPaint);
 
         textPaint.setTypeface(Typeface.DEFAULT_BOLD);
         textPaint.setColor(COLOR_TEXT);

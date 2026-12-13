@@ -1,0 +1,146 @@
+/* Keep these theme colors in sync with Android UiPalette. */
+:root,
+:root[data-color-theme="github-dark"] {
+  color-scheme: dark;
+  --palette-background: #0d1117;
+  --palette-surface: #161b22;
+  --palette-control: #21262d;
+  --palette-text: #e6edf3;
+  --palette-muted: #aab4be;
+  --palette-border: #30363d;
+  --palette-accent: #58a6ff;
+  --palette-start: #1a7f37;
+  --palette-on-bright: #ffffff;
+  --palette-info: #79c0ff;
+  --palette-warning: #e3b341;
+  --palette-danger: #ffa198;
+  --palette-success: #7ee787;
+  --palette-upload: #76c6b7;
+  --theme-primary-rgb: 88, 166, 255;
+  --interaction-hover: #262c36;
+  --interaction-pressed: #2a313c;
+  --interaction-selected: #2a313c;
+  --interaction-selected-focus: #30363d;
+  --interaction-border: #3d444d;
+  --interaction-focus: #2f81f7;
+  --interaction-marker: #f78166;
+  --interaction-text-selection: #3d444d;
+  --interaction-primary-hover: #238636;
+  --interaction-primary-pressed: #196c2e;
+}
+
+:root[data-color-theme="github-light"] {
+  color-scheme: light;
+  --palette-background: #ffffff;
+  --palette-surface: #ffffff;
+  --palette-control: #f7f7f7;
+  --palette-text: #1f2328;
+  --palette-muted: #59636e;
+  --palette-border: #dedede;
+  --palette-accent: #0969da;
+  --palette-start: #1a7f37;
+  --palette-on-bright: #ffffff;
+  --palette-info: #0550ae;
+  --palette-warning: #7d4e00;
+  --palette-danger: #a40e26;
+  --palette-success: #116329;
+  --palette-upload: #21645f;
+  --theme-primary-rgb: 9, 105, 218;
+  --interaction-hover: #eff2f5;
+  --interaction-pressed: #e6eaef;
+  --interaction-selected: #e6eaef;
+  --interaction-selected-focus: #e6eaef;
+  --interaction-border: #d1d9e0;
+  --interaction-focus: #0969da;
+  --interaction-marker: #fd8c73;
+  --interaction-text-selection: #d1d9e0;
+  --interaction-primary-hover: #1c8139;
+  --interaction-primary-pressed: #197935;
+}
+
+:root[data-color-theme="vscode-dark"] {
+  color-scheme: dark;
+  --palette-background: #181818;
+  --palette-surface: #1e1e1e;
+  --palette-control: #252526;
+  --palette-text: #d4d4d4;
+  --palette-muted: #a6a6a6;
+  --palette-border: #454545;
+  --palette-accent: #75beff;
+  --palette-start: #006eb8;
+  --palette-on-bright: #ffffff;
+  --palette-info: #9cdcfe;
+  --palette-warning: #dcdcaa;
+  --palette-danger: #f48771;
+  --palette-success: #a6c68a;
+  --palette-upload: #4ec9b0;
+  --theme-primary-rgb: 117, 190, 255;
+  --interaction-hover: #2a2d2e;
+  --interaction-pressed: #383b3d;
+  --interaction-selected: #37373d;
+  --interaction-selected-focus: #04395e;
+  --interaction-border: #454545;
+  --interaction-focus: #007acc;
+  --interaction-marker: #007acc;
+  --interaction-text-selection: #264f78;
+  --interaction-primary-hover: #1177bb;
+  --interaction-primary-pressed: #005f9e;
+}
+
+:root[data-color-theme="intellij-darcula"] {
+  color-scheme: dark;
+  --palette-background: #2b2b2b;
+  --palette-surface: #3c3f41;
+  --palette-control: #45494a;
+  --palette-text: #e0e1e2;
+  --palette-muted: #b6b9ba;
+  --palette-border: #555a5e;
+  --palette-accent: #edb88a;
+  --palette-start: #365880;
+  --palette-on-bright: #ffffff;
+  --palette-info: #9abce7;
+  --palette-warning: #e6c17a;
+  --palette-danger: #e99893;
+  --palette-success: #a8c98a;
+  --palette-upload: #86bab4;
+  --theme-primary-rgb: 237, 184, 138;
+  --interaction-hover: #4c5052;
+  --interaction-pressed: #4c5052;
+  --interaction-selected: #4c5052;
+  --interaction-selected-focus: #113a5c;
+  --interaction-border: #5e6060;
+  --interaction-focus: #589df6;
+  --interaction-marker: #589df6;
+  --interaction-text-selection: #113a5c;
+  --interaction-primary-hover: #43688c;
+  --interaction-primary-pressed: #305275;
+}
+
+:root[data-color-theme="solarized-light"] {
+  color-scheme: light;
+  --palette-background: #fffdf8;
+  --palette-surface: #ffffff;
+  --palette-control: #faf8f2;
+  --palette-text: #073642;
+  --palette-muted: #586e75;
+  --palette-border: #e4dfd2;
+  --palette-accent: #006c9d;
+  --palette-start: #005d81;
+  --palette-on-bright: #ffffff;
+  --palette-info: #155e89;
+  --palette-warning: #745200;
+  --palette-danger: #a3342f;
+  --palette-success: #496000;
+  --palette-upload: #22665f;
+  --theme-primary-rgb: 0, 108, 157;
+  --interaction-hover: #f1ebdc;
+  --interaction-pressed: #eae3d1;
+  --interaction-selected: #eae3d1;
+  --interaction-selected-focus: #e4dbc2;
+  --interaction-border: #d1c5aa;
+  --interaction-focus: #006c9d;
+  --interaction-marker: #8a6325;
+  --interaction-text-selection: #e4dbc2;
+  --interaction-primary-hover: #00698b;
+  --interaction-primary-pressed: #00516f;
+}

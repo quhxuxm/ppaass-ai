@@ -1,0 +1,221 @@
+.theme-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 8px 0 11px;
+  border: 1px solid var(--app-border);
+  border-radius: 10px;
+  background: var(--app-surface);
+  color: var(--app-text-muted);
+}
+
+.theme-picker-dot {
+  width: 10px;
+  height: 10px;
+}
+
+.theme-picker-label {
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.theme-picker .p-select {
+  --palette-input: transparent;
+  display: inline-flex;
+  align-items: center;
+  width: 108px;
+  height: 28px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--app-text-strong);
+  cursor: pointer;
+  box-shadow: none;
+}
+
+.theme-picker .p-select-label {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  padding: 0 4px 0 8px;
+  color: var(--app-text-strong);
+  font-size: 12px;
+  line-height: 1;
+}
+
+.theme-picker .p-select-dropdown {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 100%;
+  color: var(--app-text-muted);
+}
+
+/* Brand artwork and chart colors must work in both dark and light modes. */
+.brand-mark,
+html.app-dark .brand-mark,
+html.app-light .brand-mark {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.brand-mark img,
+html.app-dark .brand-mark img,
+html.app-light .brand-mark img {
+  display: block;
+  width: 42px;
+  height: 42px;
+  max-width: 42px;
+  object-fit: contain;
+}
+
+:root {
+  --gauge-download: #d93b72;
+  --gauge-download-track: #f7dfe8;
+  --gauge-upload: #078a8f;
+  --gauge-upload-track: #d9eff0;
+}
+
+:root.app-dark {
+  --gauge-download: #ff5c91;
+  --gauge-download-track: #321522;
+  --gauge-upload: #48e8ff;
+  --gauge-upload-track: #102a31;
+}
+
+html.app-light .speed-gauge,
+html.app-light .speed-gauge:nth-child(2),
+html.app-light .hourly-bars {
+  border-color: rgba(var(--theme-primary-rgb), 0.14);
+  background: linear-gradient(145deg, #ffffff, var(--theme-soft-surface));
+}
+
+html.app-light .speed-gauge span,
+html.app-light .hourly-legend,
+html.app-light .hourly-column > span {
+  color: var(--theme-text-muted);
+}
+
+html.app-light .sidebar-status {
+  border-color: rgba(var(--theme-primary-rgb), 0.14);
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 10px 24px rgba(var(--theme-primary-rgb), 0.07);
+}
+
+/* Complete light-mode treatment for configuration-heavy pages. */
+html.app-light .content-grid > .card-group {
+  gap: 14px;
+  padding: 14px;
+  border: 1px solid rgba(var(--theme-primary-rgb), 0.13);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.56);
+  box-shadow: 0 14px 36px rgba(var(--theme-primary-rgb), 0.055);
+}
+
+html.app-light .card-group-heading {
+  padding: 0 2px;
+}
+
+html.app-light .card-group-heading p,
+html.app-light .panel-heading > p,
+html.app-light .field-help,
+html.app-light .method-fact span,
+html.app-light .policy-fact span,
+html.app-light .forwarding-method span,
+html.app-light .rule-scope-item p,
+html.app-light .section-heading span {
+  color: var(--theme-text-muted);
+}
+
+html.app-light .panel,
+html.app-light .panel.p-card {
+  border-color: rgba(var(--theme-primary-rgb), 0.15);
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow:
+    0 12px 28px rgba(var(--theme-primary-rgb), 0.065),
+    inset 0 1px 0 #ffffff;
+}
+
+html.app-light .method-fact,
+html.app-light .policy-fact,
+html.app-light .forwarding-method,
+html.app-light .rule-scope-item,
+html.app-light .kv-row,
+html.app-light .switch-row {
+  border-color: rgba(var(--theme-primary-rgb), 0.12);
+  background: linear-gradient(145deg, #ffffff, var(--theme-soft-surface));
+}
+
+html.app-light .field input,
+html.app-light .field textarea,
+html.app-light .field .p-inputtext,
+html.app-light .field .p-inputnumber-input,
+html.app-light .field .p-select,
+html.app-light .toml-editor {
+  border-color: rgba(var(--theme-primary-rgb), 0.17);
+  background: #ffffff;
+  color: var(--theme-text);
+  box-shadow: inset 0 1px 2px rgba(var(--theme-primary-rgb), 0.025);
+}
+
+html.app-light .field input:disabled,
+html.app-light .field textarea:disabled,
+html.app-light .field .p-disabled {
+  background: var(--theme-soft-surface);
+  color: var(--theme-text-muted);
+  opacity: 0.78;
+}
+
+html.app-light .p-selectbutton,
+html.app-light .segmented {
+  border-color: rgba(var(--theme-primary-rgb), 0.16);
+  background: var(--theme-soft-surface);
+}
+
+html.app-light .p-selectbutton .p-togglebutton,
+html.app-light .segmented button {
+  color: var(--theme-text-muted);
+}
+
+html.app-light .p-toggleswitch .p-toggleswitch-slider {
+  border: 1px solid rgba(var(--theme-primary-rgb), 0.15);
+  background: #d9e0e4;
+}
+
+html.app-light .p-toggleswitch.p-toggleswitch-checked .p-toggleswitch-slider {
+  border-color: var(--theme-primary);
+  background: var(--theme-primary);
+  box-shadow: 0 0 0 3px rgba(var(--theme-primary-rgb), 0.1);
+}
+
+html.app-light .p-toggleswitch .p-toggleswitch-handle,
+html.app-light .p-toggleswitch.p-toggleswitch-checked .p-toggleswitch-handle {
+  background: #ffffff;
+  box-shadow: 0 2px 6px rgba(31, 41, 55, 0.2);
+}
+
+html.app-light .rule-create,
+html.app-light .rule-inventory {
+  border-color: rgba(var(--theme-primary-rgb), 0.13);
+  background: var(--theme-soft-surface);
+}
+
+html.app-light .rule-create {
+  background: #ffffff;
+}
+
+html.app-light .rule-scope-note {
+  border-color: rgba(var(--theme-primary-rgb), 0.2);
+  background: rgba(var(--theme-primary-rgb), 0.065);
+  color: var(--theme-text);
+}

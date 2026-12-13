@@ -4,9 +4,9 @@
   "version": "0.1.5",
   "identifier": "com.ppaass.agent",
   "build": {
-    "beforeDevCommand": "npm run dev",
+    "beforeDevCommand": "trunk serve",
     "devUrl": "http://127.0.0.1:1420",
-    "beforeBuildCommand": "npm run build",
+    "beforeBuildCommand": "trunk build --release",
     "frontendDist": "../dist"
   },
   "app": {

@@ -73,7 +73,7 @@ pub(crate) fn setup_system_tray(
     let tun_item_for_event = tun_item.clone();
     let runtime_for_event = runtime.clone();
     let tray_builder = tauri::tray::TrayIconBuilder::with_id(TRAY_ID)
-        .icon(icon)
+        .icon_templated(icon)
         .tooltip("PPAASS Desktop Agent")
         .menu(&menu)
         .show_menu_on_left_click(cfg!(any(target_os = "macos", target_os = "linux")))
@@ -98,9 +98,6 @@ pub(crate) fn setup_system_tray(
                 restore_main_window(tray.app_handle());
             }
         });
-
-    #[cfg(target_os = "macos")]
-    let tray_builder = tray_builder.icon_as_template(true);
 
     tray_builder
         .build(app)

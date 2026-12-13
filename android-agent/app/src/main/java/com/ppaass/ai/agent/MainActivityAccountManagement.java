@@ -31,15 +31,15 @@ abstract class MainActivityAccountManagement extends MainActivityAuth {
         new Thread(
                 () -> createAccountManagementHandoff(
                         requestGeneration,
-                        stored.accessToken),
+                        stored),
                 "ppaass-account-management").start();
     }
 
     private void createAccountManagementHandoff(
             long requestGeneration,
-            String accessToken) {
+            AgentSessionStore.StoredSession stored) {
         try {
-            String baseUrl = AgentAuthConfig.proxyRegistryUrl(this);
+            String baseUrl = stored.registryUrl(this);
             AgentWebSessionHandoffClient client =
                     new AgentWebSessionHandoffClient(this, baseUrl);
             synchronized (this) {
@@ -50,7 +50,7 @@ abstract class MainActivityAccountManagement extends MainActivityAuth {
                 accountManagementClient = client;
             }
             AgentWebSessionHandoffClient.Handoff handoff =
-                    client.create(accessToken);
+                    client.create(stored.accessToken);
             runOnUiThread(() -> openAccountManagementHandoff(
                     requestGeneration,
                     handoff));

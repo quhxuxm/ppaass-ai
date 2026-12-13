@@ -59,11 +59,11 @@ final class ProxyEntrySelectionUi {
                 }
                 AgentAuthClient.ProfileSyncResult result = new AgentProxyEntryClient(
                         host,
-                        AgentAuthConfig.proxyRegistryUrl(host)).select(
+                        session.registryUrl(host)).select(
                         session.accessToken,
                         AgentAuthSession.username(),
                         selectedIds);
-                if (!AgentAuthSession.applySynchronizedProfile(host, result)) {
+                if (!AgentAuthSession.applySynchronizedProfile(host, result, session)) {
                     throw new IOException("无法保存 Proxy Entry 选择");
                 }
                 host.runOnUiThread(() -> {

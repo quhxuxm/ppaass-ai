@@ -66,10 +66,10 @@ final class ProxyEntrySpeedTest {
         AgentSessionStore.StoredSession session = AgentSessionStore.load(host);
         AgentAuthClient.ProfileSyncResult result = new AgentAuthClient(
                 host,
-                AgentAuthConfig.proxyRegistryUrl(host)).syncProfile(
+                session.registryUrl(host)).syncProfile(
                 session.accessToken,
                 AgentAuthSession.username());
-        if (!AgentAuthSession.applySynchronizedProfile(host, result)) {
+        if (!AgentAuthSession.applySynchronizedProfile(host, result, session)) {
             throw new IOException("无法保存最新的 Proxy Entry 配置");
         }
         for (ManagedProxyEntries.Entry candidate : result.proxyEntries) {

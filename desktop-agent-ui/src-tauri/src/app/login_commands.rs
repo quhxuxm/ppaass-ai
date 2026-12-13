@@ -1,4 +1,5 @@
 use super::*;
+use crate::auth::normalize_proxy_registry_url;
 
 #[tauri::command]
 pub(crate) async fn get_agent_auth_state(
@@ -8,9 +9,33 @@ pub(crate) async fn get_agent_auth_state(
 }
 
 #[tauri::command]
+pub(crate) fn get_login_registry_url(
+    runtime: tauri::State<'_, Arc<AgentRuntime>>,
+) -> Result<String, String> {
+    let path = login_config_path(&runtime)?;
+    proxy_registry_url_from_config(&path)
+}
+
+fn login_config_path(runtime: &AgentRuntime) -> Result<PathBuf, String> {
+    current_ui_config_path(runtime)
+        .or_else(locate_config_path)
+        .ok_or_else(|| "找不到 Agent 配置文件。请确认 agent.toml 存在。".to_string())
+}
+
+fn login_registry_url(path: &Path, input: Option<String>) -> Result<String, String> {
+    let address = match input {
+        Some(input) => input.trim().to_string(),
+        None => proxy_registry_url_from_config(path)?,
+    };
+    normalize_proxy_registry_url(&address)?;
+    Ok(address.trim_end_matches('/').to_string())
+}
+
+#[tauri::command]
 pub(crate) async fn open_user_account_management(
     app: tauri::AppHandle,
     runtime: tauri::State<'_, Arc<AgentRuntime>>,
+    proxy_registry_url: Option<String>,
 ) -> Result<(), String> {
     let runtime = runtime.inner().clone();
     let _operation = runtime.auth_operation.lock().await;
@@ -27,12 +52,8 @@ pub(crate) async fn open_user_account_management(
             .await?
         }
         None => {
-            let config_path = current_ui_config_path(&runtime)
-                .or_else(locate_config_path)
-                .ok_or_else(|| "找不到 Agent 配置文件。请确认 agent.toml 存在。".to_string())?;
-            let proxy_registry_url = proxy_registry_url_from_config(&config_path)?;
-            account_management_page_url(&proxy_registry_url)
-                .map_err(|_| "Agent 账户服务配置无效，请联系管理员".to_string())?
+            let config_path = login_config_path(&runtime)?;
+            account_management_page_url(&login_registry_url(&config_path, proxy_registry_url)?)?
         }
     };
     rebuild_account_management_window(&app, account_management_url)?;
@@ -73,6 +94,7 @@ pub(crate) async fn login_and_provision_agent(
     app: tauri::AppHandle,
     runtime: tauri::State<'_, Arc<AgentRuntime>>,
     request: AgentLoginRequest,
+    proxy_registry_url: Option<String>,
 ) -> Result<AgentAuthState, String> {
     let runtime = runtime.inner().clone();
     let _operation = runtime.auth_operation.lock().await;
@@ -89,13 +111,17 @@ pub(crate) async fn login_and_provision_agent(
     if password.len() < 8 {
         return Err("密码至少需要 8 位".to_string());
     }
-    let config_path = current_ui_config_path(&runtime)
-        .or_else(locate_config_path)
-        .ok_or_else(|| "找不到 Agent 配置文件。请确认 agent.toml 存在。".to_string())?;
-    let proxy_registry_url = proxy_registry_url_from_config(&config_path)?;
+    let config_path = login_config_path(&runtime)?;
+    let proxy_registry_url = login_registry_url(&config_path, proxy_registry_url)?;
     let downloaded =
         authenticate_and_download(&proxy_registry_url, &username, password.as_str()).await?;
-    provision_downloaded_credential(&app, &runtime, &config_path, downloaded)
+    provision_downloaded_credential(
+        &app,
+        &runtime,
+        &config_path,
+        &proxy_registry_url,
+        downloaded,
+    )
 }
 
 #[tauri::command]
@@ -152,7 +178,13 @@ pub(crate) async fn rotate_agent_key(
         return Err("Proxy Registry 返回的轮换账号与当前 Agent 登录账号不一致".to_string());
     }
 
-    let state = provision_downloaded_credential(&app, &runtime, &config_path, downloaded)?;
+    let state = provision_downloaded_credential(
+        &app,
+        &runtime,
+        &config_path,
+        &proxy_registry_url,
+        downloaded,
+    )?;
     if was_running {
         let applied_config_path = state
             .config
@@ -176,6 +208,7 @@ pub(crate) async fn rotate_agent_key(
 #[tauri::command]
 pub(crate) async fn start_agent_device_login(
     runtime: tauri::State<'_, Arc<AgentRuntime>>,
+    proxy_registry_url: Option<String>,
 ) -> Result<AgentDeviceLoginProgress, String> {
     let runtime = runtime.inner().clone();
     let _operation = runtime.auth_operation.lock().await;
@@ -183,15 +216,13 @@ pub(crate) async fn start_agent_device_login(
         return Err("当前 Agent 已经登录".to_string());
     }
     runtime.cancel_pending_device_authorization()?;
-    let config_path = current_ui_config_path(&runtime)
-        .or_else(locate_config_path)
-        .ok_or_else(|| "找不到 Agent 配置文件。请确认 agent.toml 存在。".to_string())?;
-    let proxy_registry_url = proxy_registry_url_from_config(&config_path)?;
+    let config_path = login_config_path(&runtime)?;
+    let proxy_registry_url = login_registry_url(&config_path, proxy_registry_url)?;
     let started = start_device_authorization(&proxy_registry_url).await?;
     let verification_url = started.verification_url.clone();
     let challenge = runtime.set_pending_device_authorization(
         started.device_code,
-        started.proxy_registry_url,
+        proxy_registry_url,
         config_path,
         started.user_code,
         started.expires_at,
@@ -264,6 +295,7 @@ pub(crate) async fn poll_agent_device_login(
                 &app,
                 &runtime,
                 &challenge.config_path,
+                &challenge.proxy_registry_url,
                 *downloaded,
             )?;
             Ok(device_login_progress(

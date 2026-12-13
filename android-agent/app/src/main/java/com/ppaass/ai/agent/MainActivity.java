@@ -91,8 +91,15 @@ public class MainActivity extends MainActivityAccountManagement {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
         prefs = getSharedPreferences("ppaass_agent", MODE_PRIVATE);
+        String savedTheme = prefs.getString(UiPalette.PREF_COLOR_THEME, UiPalette.DEFAULT_THEME);
+        UiPalette.Theme theme = UiPalette.resolveTheme(savedTheme);
+        if (!theme.key.equals(savedTheme)) {
+            prefs.edit().putString(UiPalette.PREF_COLOR_THEME, theme.key).apply();
+        }
+        UiPalette.apply(theme);
+        setTheme(theme.style);
+        super.onCreate(savedInstanceState);
         if (!prefs.contains(PpaassVpnService.PREF_MOCK_GEO_REQUESTED)) {
             prefs.edit()
                     .putBoolean(
@@ -103,7 +110,6 @@ public class MainActivity extends MainActivityAccountManagement {
         }
         restoreMockGeoInstanceState(savedInstanceState);
         cleanupStaleMockGeoState();
-        UiPalette.apply(prefs.getString(UiPalette.PREF_COLOR_THEME, UiPalette.DEFAULT_THEME));
         reloadUiPalette();
         configureWindow();
         prefs.registerOnSharedPreferenceChangeListener(preferenceChangeListener);

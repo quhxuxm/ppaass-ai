@@ -4,6 +4,7 @@ pub(crate) fn provision_downloaded_credential(
     app: &tauri::AppHandle,
     runtime: &Arc<AgentRuntime>,
     config_path: &Path,
+    proxy_registry_url: &str,
     downloaded: DownloadedCredential,
 ) -> Result<AgentAuthState, String> {
     let agent_access_token = downloaded.agent_access_token.clone().or_else(|| {
@@ -54,27 +55,34 @@ pub(crate) fn provision_downloaded_credential(
             return Err(error);
         }
     };
-    let loaded = match apply_managed_credentials_to_config(
-        config_path,
+    let loaded = match enforce_managed_identity(
+        &candidate.raw,
         &downloaded.account.username,
         &private_key_path,
-    ) {
+        proxy_registry_url,
+    )
+    .and_then(|raw| loaded_config_from_raw(config_path.to_path_buf(), raw))
+    {
         Ok(loaded) => loaded,
         Err(error) => {
-            rollback_downloaded_credential(app, config_path, &private_key_path);
+            rollback_downloaded_credential(app, &candidate, &private_key_path);
             return Err(error);
         }
     };
     let ui_config = match prepare_config_for_account(loaded.clone(), &downloaded.account) {
         Ok(config) => config,
         Err(error) => {
-            rollback_downloaded_credential(app, config_path, &private_key_path);
+            rollback_downloaded_credential(app, &candidate, &private_key_path);
             return Err(error);
         }
     };
+    if let Err(error) = write_config_file(config_path, &loaded.raw) {
+        rollback_downloaded_credential(app, &candidate, &private_key_path);
+        return Err(error);
+    }
     apply_ui_log_level(runtime, &loaded.summary.log_level);
     if let Err(error) = remember_trusted_ui_config(runtime, &loaded) {
-        rollback_downloaded_credential(app, config_path, &private_key_path);
+        rollback_downloaded_credential(app, &candidate, &private_key_path);
         return Err(error);
     }
 
@@ -86,7 +94,7 @@ pub(crate) fn provision_downloaded_credential(
         &downloaded.proxy_addresses,
         agent_access_token.as_ref(),
     ) {
-        rollback_downloaded_credential(app, config_path, &private_key_path);
+        rollback_downloaded_credential(app, &candidate, &private_key_path);
         return Err(error);
     }
     if let Err(error) = runtime.set_authenticated_session(AuthenticatedAgentSession::new(
@@ -100,7 +108,7 @@ pub(crate) fn provision_downloaded_credential(
         ),
         AgentPermissionTrust::ServerVerified,
     )) {
-        rollback_downloaded_credential(app, config_path, &private_key_path);
+        rollback_downloaded_credential(app, &candidate, &private_key_path);
         return Err(error);
     }
     cleanup_old_managed_private_keys(&private_key_path);
@@ -122,13 +130,13 @@ pub(crate) fn provision_downloaded_credential(
     })
 }
 
-pub(crate) fn rollback_downloaded_credential(
+fn rollback_downloaded_credential(
     app: &tauri::AppHandle,
-    config_path: &Path,
+    previous_config: &LoadedAgentConfig,
     private_key_path: &Path,
 ) {
     let _ = destroy_persisted_agent_login(app);
-    let _ = clear_managed_credentials_from_config(config_path);
+    let _ = write_config_file(Path::new(&previous_config.path), &previous_config.raw);
     let _ = destroy_managed_private_key(private_key_path);
     #[cfg(windows)]
     let _ = invalidate_windows_service_session(app);

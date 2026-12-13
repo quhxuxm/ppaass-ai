@@ -1,0 +1,144 @@
+html.app-dark .dns-empty > .app-icon {
+  width: 36px;
+  height: 36px;
+  padding: 6px;
+  border-radius: 11px;
+}
+
+html.app-dark .field > span > .app-icon,
+html.app-dark .rule-group-heading .app-icon {
+  width: 25px;
+  height: 25px;
+  padding: 4px;
+  border-radius: 8px;
+}
+
+html.app-dark .forwarding-method > .app-icon {
+  width: 39px;
+  height: 39px;
+  padding: 7px;
+  border-radius: 11px;
+}
+
+html.app-dark .rule-scope-item > .app-icon {
+  width: 35px;
+  height: 35px;
+  padding: 5px;
+  border-radius: 10px;
+}
+
+html.app-dark .rule-scope-note {
+  grid-template-columns: 25px minmax(0, 1fr);
+}
+
+html.app-dark .rule-scope-note > .app-icon {
+  width: 25px;
+  height: 25px;
+  padding: 4px;
+  border-radius: 8px;
+}
+
+html.app-dark .overview-drag-ghost-heading > .app-icon {
+  width: 29px;
+  height: 29px;
+  padding: 5px;
+  border-radius: 9px;
+}
+
+html.app-dark .overview-drag-handle > .app-icon {
+  width: 16px;
+  height: 16px;
+  color: currentColor;
+}
+
+html.app-dark .app-icon.semantic-success {
+  --icon-rgb: 105, 239, 174;
+  --icon-color: #91f4c1;
+  --icon-bright: #edfff6;
+}
+
+html.app-dark .app-icon.semantic-warning {
+  --icon-rgb: 249, 211, 102;
+  --icon-color: #f9db7e;
+  --icon-bright: #fff9e8;
+}
+
+html.app-dark .app-icon.semantic-danger {
+  --icon-rgb: 255, 112, 155;
+  --icon-color: #ff9cbd;
+  --icon-bright: #fff0f5;
+}
+
+html.app-dark .empty-state > .app-icon {
+  --line-icon-color: var(--icon-color);
+  --line-icon-background:
+    radial-gradient(circle at 78% 18%, rgba(var(--icon-rgb), 0.34), transparent 40%),
+    linear-gradient(145deg, rgba(var(--icon-rgb), 0.2), rgba(143, 156, 255, 0.06));
+  --line-icon-border: rgba(var(--icon-rgb), 0.44);
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  padding: 8px;
+  border: 1px solid var(--line-icon-border);
+  border-radius: 13px;
+  background: var(--line-icon-background);
+  color: var(--line-icon-color);
+}
+
+/* The in-app brand uses the same master artwork as Dock, launcher and installer icons. */
+html.app-dark .brand-mark {
+  overflow: visible;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+html.app-dark .brand-mark img {
+  display: block;
+  width: 42px;
+  height: 42px;
+  max-width: none;
+}
+
+/* Keep the channel controls on a shared label/control baseline. PrimeVue's
+   InputNumber is a wrapper plus an input; only the inner input should draw
+   the control surface, otherwise it appears as a doubled, mis-sized box. */
+.channel-parameters-grid {
+  align-items: start;
+}
+
+.channel-parameters-grid .field {
+  grid-template-rows: 24px 40px auto;
+  align-content: start;
+}
+
+.channel-parameters-grid .field > span {
+  min-height: 24px;
+}
+
+.channel-parameters-grid .field:nth-child(3) {
+  grid-column: 1 / -1;
+  margin-bottom: 0;
+}
+
+.field .p-inputnumber {
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.field .p-inputnumber .p-inputnumber-input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 40px;
+}
+
+@media (max-width: 820px) {
+  .channel-parameters-grid .field:nth-child(3) {
+    grid-column: auto;
+  }
+}

@@ -22,7 +22,8 @@ PPAASS 是一个由客户端 Agent、数据面 Proxy Entry 和控制面 Proxy Re
 - 支持本地账号注册、用户名密码登录和退出；密码至少 8 个 Unicode 字符、最长 256 UTF-8 字节，以 Argon2id 哈希保存。
 - 用户可修改密码、显示昵称和头像。昵称会去除首尾空白、拒绝控制字符，最长 6 个 Unicode 字符；头像接受 PNG/JPEG/WebP，源文件最大 1 MiB，并保存为 64×64 图像。
 - Desktop 和 Android 都提供“记住用户名和密码”选项；取消选择会删除已保存密码。
-- 登录 Agent 后，Registry 下发已批准的用户名、权限、有效期、托管私钥、受分配的 Entry 地址及 Agent access token。地址、私钥、token 和 Registry URL 不会展示给前端页面或写入日志。
+- 桌面和 Android 登录页提供「更改 Registry 地址」入口。地址输入框仅在打开入口后显示，初始为空。正式版默认使用 `https://140.82.30.214:443`，自定义地址在登录成功后保存。
+- 登录 Agent 后，所选 Registry 下发已批准的用户名、权限、有效期、托管私钥、受分配的 Entry 地址及 Agent access token。受管 Entry 地址、私钥和 token 由原生后端管理，禁止写入日志。
 - 登录态可跨客户端进程恢复。临时网络失败、同步失败、401/5xx 或 Entry 连接失败不会自动登出或清除可用凭据；用户主动退出、凭据损坏，或明确未获分配节点时才停止相应网络服务。
 - Desktop 可创建一次性、同源、90 秒有效的网页登录交接码，打开已登录的 Registry 账户管理页面；也提供供原生客户端使用的设备授权 API。
 
@@ -100,9 +101,9 @@ PPAASS 是一个由客户端 Agent、数据面 Proxy Entry 和控制面 Proxy Re
 
 ## 6. 交付与质量保障
 
-- Rust workspace 包含协议、公共库、Entry、Registry、Desktop Agent 后端、Android JNI 库和集成/性能测试工具；前端分别使用 Vue/Tauri 与 Vue/PrimeVue，Android 使用 Java + JNI。
+- Rust workspace 包含协议、公共库、Entry、Registry、Desktop Agent 前后端、Android JNI 库和集成/性能测试工具。桌面应用使用 Tauri 2 和 Dioxus Web，Registry 管理台使用 Vue 3 和 PrimeVue，Android 使用 Java 和 JNI。
 - 集成测试提供 HTTP、TCP 和 UDP mock target/client，覆盖认证、协议、连接、数据转发、回压、并发、会话回归和容量边界。性能工具生成 HTML、JSON 和 Markdown 报告，包含吞吐、延迟百分位和资源指标。
-- CI 包含 Rust 构建/测试、源码行数限制、Registry 前端测试与构建、Desktop Windows/macOS 构建测试、Android Java/Rust 测试及 APK 构建，以及独立集成测试和静态/安全扫描。
+- CI 包含 Rust 构建与测试、源码行数限制、Registry 前端测试与构建、Windows、macOS 和 Linux 的桌面构建与测试、Android Java/Rust 测试及 APK 构建，以及独立集成测试和静态安全扫描。
 - 提供独立的 Entry 与 Registry 部署工作流。生产 Registry 使用两个共享 SQLite 的进程并由 Caddy 对外提供 HTTPS；Entry 可部署到另一台机器，运行时不依赖访问 Registry 的数据库文件。
 
 ## 7. 明确的安全与产品边界

@@ -11,19 +11,34 @@
 | --- | --- |
 | Rust 1.100.1 | 与核心 Rust 和桌面 CI 一致的 Rust 工具链 |
 | C/C++ 编译工具、`pkg-config`、OpenSSL 开发库 | 构建 Rust 网络与加密依赖 |
-| Node.js 24 | 构建 Proxy Registry Vue 前端 |
-| Node.js 22.12+ + Tauri 平台依赖 | 运行 Desktop UI；支持 macOS、Windows 和 Linux |
+| Node.js 24 和 npm | 构建与测试 Proxy Registry 的 Vue 管理台 |
+| `wasm32-unknown-unknown`、Trunk、`wasm-bindgen-cli`、Tauri CLI、Tauri 平台依赖 | 开发和打包 Desktop UI，支持 macOS、Windows 和 Linux |
 | 浏览器或 Desktop UI | 注册、登录、密钥审批和启动受管 Agent |
 
 Android 开发还需要 JDK 17、Android Platform 35、Build Tools 35.0.0 和 NDK
 `28.2.13676358`；完整命令见[测试指南](TESTING.md#6-android-本地验证)。
 
-确认工具链：
+### 桌面构建工具
+
+Trunk 将 Dioxus 前端编译为 Tauri WebView 加载的 WebAssembly。单独开发桌面端时可以跳过
+Node.js 和 npm。首次构建前安装以下工具，其中 `wasm-bindgen-cli` 版本须与仓库根目录的
+`Cargo.lock` 保持一致。
+
+```bash
+rustup target add wasm32-unknown-unknown
+cargo install trunk --locked
+cargo install wasm-bindgen-cli --version 0.2.130 --locked
+cargo install tauri-cli --version "^2" --locked
+```
+
+确认工具可用。
 
 ```bash
 rustc --version
 cargo --version
-node --version
+trunk --version
+wasm-bindgen --version
+cargo tauri --version
 ```
 
 ## 2. 获取依赖并构建
@@ -33,12 +48,6 @@ node --version
 ```bash
 # 构建核心 Rust crate 的所有 target，并严格使用 Cargo.lock
 cargo build --workspace --exclude desktop-agent-ui --all-targets --release --locked
-
-# 构建 Registry Web 前端
-cd proxy-registry/frontend
-npm ci --no-audit --no-fund
-npm run build
-cd ../..
 ```
 
 若只需运行本地控制面与数据面，可只构建相应 crate：
@@ -53,6 +62,13 @@ cargo build -p proxy-entry --release --locked
 Registry 是账户、设备、密钥、授权和 Entry 目录的权威数据源。默认公开 API 监听
 `127.0.0.1:8787`，Entry 控制 API 单独监听 `127.0.0.1:8797`。两者都只用于本地开发；
 生产环境应由 Caddy 在 HTTPS 后暴露。
+
+如需使用浏览器管理台，在仓库根目录构建 Registry 的 Vue 前端。
+
+```bash
+npm ci --prefix proxy-registry/frontend --no-audit --no-fund
+npm run build --prefix proxy-registry/frontend
+```
 
 先创建仅供本地开发的密钥和共享 Token。Control Token 必须同时传给 Registry 与 Entry；
 密钥加密主密钥一旦写入一个已有数据库就不能改变。
@@ -122,24 +138,22 @@ Entry 在同一数值端口同时监听 TCP 与原生 UDP。它会使用 Control
 
 1. 打开 Registry 页面，注册普通账号；管理员以 `admin` 登录后，按界面流程批准该账号的
    密钥申请并设置有效期。
-2. 在 [`config/agent.toml`](../config/agent.toml) 中确认 `proxy_registry_url` 指向本地 Registry：
-
-   ```toml
-   listen_addr = "127.0.0.1:10080"
-   proxy_registry_url = "http://127.0.0.1:8787"
-   transport_mode = "udp" # 也可为 auto 或 tcp
-   ```
-
-3. 启动 Desktop UI 并在 UI 中登录：
+2. 安装[桌面构建工具](#桌面构建工具)后，从仓库根目录启动独立的开发应用。
 
    ```bash
    cd desktop-agent-ui
-   npm ci
-   npm run tauri dev
+   cargo tauri dev --config '{"identifier":"com.ppaass.agent.local"}'
    ```
 
-4. 在 UI 中启动 Agent。登录后的原生后端领取受管用户名、私钥、Agent access token 和
-   已分配的 Entry 地址；它们不会暴露给 Vue WebView，也不应手动复制进仓库。
+3. 在登录页点击「更改 Registry 地址」，输入 `http://127.0.0.1:8787`。登录成功后会记住该地址。
+   切换到其他 Registry 时，先退出当前账号，再填写新的服务根地址。
+
+4. 登录后在界面上启动 Agent。原生后端领取受管用户名、私钥、
+   Agent access token 和已分配的 Entry 地址。受管凭据由原生后端保存，请勿手动复制进仓库。
+
+在 `desktop-agent-ui` 目录运行 `cargo tauri build` 时，安装包会带上
+[`config/agent.toml`](../config/agent.toml) 中的生产 Registry 地址 `https://140.82.30.214:443`。
+升级或重装沿用已有的应用数据配置。
 
 产品 `desktop-agent` 命令行不会接受旧的公开 Proxy 地址参数，也不会在未认证状态下启动
 正常代理流量。若目的是集成测试，使用测试专用 harness，见[测试指南](TESTING.md#4-本地端到端测试)。
@@ -157,16 +171,15 @@ sudo apt-get install -y build-essential pkg-config file libssl-dev \
   libxdo-dev patchelf rpm iproute2 nftables curl xdg-utils libcap2-bin
 
 cd desktop-agent-ui
-npm ci
-npm run tauri dev
+cargo tauri dev
 # 构建 deb、rpm 和 AppImage，输出位于仓库根目录的 target/release/bundle/
-npm run tauri build
+cargo tauri build
 ```
 
-首次构建前必须先安装上面的系统开发包；仅有 Node.js、Rust 或系统运行库不足以编译。
+首次构建前必须先安装上面的系统开发包；仅有 Rust 或系统运行库不足以编译。
 可先执行 `pkg-config --modversion gtk+-3.0 webkit2gtk-4.1` 检查依赖是否可用。
 若出现 `pango.pc`、`gtk+-3.0.pc`、`webkit2gtk-4.1.pc` 找不到的错误，先重新执行
-上面的安装命令，再运行 `npm run tauri build`。
+上面的安装命令，再运行 `cargo tauri build`。
 
 GitHub Actions 的 Desktop build 同时构建 Windows、macOS、Ubuntu 24.04；Linux
 安装包上传到 `ppaass-desktop-agent-linux` artifact。`wintun.dll` 仅打入 Windows 包。

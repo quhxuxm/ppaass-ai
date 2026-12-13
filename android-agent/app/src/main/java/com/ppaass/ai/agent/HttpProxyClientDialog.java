@@ -3,23 +3,18 @@ package com.ppaass.ai.agent;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
-import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.RippleDrawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.TextUtils;
-import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.widget.Button;
 import android.widget.ImageButton;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -41,12 +36,11 @@ final class HttpProxyClientDialog {
     private final int COLOR_MUTED = UiPalette.MUTED;
     private final int COLOR_BORDER = UiPalette.BORDER;
     private final int COLOR_ACCENT = UiPalette.ACCENT;
-    private final int COLOR_ACCENT_DARK = UiPalette.ACCENT_STRONG;
-    private final int COLOR_ACCENT_SOFT = UiPalette.ACCENT_SOFT;
     private final int COLOR_ACTION_STOP = UiPalette.ACTION_STOP;
 
     private final Context context;
     private final SharedPreferences prefs;
+    private final HttpProxyDialogControls controls;
     private final Handler refreshHandler = new Handler(Looper.getMainLooper());
     private final Runnable autoRefresh = new Runnable() {
         @Override
@@ -65,6 +59,7 @@ final class HttpProxyClientDialog {
     HttpProxyClientDialog(Context context, SharedPreferences prefs) {
         this.context = context;
         this.prefs = prefs;
+        this.controls = new HttpProxyDialogControls(context);
     }
 
     void show() {
@@ -84,10 +79,10 @@ final class HttpProxyClientDialog {
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 1f));
 
-        ImageButton refresh = iconButton(R.drawable.ic_refresh_24, COLOR_ACCENT, "刷新");
+        ImageButton refresh = controls.iconButton(R.drawable.ic_refresh_24, COLOR_ACCENT, "刷新");
         refresh.setOnClickListener(view -> render());
         header.addView(refresh, new LinearLayout.LayoutParams(dp(40), dp(40)));
-        ImageButton close = iconButton(R.drawable.ic_close_24, COLOR_MUTED, "关闭");
+        ImageButton close = controls.iconButton(R.drawable.ic_close_24, COLOR_MUTED, "关闭");
         LinearLayout.LayoutParams closeParams = new LinearLayout.LayoutParams(dp(40), dp(40));
         closeParams.setMargins(dp(6), 0, 0, 0);
         header.addView(close, closeParams);
@@ -98,12 +93,12 @@ final class HttpProxyClientDialog {
         tabs.setBackground(rounded(COLOR_CONTROL, COLOR_BORDER));
         LinearLayout.LayoutParams tabsParams = matchWrap();
         tabsParams.setMargins(0, dp(12), 0, dp(8));
-        activeTab = tabButton("活动");
+        activeTab = controls.tabButton("活动");
         activeTab.setOnClickListener(view -> {
             showingBlocked = false;
             render();
         });
-        blockedTab = tabButton("已禁止");
+        blockedTab = controls.tabButton("已禁止");
         blockedTab.setOnClickListener(view -> {
             showingBlocked = true;
             render();
@@ -169,8 +164,8 @@ final class HttpProxyClientDialog {
         }
         activeTab.setText(UiLanguage.tr(context, "活动 " + activeCount));
         blockedTab.setText(UiLanguage.tr(context, "已禁止 " + blockedCount));
-        styleTab(activeTab, !showingBlocked);
-        styleTab(blockedTab, showingBlocked);
+        controls.styleTab(activeTab, !showingBlocked);
+        controls.styleTab(blockedTab, showingBlocked);
     }
 
     private void addConnectionRows(JSONArray active) throws JSONException {
@@ -240,7 +235,7 @@ final class HttpProxyClientDialog {
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 1f));
 
-        ImageButton button = iconButton(actionIcon, actionColor, blocked ? "恢复" : "禁止");
+        ImageButton button = controls.iconButton(actionIcon, actionColor, blocked ? "恢复" : "禁止");
         button.setOnClickListener(action);
         LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(dp(36), dp(36));
         buttonParams.setMargins(dp(6), 0, 0, 0);
@@ -339,83 +334,6 @@ final class HttpProxyClientDialog {
         return builder.toString();
     }
 
-    private Button tabButton(String text) {
-        Button button = new Button(context);
-        button.setText(UiLanguage.tr(context, text));
-        button.setTextSize(13f);
-        button.setTypeface(Typeface.DEFAULT_BOLD);
-        button.setAllCaps(false);
-        button.setSingleLine(true);
-        button.setMinHeight(0);
-        button.setMinWidth(0);
-        flattenButton(button);
-        return button;
-    }
-
-    private void styleTab(Button button, boolean selected) {
-        button.setSelected(selected);
-        button.setTextColor(interactiveTextColors(
-                selected ? COLOR_ACCENT_DARK : COLOR_MUTED,
-                COLOR_ACCENT_DARK));
-        int fill = selected ? COLOR_ACCENT_SOFT : COLOR_CONTROL;
-        button.setBackground(interactiveRounded(
-                fill,
-                selected ? alphaColor(COLOR_ACCENT, 138) : fill,
-                COLOR_ACCENT));
-    }
-
-    private ImageButton iconButton(int icon, int color, String description) {
-        ImageButton button = new ImageButton(context);
-        boolean stopAction = color == COLOR_ACTION_STOP;
-        button.setImageResource(icon);
-        int tint = color == COLOR_MUTED ? COLOR_MUTED : (stopAction ? COLOR_ACTION_STOP : COLOR_ACCENT_DARK);
-        button.setImageTintList(interactiveTextColors(tint, Color.rgb(245, 246, 255)));
-        button.setContentDescription(description);
-        button.setScaleType(ImageView.ScaleType.CENTER);
-        button.setPadding(dp(8), dp(8), dp(8), dp(8));
-        button.setMinimumHeight(0);
-        button.setMinimumWidth(0);
-        button.setBackground(new RippleDrawable(
-                ColorStateList.valueOf(alphaColor(tint, 76)),
-                iconPlateBackground(tint),
-                null));
-        flattenButton(button);
-        return button;
-    }
-
-    private GradientDrawable iconPlateBackground(int color) {
-        GradientDrawable drawable = new GradientDrawable();
-        drawable.setColor(alphaColor(color, 24));
-        drawable.setCornerRadius(dp(10));
-        drawable.setStroke(dp(1), alphaColor(color, 112));
-        return drawable;
-    }
-
-    private Drawable interactiveRounded(int fill, int stroke, int rippleColor) {
-        return new RippleDrawable(
-                ColorStateList.valueOf(alphaColor(rippleColor, 74)),
-                rounded(fill, stroke),
-                null);
-    }
-
-    private ColorStateList interactiveTextColors(int normal, int highlighted) {
-        return new ColorStateList(
-                new int[][]{
-                        new int[]{android.R.attr.state_pressed},
-                        new int[]{android.R.attr.state_focused},
-                        new int[]{android.R.attr.state_selected},
-                        new int[]{-android.R.attr.state_enabled},
-                        new int[]{}
-                },
-                new int[]{
-                        highlighted,
-                        highlighted,
-                        highlighted,
-                        alphaColor(normal, 112),
-                        normal
-                });
-    }
-
     private void startAutoRefresh() {
         stopAutoRefresh();
         render();
@@ -424,32 +342,6 @@ final class HttpProxyClientDialog {
 
     private void stopAutoRefresh() {
         refreshHandler.removeCallbacks(autoRefresh);
-    }
-
-    private int alphaColor(int color, int alpha) {
-        return Color.argb(alpha, Color.red(color), Color.green(color), Color.blue(color));
-    }
-
-    private void flattenButton(View view) {
-        if (view instanceof Button) {
-            Button button = (Button) view;
-            float oneSpPx = TypedValue.applyDimension(
-                    TypedValue.COMPLEX_UNIT_SP,
-                    1f,
-                    context.getResources().getDisplayMetrics());
-            int currentSizeSp = Math.max(8, Math.round(button.getTextSize() / oneSpPx));
-            button.setSingleLine(true);
-            button.setMaxLines(1);
-            button.setEllipsize(null);
-            button.setAutoSizeTextTypeUniformWithConfiguration(
-                    Math.min(8, currentSizeSp),
-                    currentSizeSp,
-                    1,
-                    TypedValue.COMPLEX_UNIT_SP);
-        }
-        view.setStateListAnimator(null);
-        view.setElevation(0f);
-        view.setTranslationZ(0f);
     }
 
     private LinearLayout horizontalRow() {

@@ -16,7 +16,7 @@ final class AgentAuthConfig {
     private AgentAuthConfig() {
     }
 
-    static String proxyRegistryUrl(Context context) throws IOException {
+    static String bundledRegistryUrl(Context context) throws IOException {
         Properties properties = new Properties();
         try (InputStream input = context.getAssets().open(ASSET_NAME)) {
             properties.load(input);
@@ -27,10 +27,6 @@ final class AgentAuthConfig {
         } catch (IllegalArgumentException error) {
             throw new IOException("Agent 认证服务配置无效，请联系管理员", error);
         }
-    }
-
-    static String registrationUrl(Context context) throws IOException {
-        return proxyRegistryUrl(context) + "/";
     }
 
     static String resolveServiceRelativeUrl(String baseUrl, String relativeUrl) {
