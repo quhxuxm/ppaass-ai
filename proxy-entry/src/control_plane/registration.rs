@@ -66,6 +66,23 @@ pub(super) fn spawn_entry_registration(control: Weak<RemoteControlPlane>) {
 }
 
 async fn register_entry(control: &RemoteControlPlane) -> Result<EntryRegistrationResponse> {
+    if control.source_pool.is_auto() {
+        match control.source_pool.refresh() {
+            Ok(true) => info!(
+                entry_id = %control.entry_id,
+                interface = control.source_pool.interface().unwrap_or("<unknown>"),
+                source_ips = %control.source_pool.registration_addresses().join(", "),
+                "Proxy Entry 出站源 IP 池已更新"
+            ),
+            Ok(false) => {}
+            Err(error) => warn!(
+                entry_id = %control.entry_id,
+                interface = control.source_pool.interface().unwrap_or("<unknown>"),
+                %error,
+                "刷新 Proxy Entry 出站源 IP 池失败，继续使用上一次扫描结果"
+            ),
+        }
+    }
     let response = control
         .client
         .post(control.endpoint(ENTRY_REGISTRATION_PATH)?)
@@ -75,7 +92,7 @@ async fn register_entry(control: &RemoteControlPlane) -> Result<EntryRegistratio
             version: env!("CARGO_PKG_VERSION").to_string(),
             protocol_version: CONTROL_PROTOCOL_VERSION,
             advertised_address: control.advertised_address.to_string(),
-            outbound_source_ips: control.outbound_source_ips.to_vec(),
+            outbound_source_ips: control.source_pool.registration_addresses(),
         })
         .send()
         .await

@@ -13,6 +13,7 @@ mod source;
 mod stream;
 mod udp_socket;
 
+use crate::source_pool::SourceIpPool;
 use auto::AutoInterfaceSelector;
 pub use auto::{default_route, should_refresh_routes};
 use bind::bind_socket_to_interface;
@@ -24,6 +25,7 @@ use source::{BoundSource, interface_bind_addrs};
 use std::borrow::Cow;
 use std::io;
 use std::net::{IpAddr, SocketAddr};
+use std::sync::Arc;
 pub use stream::EgressTcpStream;
 use tokio::net::{TcpSocket, TcpStream, UdpSocket};
 pub use udp_socket::split_domain_target;
@@ -42,8 +44,8 @@ pub struct EgressState {
     interface: Option<InterfaceSelection>,
     // 配置 dns_upstream_addr 后，普通域名目标也通过该上游显式解析。
     dns_resolver: Option<ExplicitDnsResolver>,
-    // Entry 配置允许用户选择的出站源 IP 白名单。
-    allowed_sources: Vec<IpAddr>,
+    // Entry 的出站源 IP 池；静态配置或运行期自动发现。
+    source_pool: Arc<SourceIpPool>,
 }
 
 enum InterfaceSelection {
@@ -63,6 +65,15 @@ impl EgressState {
         dns_upstream_addr: Option<&str>,
         source_ips: &[String],
     ) -> io::Result<Self> {
+        let source_pool = SourceIpPool::from_strings(source_ips)?;
+        Self::with_source_pool(interface, dns_upstream_addr, source_pool)
+    }
+
+    pub fn with_source_pool(
+        interface: Option<&str>,
+        dns_upstream_addr: Option<&str>,
+        source_pool: Arc<SourceIpPool>,
+    ) -> io::Result<Self> {
         // 启动阶段解析出站设备配置；auto 模式会读取初始路由表并在失效时刷新。
         let interface = match normalize_interface(interface) {
             Some(interface) if auto::is_auto_interface(interface) => {
@@ -72,28 +83,28 @@ impl EgressState {
             None => None,
         };
         let dns_resolver = ExplicitDnsResolver::from_config(dns_upstream_addr)?;
-        let mut allowed_sources = Vec::new();
-        for raw in source_ips
-            .iter()
-            .map(|ip| ip.trim())
-            .filter(|ip| !ip.is_empty())
-        {
-            let ip = raw.parse::<IpAddr>().map_err(|_| {
-                io::Error::new(
-                    io::ErrorKind::InvalidInput,
-                    format!("出站源 IP 不是合法地址：{raw}"),
-                )
-            })?;
-            if !allowed_sources.contains(&ip) {
-                allowed_sources.push(ip);
-            }
-        }
-
         Ok(Self {
             interface,
             dns_resolver,
-            allowed_sources,
+            source_pool,
         })
+    }
+
+    fn validate_preferred_source(
+        &self,
+        preferred_source: Option<IpAddr>,
+    ) -> io::Result<Option<IpAddr>> {
+        let Some(ip) = preferred_source else {
+            return Ok(None);
+        };
+        if self.source_pool.contains(ip) {
+            Ok(Some(ip))
+        } else {
+            Err(io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                format!("选定的出站源 IP {ip} 不在 Entry 的出站源 IP 池中"),
+            ))
+        }
     }
 
     pub async fn connect_tcp(&self, target_addr: &str) -> io::Result<EgressTcpStream> {
@@ -105,8 +116,7 @@ impl EgressState {
         target_addr: &str,
         preferred_source: Option<IpAddr>,
     ) -> io::Result<EgressTcpStream> {
-        let preferred_source =
-            source::validate_preferred_source(&self.allowed_sources, preferred_source)?;
+        let preferred_source = self.validate_preferred_source(preferred_source)?;
         // 两项都未配置时保持原有系统 resolver + 默认路由行为。
         if self.interface.is_none() && self.dns_resolver.is_none() {
             if preferred_source.is_some() {
@@ -146,8 +156,7 @@ impl EgressState {
         target_addr: &str,
         preferred_source: Option<IpAddr>,
     ) -> io::Result<UdpSocket> {
-        let preferred_source =
-            source::validate_preferred_source(&self.allowed_sources, preferred_source)?;
+        let preferred_source = self.validate_preferred_source(preferred_source)?;
         // 两项都未配置时保留原来的系统 resolver 路径。
         if self.interface.is_none() && self.dns_resolver.is_none() {
             if preferred_source.is_some() {
@@ -220,8 +229,7 @@ impl EgressState {
         dst: SocketAddr,
         preferred_source: Option<IpAddr>,
     ) -> io::Result<UdpSocket> {
-        let preferred_source =
-            source::validate_preferred_source(&self.allowed_sources, preferred_source)?;
+        let preferred_source = self.validate_preferred_source(preferred_source)?;
         if self.interface.is_none() {
             if preferred_source.is_some() {
                 return Err(io::Error::new(
@@ -359,6 +367,10 @@ async fn connect_tcp_addr(
         .await?;
     tune_egress_tcp_stream(&stream, "绑定出站 TCP 连接");
     Ok(EgressTcpStream::new(stream, route_guard))
+}
+
+pub fn source_ip_matches_target_family(source: IpAddr, target: IpAddr) -> bool {
+    source.is_ipv4() == target.is_ipv4()
 }
 
 fn tune_egress_tcp_stream(stream: &TcpStream, context: &str) {

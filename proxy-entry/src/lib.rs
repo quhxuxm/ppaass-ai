@@ -9,6 +9,7 @@ pub mod control_plane;
 pub mod error;
 pub mod native_udp;
 pub mod server;
+pub mod source_pool;
 pub mod user_manager;
 
 use crate::config::ProxyConfig;
@@ -93,7 +94,21 @@ fn log_startup_configuration(config: &ProxyConfig) {
             .filter(|name| !name.trim().is_empty())
             .unwrap_or("默认路由")
     );
-    if config.outbound_source_ips.is_empty() {
+    if config.outbound_source_ips_auto {
+        info!(
+            "出站源 IP 池：自动发现（网卡 {}）",
+            config
+                .outbound_interface
+                .as_deref()
+                .map(str::trim)
+                .filter(|name| !name.is_empty())
+                .unwrap_or("<未配置>")
+        );
+    } else if config
+        .outbound_source_ips
+        .iter()
+        .all(|source_ip| source_ip.trim().is_empty())
+    {
         info!("出站源 IP 池：未配置（使用自动源地址选择）");
     } else {
         info!("出站源 IP 池：{}", config.outbound_source_ips.join(", "));
@@ -149,6 +164,27 @@ fn validate_outbound_source_ips(config: &ProxyConfig) -> Result<()> {
         .map(|ip| ip.trim())
         .filter(|ip| !ip.is_empty())
         .collect::<Vec<_>>();
+    if config.outbound_source_ips_auto {
+        if !pool.is_empty() {
+            return Err(anyhow!(
+                "outbound_source_ips_auto 不能与 outbound_source_ips 同时配置"
+            ));
+        }
+        let interface = config
+            .outbound_interface
+            .as_deref()
+            .map(str::trim)
+            .filter(|name| !name.is_empty())
+            .ok_or_else(|| {
+                anyhow!("配置 outbound_source_ips_auto 时必须同时指定明确的 outbound_interface")
+            })?;
+        if interface.eq_ignore_ascii_case("auto") {
+            return Err(anyhow!(
+                "配置 outbound_source_ips_auto 时不支持 outbound_interface = \"auto\"，请指定明确网卡名"
+            ));
+        }
+        return Ok(());
+    }
     if pool.is_empty() {
         return Ok(());
     }
@@ -204,6 +240,12 @@ fn validate_outbound_source_ips(config: &ProxyConfig) -> Result<()> {
         }
         if !seen.insert(ip) {
             return Err(anyhow!("出站源 IP 池包含重复地址：{raw}"));
+        }
+        if seen.len() > proxy_control_protocol::MAX_OUTBOUND_SOURCE_IPS {
+            return Err(anyhow!(
+                "出站源 IP 池不能超过 {} 个地址",
+                proxy_control_protocol::MAX_OUTBOUND_SOURCE_IPS
+            ));
         }
     }
 

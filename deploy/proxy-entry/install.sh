@@ -108,9 +108,13 @@ outbound_source_ips=()
 if [ "${#RESOLVED_OUTBOUND_SOURCE_IPS[@]}" -gt 0 ]; then
     outbound_source_ips=("${RESOLVED_OUTBOUND_SOURCE_IPS[@]}")
 fi
+outbound_auto="$RESOLVED_OUTBOUND_SOURCE_IPS_AUTO"
 outbound_sed_args=(-e "")
 if [ -n "$outbound_interface" ]; then
     outbound_sed_args+=(-e "s|^# outbound_interface = .*|outbound_interface = \"$outbound_interface\"|")
+fi
+if [ "$outbound_auto" = "true" ]; then
+    outbound_sed_args+=(-e "s|^# outbound_source_ips_auto = .*|outbound_source_ips_auto = true|")
 fi
 if [ "${#outbound_source_ips[@]}" -gt 0 ]; then
     outbound_source_list=""
@@ -122,7 +126,6 @@ if [ "${#outbound_source_ips[@]}" -gt 0 ]; then
     done
     outbound_sed_args+=(-e "s|^# outbound_source_ips = .*|outbound_source_ips = [$outbound_source_list]|")
 fi
-
 mapfile -t current_entry_pids < <(managed_entry_pids)
 if ! check_entry_ports_available "$INSTANCE_COUNT" "${current_entry_pids[@]}"; then
     echo "Deployment stopped before changing the running Proxy Entry services." >&2
@@ -249,7 +252,9 @@ prune_old_releases
 if [ -n "$outbound_interface" ]; then
     echo "Entry outbound interface: $outbound_interface"
 fi
-if [ "${#outbound_source_ips[@]}" -gt 0 ]; then
+if [ "$outbound_auto" = "true" ]; then
+    echo "Entry outbound source IP pool: auto-discover on $outbound_interface"
+elif [ "${#outbound_source_ips[@]}" -gt 0 ]; then
     echo "Entry outbound source IP pool: ${outbound_source_ips[*]}"
 fi
 echo "Entry $ENTRY_ID deployed with $INSTANCE_COUNT instance(s) at release $RELEASE_SHA."

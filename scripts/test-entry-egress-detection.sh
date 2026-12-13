@@ -5,9 +5,8 @@ repo_root="$(cd "$(dirname "$0")/.." && pwd)"
 # shellcheck disable=SC1091
 . "$repo_root/deploy/proxy-entry/detect-egress.sh"
 
-address_mode="multi"
 route_mode="default"
-ipv6_mode="none"
+address_mode="multi"
 
 ip() {
     case "$*" in
@@ -15,34 +14,20 @@ ip() {
             [ "$route_mode" = "default" ] || return 0
             printf 'default via 192.0.2.1 dev eth0 proto dhcp metric 100\n'
             ;;
-        "-o -4 addr show dev eth0 scope global")
+        "-o addr show dev eth0")
             case "$address_mode" in
                 multi)
                     printf '2: eth0    inet 192.0.2.10/24 brd 192.0.2.255 scope global eth0\n'
                     printf '2: eth0    inet 192.0.2.11/24 brd 192.0.2.255 scope global secondary eth0\n'
+                    printf '2: eth0    inet6 2001:db8::10/64 scope global\n'
                     ;;
                 single)
                     printf '2: eth0    inet 192.0.2.10/24 brd 192.0.2.255 scope global eth0\n'
                     ;;
-                ipv6-only) ;;
-                *) return 1 ;;
-            esac
-            ;;
-        "-o -6 addr show dev eth0 scope global")
-            if [ "$ipv6_mode" = "global" ]; then
-                printf '2: eth0    inet6 2001:db8::10/64 scope global\n'
-            fi
-            ;;
-        "-o addr show dev eth0")
-            case "$address_mode" in
                 ipv6-only)
                     printf '2: eth0    inet6 2001:db8::10/64 scope global\n'
                     ;;
-                *)
-                    printf '2: eth0    inet 192.0.2.10/24 brd 192.0.2.255 scope global eth0\n'
-                    printf '2: eth0    inet 192.0.2.11/24 brd 192.0.2.255 scope global secondary eth0\n'
-                    printf '2: eth0    inet6 2001:db8::10/64 scope global\n'
-                    ;;
+                *) return 1 ;;
             esac
             ;;
         "link show dev eth0") return 0 ;;
@@ -62,10 +47,13 @@ fail() {
 assert_resolved() {
     local expected_interface="$1"
     local expected_count="$2"
+    local expected_auto="$3"
     [ "$RESOLVED_OUTBOUND_INTERFACE" = "$expected_interface" ] || \
         fail "expected interface '$expected_interface', got '$RESOLVED_OUTBOUND_INTERFACE'"
     [ "${#RESOLVED_OUTBOUND_SOURCE_IPS[@]}" -eq "$expected_count" ] || \
         fail "expected $expected_count source IPs, got ${#RESOLVED_OUTBOUND_SOURCE_IPS[@]}"
+    [ "$RESOLVED_OUTBOUND_SOURCE_IPS_AUTO" = "$expected_auto" ] || \
+        fail "expected auto=$expected_auto, got $RESOLVED_OUTBOUND_SOURCE_IPS_AUTO"
 }
 
 expect_failure() {
@@ -74,57 +62,48 @@ expect_failure() {
     fi
 }
 
-address_mode="multi"
 route_mode="default"
-ipv6_mode="none"
+address_mode="multi"
 resolve_outbound_settings "" ""
-assert_resolved "eth0" 2
-[ "${RESOLVED_OUTBOUND_SOURCE_IPS[0]}" = "192.0.2.10" ] || fail "unexpected first auto IPv4"
-[ "${RESOLVED_OUTBOUND_SOURCE_IPS[1]}" = "192.0.2.11" ] || fail "unexpected second auto IPv4"
+assert_resolved "eth0" 0 true
 
 address_mode="single"
 resolve_outbound_settings "" ""
-assert_resolved "" 0
+assert_resolved "eth0" 0 true
 
-address_mode="multi"
-ipv6_mode="global"
+address_mode="ipv6-only"
 resolve_outbound_settings "" ""
-assert_resolved "" 0
-ipv6_mode="none"
+assert_resolved "eth0" 0 true
 
 route_mode="empty"
 address_mode="multi"
 resolve_outbound_settings "" ""
-assert_resolved "" 0
+assert_resolved "" 0 false
 
 address_mode="multi"
 resolve_outbound_settings "eth0" ""
-assert_resolved "eth0" 2
+assert_resolved "eth0" 0 true
 
 address_mode="single"
 resolve_outbound_settings "eth0" ""
-assert_resolved "eth0" 0
+assert_resolved "eth0" 0 true
 
 address_mode="ipv6-only"
 resolve_outbound_settings "eth0" ""
-assert_resolved "eth0" 0
-
-address_mode="multi"
-ipv6_mode="global"
-resolve_outbound_settings "eth0" ""
-assert_resolved "eth0" 0
-ipv6_mode="none"
+assert_resolved "eth0" 0 true
 
 address_mode="multi"
 resolve_outbound_settings "eth0" "192.0.2.10, 192.0.2.11"
-assert_resolved "eth0" 2
+assert_resolved "eth0" 2 false
+[ "${RESOLVED_OUTBOUND_SOURCE_IPS[0]}" = "192.0.2.10" ] || fail "unexpected first static IPv4"
+[ "${RESOLVED_OUTBOUND_SOURCE_IPS[1]}" = "192.0.2.11" ] || fail "unexpected second static IPv4"
 
 resolve_outbound_settings "eth0" "2001:db8::10"
-assert_resolved "eth0" 1
+assert_resolved "eth0" 1 false
 [ "${RESOLVED_OUTBOUND_SOURCE_IPS[0]}" = "2001:db8::10" ] || fail "unexpected IPv6 source"
 
 resolve_outbound_settings "auto" ""
-assert_resolved "auto" 0
+assert_resolved "auto" 0 false
 
 expect_failure "auto" "192.0.2.10"
 expect_failure "" "192.0.2.10"

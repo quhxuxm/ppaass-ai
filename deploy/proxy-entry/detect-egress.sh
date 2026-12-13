@@ -29,34 +29,6 @@ validate_interface_name() {
     fi
 }
 
-list_global_ipv4_addresses() {
-    local interface="${1:?interface is required}"
-    ip -o -4 addr show dev "$interface" scope global 2>/dev/null | awk '
-        {
-            for (field = 1; field <= NF; field += 1) {
-                if ($field == "inet") {
-                    split($(field + 1), address, "/")
-                    print address[1]
-                }
-            }
-        }
-    '
-}
-
-list_global_ipv6_addresses() {
-    local interface="${1:?interface is required}"
-    ip -o -6 addr show dev "$interface" scope global 2>/dev/null | awk '
-        {
-            for (field = 1; field <= NF; field += 1) {
-                if ($field == "inet6") {
-                    split($(field + 1), address, "/")
-                    print address[1]
-                }
-            }
-        }
-    '
-}
-
 interface_has_address() {
     local interface="${1:?interface is required}"
     local address="${2:?address is required}"
@@ -115,22 +87,23 @@ validate_source_address() {
     done
 }
 
-# 成功时写入两个全局变量：
+# 成功时写入三个全局变量：
 #   RESOLVED_OUTBOUND_INTERFACE
 #   RESOLVED_OUTBOUND_SOURCE_IPS
+#   RESOLVED_OUTBOUND_SOURCE_IPS_AUTO
 #
 # 规则：
-#   - 空接口 + 空源 IP：探测默认 IPv4 出口；仅当该网卡至少有两个全局 IPv4 且没有
-#     全局 IPv6 时启用池，避免默认选中 IPv4 后破坏 IPv6 目标连接。
+#   - 空接口 + 空源 IP：探测默认 IPv4 出口；找到后启用运行期自动源 IP 发现，
+#     之后网卡增删 IP 不需要重新部署。
 #   - 接口 auto + 空源 IP：只写 outbound_interface = "auto"，不启用源 IP 池。
-#   - 指定接口 + 空源 IP：仅当该网卡至少有两个全局 IPv4 且没有全局 IPv6 时组成池；
-#     其他情况只写接口，保留系统默认源地址选择。
-#   - 指定接口 + 指定源 IP：逐个校验源 IP 确实位于该网卡上。
+#   - 指定接口 + 空源 IP：校验网卡存在并启用运行期自动源 IP 发现。
+#   - 指定接口 + 指定源 IP：逐个校验源 IP 确实位于该网卡上，写入静态池。
 resolve_outbound_settings() {
     local requested_interface="${1:-}"
     local requested_sources="${2:-}"
     RESOLVED_OUTBOUND_INTERFACE=""
     RESOLVED_OUTBOUND_SOURCE_IPS=()
+    RESOLVED_OUTBOUND_SOURCE_IPS_AUTO=false
 
     if [ "$requested_interface" = "auto" ]; then
         if [ -n "$requested_sources" ]; then
@@ -142,7 +115,6 @@ resolve_outbound_settings() {
     fi
 
     local interface="$requested_interface"
-    local -a source_ips=()
     if [ -n "$requested_sources" ]; then
         if [ -z "$interface" ]; then
             echo "outbound_source_ips requires an explicit outbound_interface" >&2
@@ -154,6 +126,7 @@ resolve_outbound_settings() {
             return 2
         fi
         local normalized="${requested_sources//,/ }"
+        local -a source_ips=()
         read -r -a source_ips <<<"$normalized"
         if [ "${#source_ips[@]}" -eq 0 ]; then
             echo "outbound_source_ips must not be empty" >&2
@@ -186,38 +159,12 @@ resolve_outbound_settings() {
             echo "No default IPv4 route found; leaving outbound settings unset." >&2
             return 0
         fi
-        local global_ipv6
-        global_ipv6="$(list_global_ipv6_addresses "$interface")"
-        if [ -n "$global_ipv6" ]; then
-            echo "Default egress $interface has a global IPv6 address; leaving outbound settings unset to keep IPv6 targets working." >&2
-            return 0
-        fi
-        source_ips=()
-        while IFS= read -r address; do
-            [ -n "$address" ] && source_ips+=("$address")
-        done < <(list_global_ipv4_addresses "$interface")
-        if [ "${#source_ips[@]}" -lt 2 ]; then
-            echo "Default egress $interface has fewer than two global IPv4 addresses; leaving outbound settings unset." >&2
-            return 0
-        fi
-    else
-        validate_interface_name "$interface" || return 2
-        if ! interface_exists "$interface"; then
-            echo "Outbound interface does not exist on this Entry host: $interface" >&2
-            return 2
-        fi
-        local global_ipv6
-        global_ipv6="$(list_global_ipv6_addresses "$interface")"
-        source_ips=()
-        while IFS= read -r address; do
-            [ -n "$address" ] && source_ips+=("$address")
-        done < <(list_global_ipv4_addresses "$interface")
-        if [ "${#source_ips[@]}" -lt 2 ] || [ -n "$global_ipv6" ]; then
-            RESOLVED_OUTBOUND_INTERFACE="$interface"
-            return 0
-        fi
     fi
-
+    validate_interface_name "$interface" || return 2
+    if ! interface_exists "$interface"; then
+        echo "Outbound interface does not exist on this Entry host: $interface" >&2
+        return 2
+    fi
     RESOLVED_OUTBOUND_INTERFACE="$interface"
-    RESOLVED_OUTBOUND_SOURCE_IPS=("${source_ips[@]}")
+    RESOLVED_OUTBOUND_SOURCE_IPS_AUTO=true
 }

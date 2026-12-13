@@ -35,23 +35,6 @@ struct SourceCandidate {
     score: u8,
 }
 
-pub(super) fn validate_preferred_source(
-    allowed_sources: &[IpAddr],
-    preferred_source: Option<IpAddr>,
-) -> io::Result<Option<IpAddr>> {
-    let Some(ip) = preferred_source else {
-        return Ok(None);
-    };
-    if allowed_sources.contains(&ip) {
-        Ok(Some(ip))
-    } else {
-        Err(io::Error::new(
-            io::ErrorKind::PermissionDenied,
-            format!("选定的出站源 IP {ip} 不在 outbound_source_ips 配置中"),
-        ))
-    }
-}
-
 pub(super) fn interface_bind_addrs(
     interface: &str,
     dst: SocketAddr,
@@ -179,7 +162,17 @@ fn interface_bind_addrs_from_snapshot(
         return Err(io::Error::new(io::ErrorKind::AddrNotAvailable, message));
     }
 
-    if let Some(preferred) = preferred {
+    // 首选源 IP 只在地址族匹配时强制绑定；不匹配时回退到接口默认选源，
+    // 避免 Registry 默认第一个池地址导致 IPv4-only / IPv6-only 目标不可达。
+    if let Some(preferred) =
+        preferred.filter(|preferred| super::source_ip_matches_target_family(*preferred, dst.ip()))
+    {
+        tracing::debug!(
+            %preferred,
+            %dst,
+            %interface,
+            "使用用户选择的出站源 IP"
+        );
         let selected = candidates
             .into_iter()
             .find(|candidate| candidate.source.addr.ip() == preferred)
@@ -187,12 +180,18 @@ fn interface_bind_addrs_from_snapshot(
             .ok_or_else(|| {
                 io::Error::new(
                     io::ErrorKind::AddrNotAvailable,
-                    format!(
-                        "选定的出站源 IP {preferred} 不在网络设备 {interface} 上或与目标 {dst} 地址族不匹配"
-                    ),
+                    format!("选定的出站源 IP {preferred} 不在网络设备 {interface} 上"),
                 )
             })?;
         return Ok(vec![selected]);
+    }
+    if let Some(preferred) = preferred {
+        tracing::debug!(
+            %preferred,
+            %dst,
+            %interface,
+            "选定的出站源 IP 与目标地址族不匹配，回退到接口默认源地址"
+        );
     }
 
     // 分数越低越适合，优先使用同子网地址再尝试其他可达地址。

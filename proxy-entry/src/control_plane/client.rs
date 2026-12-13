@@ -16,6 +16,7 @@ use super::{AccessEventSink, authorization_store::AuthorizationStore};
 use crate::{
     config::ProxyConfig,
     error::{ProxyError, Result},
+    source_pool::SourceIpPool,
 };
 
 const MAX_CONTROL_TOKEN_BYTES: u64 = 512;
@@ -27,7 +28,7 @@ pub struct RemoteControlPlane {
     pub(super) token: Arc<str>,
     pub(super) entry_id: Arc<str>,
     pub(super) advertised_address: Arc<str>,
-    pub(super) outbound_source_ips: Arc<Vec<String>>,
+    pub(super) source_pool: Arc<SourceIpPool>,
     pub(super) request_timeout: Duration,
     pub(super) authorization_store: AuthorizationStore,
     pub(super) authorization_refresh: Mutex<()>,
@@ -41,6 +42,9 @@ impl RemoteControlPlane {
         let base_url = validate_registry_url(&config.registry_url)?;
         let token = load_control_token(Path::new(&config.registry_control_token_path))?;
         let timeout = Duration::from_secs(config.control_request_timeout_secs.clamp(1, 60));
+        let source_pool = SourceIpPool::from_config(config).map_err(|error| {
+            ProxyError::Configuration(format!("初始化出站源 IP 池失败：{error}"))
+        })?;
         let client = control_client_builder(timeout)
             .timeout(timeout)
             .build()
@@ -66,12 +70,16 @@ impl RemoteControlPlane {
             token: Arc::from(token),
             entry_id: Arc::from(config.entry_id.as_str()),
             advertised_address: Arc::from(advertised_address),
-            outbound_source_ips: Arc::new(config.outbound_source_ips.clone()),
+            source_pool,
             request_timeout: timeout,
             authorization_store,
             authorization_refresh: Mutex::new(()),
             last_event_id: AtomicU64::new(initial_revision),
         }))
+    }
+
+    pub(crate) fn source_pool(&self) -> Arc<SourceIpPool> {
+        self.source_pool.clone()
     }
 
     pub(super) fn endpoint(&self, path: &str) -> Result<Url> {

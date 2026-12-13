@@ -69,10 +69,10 @@ impl ProxyServer {
         let user_manager = Arc::new(UserManager::new(control_plane.clone()));
 
         // 出站状态在启动时构建；auto 模式会缓存初始路由表，并在默认路由不可用时刷新。
-        let egress_state = Arc::new(EgressState::with_source_ips(
+        let egress_state = Arc::new(EgressState::with_source_pool(
             config.outbound_interface.as_deref(),
             config.dns_upstream_addr.as_deref(),
-            &config.outbound_source_ips,
+            control_plane.source_pool(),
         )?);
 
         Ok(Self {

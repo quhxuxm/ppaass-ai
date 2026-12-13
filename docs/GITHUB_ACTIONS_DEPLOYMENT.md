@@ -170,8 +170,8 @@ Environment 中。建议把生产凭据放在 Environment 内并启用审批保�
 | Variable | 默认值 | 约束 |
 | --- | --- | --- |
 | `ENTRY_PRODUCTION_RUNTIME_ROOT` | `/opt/ppaass-entry` | 必须位于 `/opt` 或 `/srv` 下 |
-| `ENTRY_PRODUCTION_OUTBOUND_INTERFACE` | 空（自动探测） | 现有网卡名，或 `auto`；`auto` 表示不启用源 IP 池 |
-| `ENTRY_PRODUCTION_OUTBOUND_SOURCE_IPS` | 空（按主机自动） | 逗号分隔 IP；非空时必须同时指定明确接口，且地址已绑定到该接口 |
+| `ENTRY_PRODUCTION_OUTBOUND_INTERFACE` | 空（自动探测默认 IPv4 出口） | 现有网卡名，或 `auto`；`auto` 表示不启用源 IP 池 |
+| `ENTRY_PRODUCTION_OUTBOUND_SOURCE_IPS` | 空（运行期自动发现） | 逗号分隔静态 IP；非空时必须同时指定明确接口，且地址已绑定到该接口 |
 
 ## 5. Registry 远端安装方案
 
@@ -247,22 +247,22 @@ Entry 随后由后台任务自行连接 Registry，完成注册、授权快照�
 维护窗口内发布 Entry 是允许的，但最终验收必须检查 Entry 是否已在 Registry 中恢复在线。
 
 安装器会在写配置前探测 Entry 主机的默认 IPv4 出口，并据此决定
-`outbound_interface` / `outbound_source_ips`：
+`outbound_interface` / `outbound_source_ips` / `outbound_source_ips_auto`：
 
-- 两个可选变量都为空时，仅当默认出口网卡有至少两个全局 IPv4 地址、且没有全局 IPv6
-  地址，才自动写入该接口和这些地址组成的源 IP 池；其他情况保持系统默认路由。存在全局
-  IPv6 时跳过自动池，是因为当前“每 Entry 一个选中源 IP”会固定地址族，自动选 IPv4 会
-  破坏 IPv6 目标连接；需要多 IPv4 时请显式设置接口和源 IP。
-- 指定接口但未指定源 IP 时，仅在该网卡有至少两个全局 IPv4、且没有全局 IPv6 时自动
-  组成池；其他情况只写接口，保留系统默认源地址选择。
+- 两个可选变量都为空时，安装器找到默认 IPv4 出口后写入具体网卡，并启用
+  `outbound_source_ips_auto = true`。Entry 启动后每 30 秒重新扫描该网卡，自动注册
+  当前可用源 IP；之后在主机上增删 IP 不需要重新部署或重启。
+- 指定接口但未指定源 IP 时，安装器只校验网卡存在，并同样启用自动发现。
 - 显式指定源 IP 时，安装器要求同时指定接口，并逐个确认地址确实绑定在该网卡上；重复、
-  回环、链路本地或不可用地址会使部署失败。
+  回环、链路本地或不可用地址会使部署失败。静态池不会自动增删地址。
 - 设置 `ENTRY_PRODUCTION_OUTBOUND_INTERFACE=auto` 且不设置源 IP 时，只写入
-  `outbound_interface = "auto"`，用于 Entry 与启用 TUN 的 Agent 同机运行的场景。
+  `outbound_interface = "auto"`，不启用源 IP 池；自动池要求明确网卡名。
+- 自动池会同时收集 IPv4 与 IPv6，并在连接时对目标地址族做回退：用户选中的源 IP 与
+  目标地址族不匹配时，使用该网卡上同地址族的默认源地址，避免破坏另一族目标连接。
 
-自动探测只收集默认出口网卡上的全局 IPv4，并依赖 `iproute2` 的 `ip` 命令；安装器会在
-启动前检查该命令。若需要指定其他网卡、单个强制源地址或 IPv6 源地址，请显式设置上述两个
-变量；安装器不会猜测多个网卡之间的流量分配。
+自动探测依赖 `iproute2` 的 `ip` 命令；安装器会在启动前检查该命令。运行期扫描由 Entry
+自身完成，不再依赖部署脚本。若需要固定单个源地址、指定 IPv6 地址或限制候选集合，请显式
+设置上述两个变量；安装器不会猜测多个网卡之间的流量分配。
 
 ## 7. 持久化、版本保留与回滚边界
 
