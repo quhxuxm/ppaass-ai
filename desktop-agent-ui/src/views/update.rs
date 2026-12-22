@@ -193,7 +193,7 @@ pub fn update_section() -> Element {
                 }
                 i { class: dot_class }
             }
-            dl { class: "topbar-runtime-facts",
+            dl { class: "topbar-update-meta",
                 div {
                     dt { "当前版本" }
                     dd { {format!("v{}", status.current_version)} }

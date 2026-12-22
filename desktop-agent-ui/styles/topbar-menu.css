@@ -1,0 +1,289 @@
+/* Responsive two-column "More" menu used by the desktop topbar. */
+.topbar-more-panel {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 12px;
+  width: min(720px, calc(100vw - 48px));
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--app-border-soft) 90%, transparent);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--app-bg) 46%, var(--app-surface));
+  box-shadow: 0 24px 56px rgba(18, 27, 45, 0.2);
+  max-height: calc(100vh - 112px);
+  overflow: auto;
+  backdrop-filter: blur(18px);
+}
+
+.topbar-menu-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.topbar-menu-col > .topbar-more-section {
+  flex: 1 1 auto;
+}
+
+.topbar-more-section {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  min-width: 0;
+  padding: 13px;
+  border: 1px solid var(--app-border-soft);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--app-surface) 94%, transparent);
+  box-shadow: 0 2px 7px rgba(31, 41, 55, 0.03);
+}
+
+.topbar-more-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.topbar-more-heading > div {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.topbar-more-heading strong {
+  color: var(--app-text);
+  font-size: 13px;
+}
+
+.topbar-more-heading span {
+  color: var(--app-text-muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.topbar-more-heading > i {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  margin-top: 4px;
+  border-radius: 50%;
+  background: var(--app-success);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--app-success) 12%, transparent);
+}
+
+.topbar-more-heading > i.dirty {
+  background: var(--app-warning);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--app-warning) 14%, transparent);
+}
+
+.topbar-runtime-info .topbar-more-heading > i {
+  background: var(--app-text-muted);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--app-text-muted) 12%, transparent);
+}
+
+.topbar-runtime-info .topbar-more-heading > i.running {
+  background: var(--app-success);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--app-success) 12%, transparent);
+}
+
+.topbar-runtime-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.topbar-runtime-facts > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--app-border-soft);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--app-muted-surface) 62%, transparent);
+}
+
+.topbar-runtime-facts > div.wide {
+  grid-column: 1 / -1;
+  grid-template-columns: 78px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding-block: 7px;
+}
+
+.topbar-runtime-facts dt {
+  color: var(--app-text-muted);
+  font-size: 10px;
+}
+
+.topbar-runtime-facts dd {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--app-text);
+  font-size: 11.5px;
+  font-weight: 750;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topbar-runtime-facts > div.wide dd {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 10.5px;
+  font-weight: 650;
+}
+
+.topbar-runtime-facts dd.running {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  color: var(--app-success);
+}
+
+.topbar-runtime-facts dd.running::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--app-success);
+  content: "";
+}
+
+.topbar-config-actions {
+  display: grid;
+  gap: 7px;
+}
+
+.topbar-config-primary {
+  display: grid;
+}
+
+.topbar-config-primary .p-button {
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  padding-block: 6px;
+  font-size: 11.5px;
+}
+
+.topbar-config-secondary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding-top: 7px;
+  border-top: 1px solid var(--app-border-soft);
+}
+
+.topbar-config-secondary .p-button {
+  min-width: 0;
+  min-height: 32px;
+  padding: 5px 6px;
+  font-size: 11px;
+}
+
+.topbar-settings-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.topbar-settings-fields .theme-picker {
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  gap: 7px;
+  padding: 0 8px 0 10px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--app-muted-surface) 45%, var(--app-surface));
+}
+
+.topbar-settings-fields .theme-picker > .app-icon {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+}
+
+.topbar-settings-fields .theme-picker-dot {
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--app-primary);
+}
+
+.topbar-settings-fields .theme-picker:focus-within {
+  border-color: var(--interaction-focus, var(--app-primary));
+}
+
+.topbar-settings-fields .theme-picker .p-select {
+  width: auto;
+  min-width: 0;
+  height: 100%;
+  flex: 1 1 auto;
+  align-items: center;
+  border: 0;
+  background: transparent;
+}
+
+.topbar-settings-fields .theme-picker .p-select-label {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  padding: 0 2px 0 0;
+  font-size: 11.5px;
+  font-weight: 650;
+  line-height: 1;
+}
+
+.topbar-settings-fields .theme-picker .p-select-dropdown {
+  width: 20px;
+}
+
+.topbar-settings-fields .theme-picker .p-select-dropdown .app-icon {
+  width: 13px;
+  height: 13px;
+}
+
+
+.topbar-runtime-facts {
+  border: 0;
+  background: transparent;
+}
+
+html[data-color-theme] .topbar-more-panel {
+  background: var(--palette-control);
+  border-color: var(--palette-border);
+  box-shadow: var(--palette-overlay-shadow);
+}
+
+html[data-color-theme] .topbar-more-panel .topbar-more-section {
+  background: var(--palette-surface);
+  border-color: var(--palette-border);
+  box-shadow: none;
+}
+
+html[data-color-theme] .topbar-more-panel .topbar-runtime-facts {
+  border: 0;
+  background: transparent;
+}
+
+html[data-color-theme] .topbar-more-panel .topbar-runtime-facts > div {
+  background: var(--palette-control);
+  border-color: var(--palette-border);
+}
+
+html[data-color-theme] .topbar-settings-fields .theme-picker .p-select:enabled:is(:hover, .p-select-open) {
+  background: transparent;
+}
+
+@media (max-width: 1080px) {
+  .topbar-more-panel {
+    grid-template-columns: minmax(0, 1fr);
+    width: min(420px, calc(100vw - 48px));
+  }
+}

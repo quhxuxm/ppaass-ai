@@ -143,23 +143,59 @@
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--app-coral) 14%, transparent);
 }
 
+.topbar-update-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 0;
+  color: var(--app-text-muted);
+  font-size: 10.5px;
+}
+
+.topbar-update-meta > div {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  min-width: 0;
+}
+
+.topbar-update-meta dt {
+  margin: 0;
+  color: var(--app-text-muted);
+  font-size: 10.5px;
+}
+
+.topbar-update-meta dd {
+  margin: 0;
+  color: var(--app-text);
+  font-size: 11.5px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
 .update-panel-error {
   margin: 0;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--app-coral) 24%, var(--app-border-soft));
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--app-coral) 5%, var(--app-surface));
   color: var(--app-coral);
-  font-size: 11px;
-  line-height: 1.5;
+  font-size: 10.5px;
+  line-height: 1.45;
   overflow-wrap: anywhere;
 }
 
 .topbar-update-actions {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+  gap: 7px;
 }
 
 .topbar-update-actions .p-button {
   min-width: 0;
-  padding-inline: 10px;
+  min-height: 34px;
+  padding: 6px 10px;
   font-size: 11px;
 }
 
@@ -167,8 +203,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding-top: 10px;
+  gap: 10px;
+  padding-top: 9px;
   border-top: 1px solid var(--app-border-soft);
 }
 
@@ -179,12 +215,12 @@
 
 .update-auto-install strong {
   color: var(--app-text);
-  font-size: 12px;
+  font-size: 11.5px;
 }
 
 .update-auto-install span {
   color: var(--app-text-muted);
-  font-size: 11px;
+  font-size: 10.5px;
 }
 
 @media (max-width: 760px) {
