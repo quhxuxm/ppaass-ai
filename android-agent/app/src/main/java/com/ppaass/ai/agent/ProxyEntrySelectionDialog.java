@@ -47,11 +47,8 @@ final class ProxyEntrySelectionDialog {
                 return;
             }
             adapter.togglePendingId(entry.id);
-            Button confirm = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-            if (confirm != null) {
-                confirm.setEnabled(adapter.hasChanges());
-            }
         });
+        adapter.setOnChangeListener(() -> updateConfirm(dialog, adapter));
         dialog.setOnShowListener(ignored -> configureDialog(
                 host,
                 dialog,
@@ -60,6 +57,13 @@ final class ProxyEntrySelectionDialog {
                 summary,
                 action));
         dialog.show();
+    }
+
+    private static void updateConfirm(AlertDialog dialog, ProxyEntryAdapter adapter) {
+        Button confirm = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+        if (confirm != null) {
+            confirm.setEnabled(adapter.hasChanges());
+        }
     }
 
     private static ListView buildList(

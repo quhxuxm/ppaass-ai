@@ -1,3 +1,4 @@
+use crate::source_pool::interface_owns_address;
 use arc_swap::ArcSwapOption;
 use if_addrs::{IfAddr, Ifv4Addr, Ifv6Addr, Interface, get_if_addrs};
 use parking_lot::Mutex;
@@ -38,13 +39,14 @@ struct SourceCandidate {
 pub(super) fn interface_bind_addrs(
     interface: &str,
     dst: SocketAddr,
+    preferred: Option<IpAddr>,
 ) -> io::Result<Vec<BoundSource>> {
     let interfaces = cached_if_addrs()?;
-    match interface_bind_addrs_from_snapshot(interface, dst, &interfaces) {
+    match interface_bind_addrs_from_snapshot(interface, dst, &interfaces, preferred) {
         Ok(sources) => Ok(sources),
         Err(err) if should_refresh_if_addrs(&err) => {
             let interfaces = refresh_if_addrs()?;
-            interface_bind_addrs_from_snapshot(interface, dst, &interfaces)
+            interface_bind_addrs_from_snapshot(interface, dst, &interfaces, preferred)
         }
         Err(err) => Err(err),
     }
@@ -93,6 +95,7 @@ fn interface_bind_addrs_from_snapshot(
     interface: &str,
     dst: SocketAddr,
     interfaces: &[Interface],
+    preferred: Option<IpAddr>,
 ) -> io::Result<Vec<BoundSource>> {
     // 遍历系统网卡地址，找出指定设备上能连接目标地址族的本地源地址。
     let mut interface_exists = false;
@@ -101,7 +104,7 @@ fn interface_bind_addrs_from_snapshot(
 
     for iface in interfaces {
         // 只处理用户配置或 auto 选中的那一块网卡。
-        if iface.name.as_str() != interface {
+        if !interface_owns_address(interface, iface) {
             continue;
         }
 
@@ -158,6 +161,38 @@ fn interface_bind_addrs_from_snapshot(
         };
 
         return Err(io::Error::new(io::ErrorKind::AddrNotAvailable, message));
+    }
+
+    // 首选源 IP 只在地址族匹配时强制绑定；不匹配时回退到接口默认选源，
+    // 避免 Registry 默认第一个池地址导致 IPv4-only / IPv6-only 目标不可达。
+    if let Some(preferred) =
+        preferred.filter(|preferred| super::source_ip_matches_target_family(*preferred, dst.ip()))
+    {
+        tracing::debug!(
+            %preferred,
+            %dst,
+            %interface,
+            "使用用户选择的出站源 IP"
+        );
+        let selected = candidates
+            .into_iter()
+            .find(|candidate| candidate.source.addr.ip() == preferred)
+            .map(|candidate| candidate.source)
+            .ok_or_else(|| {
+                io::Error::new(
+                    io::ErrorKind::AddrNotAvailable,
+                    format!("选定的出站源 IP {preferred} 不在网络设备 {interface} 上"),
+                )
+            })?;
+        return Ok(vec![selected]);
+    }
+    if let Some(preferred) = preferred {
+        tracing::debug!(
+            %preferred,
+            %dst,
+            %interface,
+            "选定的出站源 IP 与目标地址族不匹配，回退到接口默认源地址"
+        );
     }
 
     // 分数越低越适合，优先使用同子网地址再尝试其他可达地址。

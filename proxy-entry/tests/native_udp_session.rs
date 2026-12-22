@@ -38,6 +38,7 @@ fn test_user(
         permissions: permissions.into_iter().map(str::to_string).collect(),
         enabled,
         key_version: Some(key_version),
+        outbound_source_ip: None,
     }
 }
 
@@ -59,6 +60,7 @@ fn session_context(
         authenticated_public_key_pem: "unused".to_string(),
         authenticated_key_version: None,
         expires_at,
+        outbound_source_ip: None,
     }
 }
 

@@ -19,6 +19,8 @@ pub fn app() -> Element {
             let locale = i18n::load_locale();
             i18n::install_i18n();
             state.locale.set(locale);
+            state.update_auto_install.set(desktop::load_auto_install());
+            desktop::start_update_polling(state);
             auth_actions::refresh_auth(state).await;
             if state.phase.get_untracked() == AuthPhase::Authenticated {
                 desktop::boot(state).await;

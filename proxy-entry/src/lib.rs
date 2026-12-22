@@ -9,14 +9,17 @@ pub mod control_plane;
 pub mod error;
 pub mod native_udp;
 pub mod server;
+pub mod source_pool;
 pub mod user_manager;
 
 use crate::config::ProxyConfig;
 use crate::server::ProxyServer;
+use crate::source_pool::interface_owns_address;
 use anyhow::{Result, anyhow};
 use common::{init_tracing, panic_payload_message};
 use futures::FutureExt;
 use std::collections::BTreeSet;
+use std::net::IpAddr;
 use std::panic::AssertUnwindSafe;
 use std::time::Duration;
 use tracing::{error, info, warn};
@@ -32,6 +35,7 @@ pub fn run(config: ProxyConfig) -> Result<()> {
         &config.log_level,
     );
     validate_outbound_interface(&config)?;
+    validate_outbound_source_ips(&config)?;
 
     let mut runtime_builder = tokio::runtime::Builder::new_multi_thread();
     runtime_builder.thread_stack_size(config.async_runtime_stack_size_mb * 1024 * 1024);
@@ -91,6 +95,25 @@ fn log_startup_configuration(config: &ProxyConfig) {
             .filter(|name| !name.trim().is_empty())
             .unwrap_or("默认路由")
     );
+    if config.outbound_source_ips_auto {
+        info!(
+            "出站源 IP 池：自动发现（网卡 {}）",
+            config
+                .outbound_interface
+                .as_deref()
+                .map(str::trim)
+                .filter(|name| !name.is_empty())
+                .unwrap_or("<未配置>")
+        );
+    } else if config
+        .outbound_source_ips
+        .iter()
+        .all(|source_ip| source_ip.trim().is_empty())
+    {
+        info!("出站源 IP 池：未配置（使用自动源地址选择）");
+    } else {
+        info!("出站源 IP 池：{}", config.outbound_source_ips.join(", "));
+    }
     info!("Proxy Entry 实例：{}", config.entry_id);
     info!("Proxy Entry 公网地址：{}", config.advertised_address);
     info!("Registry 地址：{}", config.registry_url);
@@ -110,22 +133,26 @@ fn validate_outbound_interface(config: &ProxyConfig) -> Result<()> {
         info!("自动绑定出站网络设备：{}", interface);
         return Ok(());
     }
-    let interfaces = if_addrs::get_if_addrs()
-        .map_err(|e| anyhow!("读取本机网络设备列表失败：{e}"))?
-        .into_iter()
-        .map(|iface| iface.name)
+    let interfaces =
+        if_addrs::get_if_addrs().map_err(|e| anyhow!("读取本机网络设备列表失败：{e}"))?;
+    let names = interfaces
+        .iter()
+        .map(|iface| iface.name.as_str())
         .collect::<BTreeSet<_>>();
     info!(
         "本机网络设备列表：{}",
-        interfaces.iter().cloned().collect::<Vec<_>>().join(", ")
+        names.iter().copied().collect::<Vec<_>>().join(", ")
     );
-    if interfaces.contains(interface) {
+    if interfaces
+        .iter()
+        .any(|iface| interface_owns_address(interface, iface))
+    {
         return Ok(());
     }
-    let available = if interfaces.is_empty() {
+    let available = if names.is_empty() {
         "<未发现可用网络设备>".to_string()
     } else {
-        interfaces.into_iter().collect::<Vec<_>>().join(", ")
+        names.into_iter().collect::<Vec<_>>().join(", ")
     };
 
     Err(anyhow!(
@@ -133,4 +160,99 @@ fn validate_outbound_interface(config: &ProxyConfig) -> Result<()> {
          改为当前机器上的设备名，或设置 outbound_interface = \"auto\" 自动绑定原始默认路由设备。\
          可用设备：{available}"
     ))
+}
+
+fn validate_outbound_source_ips(config: &ProxyConfig) -> Result<()> {
+    let pool = config
+        .outbound_source_ips
+        .iter()
+        .map(|ip| ip.trim())
+        .filter(|ip| !ip.is_empty())
+        .collect::<Vec<_>>();
+    if config.outbound_source_ips_auto {
+        if !pool.is_empty() {
+            return Err(anyhow!(
+                "outbound_source_ips_auto 不能与 outbound_source_ips 同时配置"
+            ));
+        }
+        let interface = config
+            .outbound_interface
+            .as_deref()
+            .map(str::trim)
+            .filter(|name| !name.is_empty())
+            .ok_or_else(|| {
+                anyhow!("配置 outbound_source_ips_auto 时必须同时指定明确的 outbound_interface")
+            })?;
+        if interface.eq_ignore_ascii_case("auto") {
+            return Err(anyhow!(
+                "配置 outbound_source_ips_auto 时不支持 outbound_interface = \"auto\"，请指定明确网卡名"
+            ));
+        }
+        return Ok(());
+    }
+    if pool.is_empty() {
+        return Ok(());
+    }
+
+    let interface = config
+        .outbound_interface
+        .as_deref()
+        .map(str::trim)
+        .filter(|name| !name.is_empty())
+        .ok_or_else(|| {
+            anyhow!("配置 outbound_source_ips 时必须同时指定明确的 outbound_interface")
+        })?;
+    if interface.eq_ignore_ascii_case("auto") {
+        return Err(anyhow!(
+            "配置 outbound_source_ips 时不支持 outbound_interface = \"auto\"，请指定明确网卡名"
+        ));
+    }
+
+    let interfaces =
+        if_addrs::get_if_addrs().map_err(|e| anyhow!("读取本机网络设备列表失败：{e}"))?;
+    let assigned = interfaces
+        .iter()
+        .filter(|iface| interface_owns_address(interface, iface))
+        .filter_map(|iface| match &iface.addr {
+            if_addrs::IfAddr::V4(addr) => Some(IpAddr::V4(addr.ip)),
+            if_addrs::IfAddr::V6(addr) => Some(IpAddr::V6(addr.ip)),
+        })
+        .collect::<BTreeSet<_>>();
+    if assigned.is_empty() {
+        return Err(anyhow!(
+            "出站网络设备 {interface} 不存在或没有可用地址，无法配置出站源 IP 池"
+        ));
+    }
+
+    let mut seen = BTreeSet::new();
+    for raw in pool {
+        let ip = raw
+            .parse::<IpAddr>()
+            .map_err(|_| anyhow!("出站源 IP 不是合法地址：{raw}"))?;
+        if ip.is_unspecified() || ip.is_loopback() || ip.is_multicast() {
+            return Err(anyhow!("出站源 IP 不能是未指定、回环或组播地址：{raw}"));
+        }
+        if match ip {
+            IpAddr::V4(ip) => ip.is_link_local(),
+            IpAddr::V6(ip) => ip.is_unicast_link_local(),
+        } {
+            return Err(anyhow!("出站源 IP 不能是链路本地地址：{raw}"));
+        }
+        if !assigned.contains(&ip) {
+            return Err(anyhow!(
+                "出站源 IP {raw} 不在网络设备 {interface} 上。请先在系统中添加该地址"
+            ));
+        }
+        if !seen.insert(ip) {
+            return Err(anyhow!("出站源 IP 池包含重复地址：{raw}"));
+        }
+        if seen.len() > proxy_control_protocol::MAX_OUTBOUND_SOURCE_IPS {
+            return Err(anyhow!(
+                "出站源 IP 池不能超过 {} 个地址",
+                proxy_control_protocol::MAX_OUTBOUND_SOURCE_IPS
+            ));
+        }
+    }
+
+    Ok(())
 }

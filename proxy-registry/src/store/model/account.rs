@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
 use super::{NewUser, ProxyAddress, UserRecord};
@@ -82,6 +84,10 @@ pub struct ManagedUser {
     /// 用户在获得自选 Entry 权限后持久化的偏好。权限被收回时该值
     /// 保留但不生效，Agent 会立即回退到管理员分配的地址。
     pub selected_proxy_addresses: Vec<ProxyAddress>,
+    /// Entry 的可用出口 IP 池，按 proxy_address_id 索引。
+    pub proxy_entry_source_ips: BTreeMap<String, Vec<String>>,
+    /// 用户按账号 + Entry 保存的出口 IP 选择。
+    pub selected_proxy_entry_source_ips: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]

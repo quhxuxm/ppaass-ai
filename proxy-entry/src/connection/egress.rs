@@ -7,22 +7,25 @@
 mod auto;
 mod bind;
 mod dns_resolver;
+mod retry;
 mod route_guard;
 mod source;
 mod stream;
 mod udp_socket;
 
+use crate::source_pool::SourceIpPool;
 use auto::AutoInterfaceSelector;
 pub use auto::{default_route, should_refresh_routes};
 use bind::bind_socket_to_interface;
 pub use dns_resolver::{ExplicitDnsResolver, parse_response, parse_upstream};
+use retry::{connect_tcp_default_resolved_with_retry, connect_tcp_default_with_retry};
 use route_guard::TargetRouteGuard;
 use socket2::{Domain, Protocol, SockAddr, SockRef, Socket, Type};
 use source::{BoundSource, interface_bind_addrs};
 use std::borrow::Cow;
 use std::io;
 use std::net::{IpAddr, SocketAddr};
-use std::time::{Duration, Instant};
+use std::sync::Arc;
 pub use stream::EgressTcpStream;
 use tokio::net::{TcpSocket, TcpStream, UdpSocket};
 pub use udp_socket::split_domain_target;
@@ -36,15 +39,13 @@ use udp_socket::{
 // 容易过早限制 TCP 窗口；1MB 与 Android agent 侧保持一致，能给 HLS burst 留出余量。
 const PROXY_EGRESS_TCP_BUFFER_SIZE: usize = 1024 * 1024;
 const PROXY_EGRESS_UDP_BUFFER_SIZE: usize = 1024 * 1024;
-const PROXY_EGRESS_TCP_ADDR_RETRY_DEADLINE: Duration = Duration::from_secs(18);
-const PROXY_EGRESS_TCP_ADDR_RETRY_INITIAL_DELAY: Duration = Duration::from_millis(10);
-const PROXY_EGRESS_TCP_ADDR_RETRY_MAX_DELAY: Duration = Duration::from_millis(250);
-
 pub struct EgressState {
     // None 表示完全交给系统默认路由；Some 表示需要做接口/源地址绑定。
     interface: Option<InterfaceSelection>,
     // 配置 dns_upstream_addr 后，普通域名目标也通过该上游显式解析。
     dns_resolver: Option<ExplicitDnsResolver>,
+    // Entry 的出站源 IP 池；静态配置或运行期自动发现。
+    source_pool: Arc<SourceIpPool>,
 }
 
 enum InterfaceSelection {
@@ -56,6 +57,23 @@ enum InterfaceSelection {
 
 impl EgressState {
     pub fn new(interface: Option<&str>, dns_upstream_addr: Option<&str>) -> io::Result<Self> {
+        Self::with_source_ips(interface, dns_upstream_addr, &[])
+    }
+
+    pub fn with_source_ips(
+        interface: Option<&str>,
+        dns_upstream_addr: Option<&str>,
+        source_ips: &[String],
+    ) -> io::Result<Self> {
+        let source_pool = SourceIpPool::from_strings(source_ips)?;
+        Self::with_source_pool(interface, dns_upstream_addr, source_pool)
+    }
+
+    pub fn with_source_pool(
+        interface: Option<&str>,
+        dns_upstream_addr: Option<&str>,
+        source_pool: Arc<SourceIpPool>,
+    ) -> io::Result<Self> {
         // 启动阶段解析出站设备配置；auto 模式会读取初始路由表并在失效时刷新。
         let interface = match normalize_interface(interface) {
             Some(interface) if auto::is_auto_interface(interface) => {
@@ -65,16 +83,48 @@ impl EgressState {
             None => None,
         };
         let dns_resolver = ExplicitDnsResolver::from_config(dns_upstream_addr)?;
-
         Ok(Self {
             interface,
             dns_resolver,
+            source_pool,
         })
     }
 
+    fn validate_preferred_source(
+        &self,
+        preferred_source: Option<IpAddr>,
+    ) -> io::Result<Option<IpAddr>> {
+        let Some(ip) = preferred_source else {
+            return Ok(None);
+        };
+        if self.source_pool.contains(ip) {
+            Ok(Some(ip))
+        } else {
+            Err(io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                format!("选定的出站源 IP {ip} 不在 Entry 的出站源 IP 池中"),
+            ))
+        }
+    }
+
     pub async fn connect_tcp(&self, target_addr: &str) -> io::Result<EgressTcpStream> {
+        self.connect_tcp_from(target_addr, None).await
+    }
+
+    pub async fn connect_tcp_from(
+        &self,
+        target_addr: &str,
+        preferred_source: Option<IpAddr>,
+    ) -> io::Result<EgressTcpStream> {
+        let preferred_source = self.validate_preferred_source(preferred_source)?;
         // 两项都未配置时保持原有系统 resolver + 默认路由行为。
         if self.interface.is_none() && self.dns_resolver.is_none() {
+            if preferred_source.is_some() {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "配置出站源 IP 时必须指定 outbound_interface",
+                ));
+            }
             let stream = connect_tcp_default_with_retry(target_addr).await?;
             tune_egress_tcp_stream(&stream, "默认出站 TCP 连接");
             return Ok(EgressTcpStream::new(stream, None));
@@ -82,28 +132,55 @@ impl EgressState {
 
         let destinations = self.resolve_target(target_addr).await?;
         if self.interface.is_none() {
+            if preferred_source.is_some() {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "配置出站源 IP 时必须指定 outbound_interface",
+                ));
+            }
             let stream = connect_tcp_default_resolved_with_retry(&destinations).await?;
             tune_egress_tcp_stream(&stream, "显式解析出站 TCP 连接");
             return Ok(EgressTcpStream::new(stream, None));
         }
 
         // 指定设备或 auto 模式需要按目标地址族选择可用源地址后再连接。
-        connect_tcp_with_interface(&destinations, self).await
+        connect_tcp_with_interface(&destinations, self, preferred_source).await
     }
 
     pub async fn connect_udp(&self, target_addr: &str) -> io::Result<UdpSocket> {
+        self.connect_udp_from(target_addr, None).await
+    }
+
+    pub async fn connect_udp_from(
+        &self,
+        target_addr: &str,
+        preferred_source: Option<IpAddr>,
+    ) -> io::Result<UdpSocket> {
+        let preferred_source = self.validate_preferred_source(preferred_source)?;
         // 两项都未配置时保留原来的系统 resolver 路径。
         if self.interface.is_none() && self.dns_resolver.is_none() {
+            if preferred_source.is_some() {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "配置出站源 IP 时必须指定 outbound_interface",
+                ));
+            }
             return connect_udp_default(target_addr).await;
         }
 
         let destinations = self.resolve_target(target_addr).await?;
         if self.interface.is_none() {
+            if preferred_source.is_some() {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "配置出站源 IP 时必须指定 outbound_interface",
+                ));
+            }
             return connect_udp_default_resolved(&destinations).await;
         }
 
         // 指定设备或 auto 模式复用同一套出站设备选择逻辑。
-        connect_udp_with_interface(&destinations, self).await
+        connect_udp_with_interface(&destinations, self, preferred_source).await
     }
 
     fn interface_for_dst(&self, dst: SocketAddr) -> io::Result<Cow<'_, str>> {
@@ -144,12 +221,27 @@ impl EgressState {
     }
 
     pub(super) async fn connect_udp_resolved_addr(&self, dst: SocketAddr) -> io::Result<UdpSocket> {
+        self.connect_udp_resolved_addr_from(dst, None).await
+    }
+
+    async fn connect_udp_resolved_addr_from(
+        &self,
+        dst: SocketAddr,
+        preferred_source: Option<IpAddr>,
+    ) -> io::Result<UdpSocket> {
+        let preferred_source = self.validate_preferred_source(preferred_source)?;
         if self.interface.is_none() {
+            if preferred_source.is_some() {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "配置出站源 IP 时必须指定 outbound_interface",
+                ));
+            }
             return connect_udp_default_addr(dst).await;
         }
 
         let interface = self.interface_for_dst(dst)?;
-        let sources = interface_bind_addrs(&interface, dst)?;
+        let sources = interface_bind_addrs(&interface, dst, preferred_source)?;
         let mut last_error = None;
         for source in sources {
             match connect_udp_addr(dst, &interface, source).await {
@@ -172,8 +264,15 @@ impl EgressState {
 async fn connect_tcp_with_interface(
     destinations: &[SocketAddr],
     egress_state: &EgressState,
+    preferred_source: Option<IpAddr>,
 ) -> io::Result<EgressTcpStream> {
     if egress_state.interface.is_none() {
+        if preferred_source.is_some() {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "配置出站源 IP 时必须指定 outbound_interface",
+            ));
+        }
         let stream = connect_tcp_default_resolved_with_retry(destinations).await?;
         tune_egress_tcp_stream(&stream, "默认出站 TCP 连接");
         return Ok(EgressTcpStream::new(stream, None));
@@ -191,7 +290,7 @@ async fn connect_tcp_with_interface(
             }
         };
         // 再从该设备上挑选与目标地址族匹配的本地源地址。
-        let sources = match interface_bind_addrs(&interface, dst) {
+        let sources = match interface_bind_addrs(&interface, dst, preferred_source) {
             Ok(sources) => sources,
             Err(err) => {
                 last_error = Some(err);
@@ -216,8 +315,15 @@ async fn connect_tcp_with_interface(
 async fn connect_udp_with_interface(
     destinations: &[SocketAddr],
     egress_state: &EgressState,
+    preferred_source: Option<IpAddr>,
 ) -> io::Result<UdpSocket> {
     if egress_state.interface.is_none() {
+        if preferred_source.is_some() {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "配置出站源 IP 时必须指定 outbound_interface",
+            ));
+        }
         return connect_udp_default_resolved(destinations).await;
     }
 
@@ -225,7 +331,10 @@ async fn connect_udp_with_interface(
     for &dst in destinations {
         // UDP 也遍历所有解析结果；只有成功 bind + connect 的 socket 才会返回给 relay。
         // UDP 与 TCP 使用相同的出口设备选择，确保两种协议路径一致。
-        match egress_state.connect_udp_resolved_addr(dst).await {
+        match egress_state
+            .connect_udp_resolved_addr_from(dst, preferred_source)
+            .await
+        {
             Ok(socket) => return Ok(socket),
             Err(err) => {
                 last_error = Some(err);
@@ -234,57 +343,6 @@ async fn connect_udp_with_interface(
     }
 
     Err(last_error.unwrap_or_else(|| io::Error::other("所有目标地址连接失败")))
-}
-
-async fn connect_tcp_default_with_retry(target_addr: &str) -> io::Result<TcpStream> {
-    let started = Instant::now();
-    let mut delay = PROXY_EGRESS_TCP_ADDR_RETRY_INITIAL_DELAY;
-
-    loop {
-        match TcpStream::connect(target_addr).await {
-            Ok(stream) => return Ok(stream),
-            Err(err)
-                if is_transient_addr_not_available(&err)
-                    && started.elapsed() + delay < PROXY_EGRESS_TCP_ADDR_RETRY_DEADLINE =>
-            {
-                tokio::time::sleep(delay).await;
-                delay = (delay * 2).min(PROXY_EGRESS_TCP_ADDR_RETRY_MAX_DELAY);
-            }
-            Err(err) => return Err(err),
-        }
-    }
-}
-
-async fn connect_tcp_default_resolved_with_retry(
-    destinations: &[SocketAddr],
-) -> io::Result<TcpStream> {
-    let mut last_error = None;
-    for &dst in destinations {
-        let started = Instant::now();
-        let mut delay = PROXY_EGRESS_TCP_ADDR_RETRY_INITIAL_DELAY;
-        loop {
-            match TcpStream::connect(dst).await {
-                Ok(stream) => return Ok(stream),
-                Err(err)
-                    if is_transient_addr_not_available(&err)
-                        && started.elapsed() + delay < PROXY_EGRESS_TCP_ADDR_RETRY_DEADLINE =>
-                {
-                    tokio::time::sleep(delay).await;
-                    delay = (delay * 2).min(PROXY_EGRESS_TCP_ADDR_RETRY_MAX_DELAY);
-                }
-                Err(err) => {
-                    last_error = Some(err);
-                    break;
-                }
-            }
-        }
-    }
-
-    Err(last_error.unwrap_or_else(|| io::Error::other("所有目标地址连接失败")))
-}
-
-fn is_transient_addr_not_available(err: &io::Error) -> bool {
-    err.kind() == io::ErrorKind::AddrNotAvailable || err.raw_os_error() == Some(49)
 }
 
 fn normalize_interface(interface: Option<&str>) -> Option<&str> {
@@ -309,6 +367,10 @@ async fn connect_tcp_addr(
         .await?;
     tune_egress_tcp_stream(&stream, "绑定出站 TCP 连接");
     Ok(EgressTcpStream::new(stream, route_guard))
+}
+
+pub fn source_ip_matches_target_family(source: IpAddr, target: IpAddr) -> bool {
+    source.is_ipv4() == target.is_ipv4()
 }
 
 fn tune_egress_tcp_stream(stream: &TcpStream, context: &str) {

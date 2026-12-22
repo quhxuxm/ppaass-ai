@@ -10,6 +10,7 @@ fn registration(
         entry_id: entry_id.to_string(),
         version: version.to_string(),
         advertised_address: advertised_address.to_string(),
+        outbound_source_ips: Vec::new(),
         received_at,
     }
 }
@@ -181,6 +182,7 @@ async fn selections_are_multi_value_assigned_only_and_pruned_with_assignment() {
         .select_proxy_addresses(
             "acc-selector",
             &[TEST_PROXY_ADDRESS_ID.to_string(), "pxy_backup".to_string()],
+            &std::collections::BTreeMap::new(),
             "agent.proxy_entry.select",
         )
         .await
@@ -191,6 +193,7 @@ async fn selections_are_multi_value_assigned_only_and_pruned_with_assignment() {
             .select_proxy_addresses(
                 "acc-selector",
                 &["pxy_unassigned".to_string()],
+                &std::collections::BTreeMap::new(),
                 "agent.proxy_entry.select",
             )
             .await

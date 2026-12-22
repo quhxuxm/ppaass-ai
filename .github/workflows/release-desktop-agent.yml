@@ -1,0 +1,102 @@
+name: Release Desktop Agent
+
+on:
+  push:
+    tags:
+      - "desktop-agent-v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Desktop Agent release (${{ matrix.label }})
+    runs-on: ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include:
+          - platform: macos-latest
+            label: macOS arm64
+            args: --target aarch64-apple-darwin
+            rust_targets: aarch64-apple-darwin,x86_64-apple-darwin
+          - platform: macos-latest
+            label: macOS x64
+            args: --target x86_64-apple-darwin
+            rust_targets: aarch64-apple-darwin,x86_64-apple-darwin
+          - platform: ubuntu-24.04
+            label: Linux x64
+            args: ""
+            rust_targets: ""
+          - platform: windows-latest
+            label: Windows x64
+            args: ""
+            rust_targets: ""
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify release version
+        shell: bash
+        run: |
+          cargo_version="$(sed -n 's/^version = "\(.*\)"/\1/p' desktop-agent-ui/src-tauri/Cargo.toml | head -n 1)"
+          config_version="$(sed -n 's/.*"version": "\([^"]*\)".*/\1/p' desktop-agent-ui/src-tauri/tauri.conf.json | head -n 1)"
+          if [ "${cargo_version}" != "${config_version}" ]; then
+            echo "Cargo.toml version (${cargo_version}) does not match tauri.conf.json version (${config_version})" >&2
+            exit 1
+          fi
+          if [ "${GITHUB_EVENT_NAME}" = "push" ] && [ "${GITHUB_REF_NAME}" != "desktop-agent-v${cargo_version}" ]; then
+            echo "Tag ${GITHUB_REF_NAME} does not match desktop-agent-v${cargo_version}" >&2
+            exit 1
+          fi
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.100.1"
+          targets: wasm32-unknown-unknown
+
+      - name: Add release target
+        if: matrix.rust_targets != ''
+        run: rustup target add ${{ matrix.rust_targets }}
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: . -> target
+
+      - name: Install Linux desktop dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config file libssl-dev \
+            libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev \
+            libxdo-dev patchelf rpm iproute2 nftables curl xdg-utils
+
+      - name: Install Rust build tools
+        run: |
+          cargo install trunk --locked
+          cargo install wasm-bindgen-cli --version 0.2.130 --locked
+          cargo install tauri-cli --version "^2" --locked
+
+      - name: Build and publish draft release
+        uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        with:
+          projectPath: desktop-agent-ui
+          tauriScript: cargo tauri
+          tagName: desktop-agent-v__VERSION__
+          releaseName: "PPAASS Desktop Agent v__VERSION__"
+          releaseBody: |
+            Desktop Agent __VERSION__ 安装包与签名更新文件。
+
+            发布前请核对签名更新产物，再手动发布草稿以启用自动更新端点。
+          releaseDraft: true
+          prerelease: false
+          args: ${{ matrix.args }} --config src-tauri/tauri.release.conf.json
+          uploadUpdaterJson: true
+          updaterJsonPreferNsis: true

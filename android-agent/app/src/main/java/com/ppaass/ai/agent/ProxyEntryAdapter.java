@@ -31,7 +31,9 @@ final class ProxyEntryAdapter extends ArrayAdapter<ManagedProxyEntries.Entry> {
     private final Set<String> currentIds;
     private final Map<String, String> speedResults = new HashMap<>();
     private final LinkedHashSet<String> pendingIds;
+    private final ProxyEntryPendingSources pendingSources;
     private String testingId;
+    private Runnable changeListener;
 
     ProxyEntryAdapter(
             MainActivityConfigScreen host,
@@ -41,6 +43,11 @@ final class ProxyEntryAdapter extends ArrayAdapter<ManagedProxyEntries.Entry> {
         this.host = host;
         this.currentIds = new HashSet<>(currentIds);
         this.pendingIds = new LinkedHashSet<>(currentIds);
+        this.pendingSources = new ProxyEntryPendingSources(entries);
+    }
+
+    void setOnChangeListener(Runnable listener) {
+        changeListener = listener;
     }
 
     void togglePendingId(String id) {
@@ -54,10 +61,14 @@ final class ProxyEntryAdapter extends ArrayAdapter<ManagedProxyEntries.Entry> {
             pendingIds.add(id);
         }
         notifyDataSetChanged();
+        notifyChanged();
     }
 
     boolean hasChanges() {
-        return !pendingIds.isEmpty() && !pendingIds.equals(currentIds);
+        if (pendingIds.isEmpty()) {
+            return false;
+        }
+        return !pendingIds.equals(currentIds) || pendingSources.hasChanges(pendingIds);
     }
 
     List<ManagedProxyEntries.Entry> pendingEntries() {
@@ -65,10 +76,22 @@ final class ProxyEntryAdapter extends ArrayAdapter<ManagedProxyEntries.Entry> {
         for (int index = 0; index < getCount(); index++) {
             ManagedProxyEntries.Entry entry = getItem(index);
             if (entry != null && pendingIds.contains(entry.id)) {
-                entries.add(entry);
+                entries.add(pendingSources.applied(entry));
             }
         }
         return entries;
+    }
+
+    private void setPendingSource(String entryId, String sourceIp) {
+        pendingSources.select(entryId, sourceIp);
+        notifyDataSetChanged();
+        notifyChanged();
+    }
+
+    private void notifyChanged() {
+        if (changeListener != null) {
+            changeListener.run();
+        }
     }
 
     @Override
@@ -124,12 +147,12 @@ final class ProxyEntryAdapter extends ArrayAdapter<ManagedProxyEntries.Entry> {
     private TextColumn createTextColumn() {
         LinearLayout root = new LinearLayout(host);
         root.setOrientation(LinearLayout.VERTICAL);
-        TextView name = label("", 16f, host.COLOR_TEXT);
+        TextView name = ProxyEntryRowViews.label(host, "", 16f, host.COLOR_TEXT);
         name.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         name.setSingleLine(true);
         name.setEllipsize(TextUtils.TruncateAt.END);
         root.addView(name);
-        TextView description = label("", 13f, host.COLOR_MUTED);
+        TextView description = ProxyEntryRowViews.label(host, "", 13f, host.COLOR_MUTED);
         description.setMaxLines(2);
         description.setEllipsize(TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams descriptionParams = host.matchWrap();
@@ -141,36 +164,51 @@ final class ProxyEntryAdapter extends ArrayAdapter<ManagedProxyEntries.Entry> {
         statusLine.setGravity(Gravity.CENTER_VERTICAL);
         View statusDot = new View(host);
         statusLine.addView(statusDot, new LinearLayout.LayoutParams(host.dp(7), host.dp(7)));
-        TextView status = label("", 12f, host.COLOR_MUTED);
+        TextView status = ProxyEntryRowViews.label(host, "", 12f, host.COLOR_MUTED);
         status.setSingleLine(true);
-        LinearLayout.LayoutParams statusParams = wrapContent();
+        LinearLayout.LayoutParams statusParams = ProxyEntryRowViews.wrapContent();
         statusParams.setMargins(host.dp(6), 0, 0, 0);
         statusLine.addView(status, statusParams);
-        TextView stateTag = stateTag();
-        LinearLayout.LayoutParams tagParams = wrapContent();
+        TextView stateTag = ProxyEntryRowViews.stateTag(host);
+        LinearLayout.LayoutParams tagParams = ProxyEntryRowViews.wrapContent();
         tagParams.setMargins(host.dp(8), 0, 0, 0);
         statusLine.addView(stateTag, tagParams);
         root.addView(statusLine);
 
-        TextView speedResult = label("测速结果", 12f, host.COLOR_ACTION_INFO);
+        TextView speedResult = ProxyEntryRowViews.label(host, "测速结果", 12f, host.COLOR_ACTION_INFO);
         speedResult.setSingleLine(true);
         speedResult.setEllipsize(TextUtils.TruncateAt.END);
         speedResult.setVisibility(View.INVISIBLE);
         LinearLayout.LayoutParams resultParams = host.matchWrap();
         resultParams.setMargins(0, host.dp(3), 0, 0);
         root.addView(speedResult, resultParams);
-        return new TextColumn(root, name, description, statusDot, status, stateTag, speedResult);
+
+        ProxyEntrySourcePicker sourcePicker = new ProxyEntrySourcePicker(
+                host,
+                this::setPendingSource);
+        LinearLayout.LayoutParams sourceParams = host.matchWrap();
+        sourceParams.setMargins(0, host.dp(3), 0, 0);
+        root.addView(sourcePicker.root(), sourceParams);
+        return new TextColumn(
+                root,
+                name,
+                description,
+                statusDot,
+                status,
+                stateTag,
+                speedResult,
+                sourcePicker);
     }
 
     private ActionColumn createActionColumn() {
         LinearLayout root = new LinearLayout(host);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setGravity(Gravity.CENTER);
-        TextView mark = label("", 17f, Color.WHITE);
+        TextView mark = ProxyEntryRowViews.label(host, "", 17f, Color.WHITE);
         mark.setSingleLine(true);
         mark.setGravity(Gravity.CENTER);
         root.addView(mark, new LinearLayout.LayoutParams(host.dp(32), host.dp(32)));
-        TextView speed = label("测速", 12f, host.COLOR_ACTION_INFO);
+        TextView speed = ProxyEntryRowViews.label(host, "测速", 12f, host.COLOR_ACTION_INFO);
         speed.setSingleLine(true);
         speed.setGravity(Gravity.CENTER);
         speed.setPadding(host.dp(8), host.dp(5), host.dp(8), host.dp(5));
@@ -186,27 +224,20 @@ final class ProxyEntryAdapter extends ArrayAdapter<ManagedProxyEntries.Entry> {
         return new ActionColumn(root, mark, speed);
     }
 
-    private TextView stateTag() {
-        TextView tag = label("待切换", 10f, host.COLOR_ACTION_INFO);
-        tag.setSingleLine(true);
-        tag.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        tag.setPadding(host.dp(7), host.dp(2), host.dp(7), host.dp(2));
-        tag.setVisibility(View.INVISIBLE);
-        return tag;
-    }
-
     private void bind(RowHolder holder, ManagedProxyEntries.Entry entry) {
         boolean current = currentIds.contains(entry.id);
         boolean pending = pendingIds.contains(entry.id);
         boolean changed = current != pending;
+        boolean sourceChanged = pending && pendingSources.changed(entry.id);
         int fill = current || pending ? host.COLOR_ACCENT_SOFT : host.COLOR_CONTROL;
-        int stroke = changed
+        int stroke = changed || sourceChanged
                 ? host.COLOR_ACTION_INFO
                 : current ? UiPalette.interaction.border : host.COLOR_BORDER;
         holder.row.setBackground(host.interactiveRounded(fill, stroke, host.COLOR_ACCENT));
         holder.badge.setBackground(iconBackground(entry));
         holder.text.name.setText(entry.name);
         holder.text.description.setText(entry.description);
+        holder.text.sourcePicker.bind(entry, pendingSources.pendingSource(entry.id));
         bindStatus(holder.text, entry, current, pending, changed);
         bindSpeedResult(holder.text.speedResult, entry);
         bindActions(holder.actions, entry, current, pending, changed);
@@ -305,21 +336,6 @@ final class ProxyEntryAdapter extends ArrayAdapter<ManagedProxyEntries.Entry> {
         });
     }
 
-    private TextView label(String value, float size, int color) {
-        TextView label = new TextView(host);
-        label.setText(value);
-        label.setTextSize(size);
-        label.setTextColor(color);
-        label.setIncludeFontPadding(false);
-        return label;
-    }
-
-    private LinearLayout.LayoutParams wrapContent() {
-        return new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-    }
-
     private static final class RowHolder {
         final LinearLayout row;
         final FrameLayout badge;
@@ -346,6 +362,7 @@ final class ProxyEntryAdapter extends ArrayAdapter<ManagedProxyEntries.Entry> {
         final TextView status;
         final TextView stateTag;
         final TextView speedResult;
+        final ProxyEntrySourcePicker sourcePicker;
 
         TextColumn(
                 LinearLayout root,
@@ -354,7 +371,8 @@ final class ProxyEntryAdapter extends ArrayAdapter<ManagedProxyEntries.Entry> {
                 View statusDot,
                 TextView status,
                 TextView stateTag,
-                TextView speedResult) {
+                TextView speedResult,
+                ProxyEntrySourcePicker sourcePicker) {
             this.root = root;
             this.name = name;
             this.description = description;
@@ -362,6 +380,7 @@ final class ProxyEntryAdapter extends ArrayAdapter<ManagedProxyEntries.Entry> {
             this.status = status;
             this.stateTag = stateTag;
             this.speedResult = speedResult;
+            this.sourcePicker = sourcePicker;
         }
     }
 

@@ -91,12 +91,14 @@ impl AccountRepository for SqliteUserRepository {
         &self,
         account_id: &str,
         proxy_address_ids: &[String],
+        proxy_entry_source_ips: &std::collections::BTreeMap<String, String>,
         required_permission: &str,
     ) -> Result<ManagedUser> {
         SqliteUserRepository::select_proxy_addresses(
             self,
             account_id,
             proxy_address_ids,
+            proxy_entry_source_ips,
             required_permission,
         )
         .await

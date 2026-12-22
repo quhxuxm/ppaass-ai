@@ -57,6 +57,10 @@ impl AgentSessionCredentials {
 }
 
 impl AuthenticatedAgentSession {
+    pub fn permissions_verified(&self) -> bool {
+        self.permission_trust == AgentPermissionTrust::ServerVerified
+    }
+
     pub fn new(
         account: AgentAuthAccount,
         account_status: AgentAuthAccountStatus,

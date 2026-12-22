@@ -292,6 +292,7 @@ Environment=PPAASS_PROXY_REGISTRY_INSTANCE_ID=registry-$instance
 Environment=PPAASS_PROXY_REGISTRY_LISTEN_ADDR=127.0.0.1:$public_port
 Environment=PPAASS_PROXY_REGISTRY_CONTROL_LISTEN_ADDR=127.0.0.1:$control_port
 Environment=PPAASS_PROXY_REGISTRY_LOG_DIR=$log_root/instance-$instance
+ExecStartPre=/bin/sleep $(( (instance - 1) * 2 ))
 ExecStart=$current_link/start-proxy-registry.sh run
 Restart=always
 RestartSec=2
@@ -359,8 +360,6 @@ for instance in 1 2; do
         show_registry_service_diagnostics
         exit 1
     fi
-done
-for instance in 1 2; do
     public_port=$((8786 + instance))
     control_port=$((8796 + instance))
     if ! wait_for_http_health \

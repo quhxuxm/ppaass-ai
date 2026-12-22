@@ -16,6 +16,7 @@ use super::routing::routing_view;
 use super::sidebar::{sidebar, visible_tabs};
 use super::toml::toml_view;
 use super::topbar::topbar;
+use super::update::update_banner;
 
 pub fn workspace() -> Element {
     rsx! {
@@ -39,6 +40,7 @@ fn Workspace() -> Element {
                 {sidebar()}
                 section { class: "workspace",
                     {topbar()}
+                    {update_banner()}
                     {
                         (|| {
                             if state.loading.get() {

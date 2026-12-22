@@ -33,7 +33,18 @@ compression_mode = "none"
 # 连接目标服务器时使用的出站网络设备名。
 # 不设置时使用系统默认路由；与启用 TUN 的 agent 同机运行时可设置为 "auto"，
 # proxy 会绑定到原始默认路由对应的物理网卡，避免出站流量回到 TUN。
+# 部署脚本会探测 Entry 主机默认 IPv4 出口，并写入具体接口以启用运行期源 IP 自动发现。
 # outbound_interface = "auto"
+
+# 可选的静态出站源 IP 池。配置后必须同时指定明确的 outbound_interface（不能为 "auto"），
+# 且每个 IP 必须已绑定到该网卡。桌面端会按账号 + Entry 选择，未选择时使用第一个 IP。
+# 也可在 GitHub Variables 中用 *_OUTBOUND_INTERFACE / *_OUTBOUND_SOURCE_IPS 显式覆盖。
+# outbound_source_ips = ["203.0.113.10", "203.0.113.11"]
+
+# 运行期自动发现出站源 IP。启用时必须是明确网卡名，且不能同时配置 outbound_source_ips。
+# Entry 每 30 秒扫描网卡并注册最新可用地址；之后增删 IP 不需要重新部署或重启。
+# 部署脚本在接口非 "auto" 且未显式指定源 IP 时自动写入 true。
+# outbound_source_ips_auto = true
 
 # proxy 端处理 DNS 请求时使用的上游 DNS。
 # 不设置时读取系统默认 DNS（Windows 使用系统网卡 DNS，Unix 使用 /etc/resolv.conf）

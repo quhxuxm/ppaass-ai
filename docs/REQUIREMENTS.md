@@ -62,6 +62,7 @@ PPAASS 是一个由客户端 Agent、数据面 Proxy Entry 和控制面 Proxy Re
 ## 3. 运行与可观测性
 
 - Desktop UI 提供概览、转发、出口、路由、诊断、抓包、日志和原始 TOML 页面；运行中会锁定会影响传输语义的配置。界面可显示实时/当日流量和近期 DNS 记录。
+- Desktop Agent 支持经签名校验的自动更新：启动后和每 6 小时检查，登录并完成主界面加载后，在 Agent 停止且配置无未保存更改时自动安装并重启，也可在「更多 → 软件更新」手动检查、安装或关闭自动安装；发布和密钥配置见 [Desktop Agent 自动更新](DESKTOP_AUTO_UPDATE.md)，完整操作步骤见 [Desktop Agent 自动更新操作步骤（中文）](DESKTOP_AUTO_UPDATE_zh-CN.md)。
 - 经 `agent.proxy_entry.select` 授权的用户可在被分配的 Entry 中多选和切换；每个 Entry 可执行不访问第三方目标的加密下载测速，展示延迟和吞吐。
 - Desktop 和 Android 的 Packet Capture 页面可在运行时启用、关闭、刷新和清空抓包，无须停止 Agent。输出为 Wireshark 可读取的 DLT_RAW PCAP，涵盖 TUN 双向 IP 包及本地显式代理边界数据。
 - 抓包采用非阻塞有界队列和专用写入线程；磁盘跟不上时只丢弃抓包副本，不阻塞代理流量。TLS/HTTPS 应用负载仍是密文。

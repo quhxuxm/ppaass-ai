@@ -52,6 +52,7 @@ pub(super) struct UdpRelayFlowContext {
     egress_state: Arc<EgressState>,
     access_recorder: crate::access_log::AccessRecorder,
     username: String,
+    outbound_source_ip: Option<std::net::IpAddr>,
     channels: UdpRelayFlowChannels,
     relay_label: &'static str,
     flow_task_name: &'static str,
@@ -109,6 +110,7 @@ impl UdpRelayFlowSet {
         egress_state: Arc<EgressState>,
         access_recorder: crate::access_log::AccessRecorder,
         username: String,
+        outbound_source_ip: Option<std::net::IpAddr>,
         channels: UdpRelayFlowChannels,
         relay_label: &'static str,
         flow_task_name: &'static str,
@@ -125,6 +127,7 @@ impl UdpRelayFlowSet {
                 egress_state,
                 access_recorder,
                 username,
+                outbound_source_ip,
                 channels,
                 relay_label,
                 flow_task_name,
@@ -256,7 +259,7 @@ async fn spawn_udp_relay_flow(
     let target_addr = relay_target_addr(&address)?;
     let socket = context
         .egress_state
-        .connect_udp(&target_addr)
+        .connect_udp_from(&target_addr, context.outbound_source_ip)
         .await
         .map_err(|e| ProxyError::Connection(format!("Failed to connect UDP relay target: {e}")))?;
     context

@@ -284,6 +284,12 @@ impl From<UserRepositoryError> for ApiError {
                 message: "所选 Proxy Entry 未由管理员分配给当前账号".to_string(),
                 retry_after_seconds: None,
             },
+            UserRepositoryError::ProxyEntrySourceIpNotAllowed { .. } => Self {
+                status: StatusCode::CONFLICT,
+                code: "proxy_entry_source_ip_not_allowed",
+                message: "所选出口 IP 不属于该 Proxy Entry 的可用池".to_string(),
+                retry_after_seconds: None,
+            },
             UserRepositoryError::AgentDeviceAuthorizationConflict => Self::internal(),
             error => {
                 error!(error = %error, "用户管理 API 数据库操作失败");

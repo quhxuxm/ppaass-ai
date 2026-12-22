@@ -23,6 +23,7 @@ async fn observes_authorization_provider_changes() {
             permissions: Vec::new(),
             enabled: true,
             key_version: Some(1),
+            outbound_source_ip: None,
         })
         .await;
     assert_eq!(

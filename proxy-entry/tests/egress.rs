@@ -5,7 +5,7 @@ use hickory_proto::rr::{
 };
 use proxy_entry::connection::{
     EgressState, ExplicitDnsResolver, default_route, parse_response, parse_upstream,
-    should_refresh_routes, split_domain_target,
+    should_refresh_routes, source_ip_matches_target_family, split_domain_target,
 };
 use route_manager::Route;
 use std::io;
@@ -49,6 +49,26 @@ async fn configured_dns_keeps_bare_ipv6_domain_host_numeric() {
             .unwrap(),
         vec![SocketAddr::new("::ffff:127.0.0.1".parse().unwrap(), 8787)]
     );
+}
+
+#[test]
+fn selected_source_ip_family_must_match_target() {
+    assert!(source_ip_matches_target_family(
+        "203.0.113.10".parse().unwrap(),
+        "192.0.2.1".parse().unwrap()
+    ));
+    assert!(source_ip_matches_target_family(
+        "2001:db8::10".parse().unwrap(),
+        "2001:db8::1".parse().unwrap()
+    ));
+    assert!(!source_ip_matches_target_family(
+        "203.0.113.10".parse().unwrap(),
+        "2001:db8::1".parse().unwrap()
+    ));
+    assert!(!source_ip_matches_target_family(
+        "2001:db8::10".parse().unwrap(),
+        "192.0.2.1".parse().unwrap()
+    ));
 }
 
 #[test]
@@ -223,4 +243,22 @@ fn response_packet(query_id: u16, name: &Name, record_type: RecordType) -> Vec<u
         _ => unreachable!(),
     };
     response.to_vec().unwrap()
+}
+
+#[tokio::test]
+async fn preferred_source_ip_must_be_in_the_configured_pool() {
+    let egress = EgressState::with_source_ips(None, None, &["203.0.113.10".to_string()]).unwrap();
+    let result = egress
+        .connect_tcp_from("127.0.0.1:9", Some("192.0.2.10".parse().unwrap()))
+        .await;
+    assert!(matches!(result, Err(error) if error.kind() == io::ErrorKind::PermissionDenied));
+}
+
+#[tokio::test]
+async fn preferred_source_ip_requires_an_explicit_outbound_interface() {
+    let egress = EgressState::with_source_ips(None, None, &["203.0.113.10".to_string()]).unwrap();
+    let result = egress
+        .connect_tcp_from("127.0.0.1:9", Some("203.0.113.10".parse().unwrap()))
+        .await;
+    assert!(matches!(result, Err(error) if error.kind() == io::ErrorKind::InvalidInput));
 }

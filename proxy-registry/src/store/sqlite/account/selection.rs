@@ -5,6 +5,7 @@ impl SqliteUserRepository {
         &self,
         account_id: &str,
         proxy_address_ids: &[String],
+        proxy_entry_source_ips: &std::collections::BTreeMap<String, String>,
         required_permission: &str,
     ) -> Result<ManagedUser> {
         let account_id = normalize_account_id(account_id)?;
@@ -35,6 +36,13 @@ impl SqliteUserRepository {
                 account.account_id,
             ));
         }
+        for proxy_address_id in proxy_entry_source_ips.keys() {
+            if !proxy_address_ids.contains(proxy_address_id) {
+                return Err(UserRepositoryError::ProxyEntryNotAssigned(
+                    proxy_address_id.clone(),
+                ));
+            }
+        }
         for proxy_address_id in &proxy_address_ids {
             let assigned: bool = sqlx::query_scalar(
                 "SELECT EXISTS(SELECT 1 FROM account_proxy_addresses \
@@ -59,6 +67,16 @@ impl SqliteUserRepository {
                     proxy_address_id.clone(),
                 ));
             }
+            if let Some(source_ip) = proxy_entry_source_ips.get(proxy_address_id) {
+                let pool = fetch_proxy_entry_source_ips(&mut transaction, proxy_address_id).await?;
+                let source_ip = normalize_outbound_source_ip(source_ip)?;
+                if !pool.iter().any(|candidate| candidate == &source_ip) {
+                    return Err(UserRepositoryError::ProxyEntrySourceIpNotAllowed {
+                        proxy_address_id: proxy_address_id.clone(),
+                        source_ip,
+                    });
+                }
+            }
         }
         let timestamp = now();
         sqlx::query("DELETE FROM account_proxy_entry_selections WHERE account_id = ?")
@@ -76,6 +94,13 @@ impl SqliteUserRepository {
             .execute(&mut *transaction)
             .await?;
         }
+        replace_account_proxy_entry_source_ips(
+            &mut transaction,
+            &account.account_id,
+            proxy_entry_source_ips,
+            timestamp,
+        )
+        .await?;
         sqlx::query("UPDATE web_accounts SET updated_at = ? WHERE account_id = ?")
             .bind(timestamp)
             .bind(&account.account_id)

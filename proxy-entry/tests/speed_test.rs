@@ -55,6 +55,7 @@ async fn run_speed_test(allowed: bool) -> std::io::Result<u64> {
             .unwrap_or_default(),
         enabled: true,
         key_version: Some(1),
+        outbound_source_ip: None,
     };
     let users = Arc::new(UserManager::new(Arc::new(TestAuthorizationProvider::new(
         [user],

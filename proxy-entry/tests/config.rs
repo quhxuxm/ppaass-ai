@@ -28,6 +28,7 @@ fn user_with_expiry(expires_at: Option<&str>) -> UserConfig {
         ],
         enabled: true,
         key_version: None,
+        outbound_source_ip: None,
     }
 }
 
@@ -47,6 +48,17 @@ fn relay_defaults_preserve_silent_streams_and_bound_half_close_cleanup() {
     assert_eq!(config.udp_session_max_flows, 256);
     assert_eq!(config.udp_session_authorization_recheck_secs, 5);
     assert_eq!(config.control_request_timeout_secs, 10);
+    assert!(!config.outbound_source_ips_auto);
+}
+
+#[test]
+fn outbound_source_ip_auto_discovery_parses() {
+    let config =
+        parse_config("outbound_interface = \"eth0\"\noutbound_source_ips_auto = true").unwrap();
+
+    assert_eq!(config.outbound_interface.as_deref(), Some("eth0"));
+    assert!(config.outbound_source_ips_auto);
+    assert!(config.outbound_source_ips.is_empty());
 }
 
 #[test]

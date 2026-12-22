@@ -27,7 +27,8 @@ final class UiLanguage {
     static {
         put("中文", "Chinese");
         put("状态", "Status"); put("配置", "Configuration"); put("系统", "System"); put("系统状态", "System status");
-        put("出口", "Egress"); put("系统运行参数", "System runtime settings");
+        put("出口", "Egress"); put("选择出口 IP", "Select egress IP");
+        put("系统运行参数", "System runtime settings");
         put("外观", "Appearance"); put("界面语言", "Interface language");
         put("选择后立即应用，不影响代理配置和运行状态。", "Applied immediately without affecting proxy configuration or runtime state.");
         put("配色风格", "Color theme"); put("VPN 应用", "VPN apps"); put("选择", "Select");

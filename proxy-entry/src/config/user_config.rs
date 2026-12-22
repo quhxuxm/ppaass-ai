@@ -1,4 +1,5 @@
 use crate::error::{ProxyError, Result};
+use std::net::IpAddr;
 
 pub const PERMISSION_PROXY_CONNECT_TCP: &str = "proxy.connect.tcp";
 pub const PERMISSION_PROXY_CONNECT_UDP: &str = "proxy.connect.udp";
@@ -22,6 +23,9 @@ pub struct UserConfig {
 
     /// SQLite 运行时用户记录的不可回退密钥版本。
     pub key_version: Option<i64>,
+
+    /// 用户在 Registry 中为当前 Entry 选择的出站源 IP。
+    pub outbound_source_ip: Option<IpAddr>,
 }
 
 impl UserConfig {

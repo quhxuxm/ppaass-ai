@@ -85,7 +85,11 @@ async fn run_connected_udp_channel(
             return;
         }
     };
-    let socket = match context.egress_state.connect_udp(&target).await {
+    let socket = match context
+        .egress_state
+        .connect_udp_from(&target, context.outbound_source_ip)
+        .await
+    {
         Ok(socket) => socket,
         Err(error) => {
             send_connect_result(
@@ -155,6 +159,7 @@ async fn run_udp_relay_channel(
         context.egress_state.clone(),
         context.access_recorder.clone(),
         context.username.clone(),
+        context.outbound_source_ip,
         UdpRelayFlowChannels {
             response_tx,
             flow_done_tx,

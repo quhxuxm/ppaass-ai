@@ -59,6 +59,7 @@ fn test_user() -> UserConfig {
         ],
         enabled: true,
         key_version: Some(7),
+        outbound_source_ip: None,
     }
 }
 
@@ -81,6 +82,7 @@ fn authorized_flow_set(
         Arc::new(EgressState::new(None, None).unwrap()),
         AccessRecorder::default(),
         "alice".to_string(),
+        None,
         UdpRelayFlowChannels {
             response_tx,
             flow_done_tx,

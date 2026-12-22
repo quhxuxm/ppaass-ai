@@ -81,19 +81,6 @@ pub(crate) struct AgentDeviceProfileResponse {
     pub(crate) expires_at: Option<i64>,
 }
 
-#[derive(Debug, Serialize)]
-pub(crate) struct AgentProxyEntryResponse {
-    pub(crate) proxy_entry_id: String,
-    pub(crate) label: String,
-    pub(crate) address: String,
-    pub(crate) description: String,
-    pub(crate) icon_key: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) entry_id: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) online: Option<bool>,
-}
-
 #[derive(Serialize)]
 pub(crate) struct AgentCredentialResponse {
     pub(crate) account: WebAccount,

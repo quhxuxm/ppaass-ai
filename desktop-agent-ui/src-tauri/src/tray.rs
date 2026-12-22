@@ -18,8 +18,8 @@ use crate::agent::{get_agent_state_inner, start_agent_command, stop_agent_inner_
 #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 use crate::config::{
     apply_managed_credentials_to_config, load_config_from_path, locate_config_path,
-    prepare_config_for_account, remember_trusted_config_baseline, toggle_tun_enabled_in_config,
-    validate_config_candidate_against_trusted_baseline,
+    prepare_config_for_account_with_trust, remember_trusted_config_baseline,
+    toggle_tun_enabled_in_config, validate_config_candidate_against_trusted_baseline,
 };
 #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 use crate::runtime::AgentRuntime;
@@ -226,8 +226,11 @@ fn toggle_tun_mode_and_restart(
     let config_path = config_path
         .or_else(locate_config_path)
         .ok_or_else(|| "找不到 Agent 配置文件。请确认 agent.toml 存在。".to_string())?;
-    let candidate = load_config_from_path(&config_path)?;
-    validate_config_candidate_against_trusted_baseline(&runtime, &session.account, &candidate)?;
+    let permissions_verified = session.permissions_verified();
+    if permissions_verified {
+        let candidate = load_config_from_path(&config_path)?;
+        validate_config_candidate_against_trusted_baseline(&runtime, &session.account, &candidate)?;
+    }
     let managed = apply_managed_credentials_to_config(
         &config_path,
         &session.account.username,
@@ -242,7 +245,7 @@ fn toggle_tun_mode_and_restart(
     emit_to_main(
         app,
         "agent-config-updated",
-        prepare_config_for_account(config, &session.account)?,
+        prepare_config_for_account_with_trust(config, &session.account, permissions_verified)?,
     );
 
     let state = get_agent_state_inner(&runtime)?;
