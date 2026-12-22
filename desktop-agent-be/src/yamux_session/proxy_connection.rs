@@ -1,6 +1,6 @@
 //! agent 到 proxy 的 raw Yamux 外层连接创建。
 
-use std::{fs::read_to_string, net::IpAddr, net::SocketAddr, time::Duration};
+use std::{net::IpAddr, net::SocketAddr, time::Duration};
 
 use crate::config::AgentConfig;
 use crate::error::{AgentError, Result};
@@ -79,7 +79,7 @@ impl<'a> ClientConnectionConfig for AgentClientConfig<'a> {
     }
 
     fn private_key_pem(&self) -> std::result::Result<String, String> {
-        read_to_string(&self.config.private_key_path).map_err(|e| e.to_string())
+        self.config.private_key_pem_cached()
     }
 
     fn timeout_duration(&self) -> Duration {

@@ -7,15 +7,21 @@ pub(super) fn encode(packet: DataPacket) -> io::Result<Vec<u8>> {
     let stream_id = packet.stream_id.as_bytes();
     let stream_id_len = u16::try_from(stream_id.len())
         .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "TCP stream ID is too long"))?;
-    let header_len = HEADER_LEN + stream_id.len();
-    let data_len = packet.data.len();
-    let mut payload = packet.data;
-    payload.reserve(header_len);
-    payload.resize(header_len + data_len, 0);
-    payload.copy_within(0..data_len, header_len);
-    payload[0] = u8::from(packet.is_end);
-    payload[1..HEADER_LEN].copy_from_slice(&stream_id_len.to_be_bytes());
-    payload[HEADER_LEN..header_len].copy_from_slice(stream_id);
+    let total_len = HEADER_LEN
+        .checked_add(stream_id.len())
+        .and_then(|len| len.checked_add(packet.data.len()))
+        .ok_or_else(|| {
+            io::Error::new(io::ErrorKind::InvalidData, "TCP data packet is too large")
+        })?;
+
+    // Reserve once and append sequentially: the previous approach resized the
+    // data buffer in place and then `copy_within`-moved the whole payload, which
+    // cost an extra full-buffer memmove on every data frame.
+    let mut payload = Vec::with_capacity(total_len);
+    payload.push(u8::from(packet.is_end));
+    payload.extend_from_slice(&stream_id_len.to_be_bytes());
+    payload.extend_from_slice(stream_id);
+    payload.extend_from_slice(&packet.data);
     Ok(payload)
 }
 

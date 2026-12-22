@@ -9,6 +9,7 @@ use protocol::CompressionMode;
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::Path;
+use std::sync::OnceLock;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -71,6 +72,11 @@ pub struct AgentConfig {
     /// Agent 监听 TCP 的 backlog 队列长度。默认 1024，过小可能导致连接被拒绝。
     #[serde(default = "default_backlog")]
     pub backlog: Option<i32>,
+
+    /// 认证私钥 PEM 内容缓存。每个 TCP 目标连接都要读取私钥，
+    /// 这里缓存已读取的内容，避免短连接反复触发磁盘 I/O。
+    #[serde(skip)]
+    cached_private_key_pem: OnceLock<Result<String, String>>,
 }
 
 /// TUN 模式配置。
@@ -298,6 +304,14 @@ impl AgentConfig {
 
     pub fn get_compression_mode(&self) -> CompressionMode {
         self.compression_mode.parse().unwrap_or_default()
+    }
+
+    /// 读取并缓存认证私钥 PEM。每个目标连接都可能需要私钥，
+    /// 缓存后避免短连接反复触发同一文件的磁盘读取。
+    pub fn private_key_pem_cached(&self) -> Result<String, String> {
+        self.cached_private_key_pem
+            .get_or_init(|| fs::read_to_string(&self.private_key_path).map_err(|e| e.to_string()))
+            .clone()
     }
 
     /// 限制 UDP 会话池的内核 socket/内存成本，同时保证错误配置 0 不会导致取模崩溃。
