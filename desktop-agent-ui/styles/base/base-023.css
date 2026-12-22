@@ -326,19 +326,3 @@
   background: var(--app-warning);
   box-sizing: content-box;
 }
-
-.topbar-more-panel {
-  position: absolute;
-  top: calc(100% + 10px);
-  right: 0;
-  display: grid;
-  gap: 0;
-  width: min(390px, calc(100vw - 48px));
-  border: 1px solid color-mix(in srgb, var(--app-border-soft) 90%, transparent);
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--app-surface) 97%, transparent);
-  box-shadow: 0 24px 56px rgba(18, 27, 45, 0.2);
-  max-height: calc(100vh - 112px);
-  overflow: auto;
-  backdrop-filter: blur(18px);
-}

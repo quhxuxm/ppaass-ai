@@ -122,7 +122,10 @@ impl PopupPosition {
             .and_then(|window| window.inner_width().ok())
             .and_then(|width| width.as_f64())
             .unwrap_or(bounds.right());
-        let width = bounds.width().min((viewport_width - 20.0).max(0.0));
+        let width = bounds
+            .width()
+            .max(160.0)
+            .min((viewport_width - 20.0).max(0.0));
         let below = viewport_height - bounds.bottom();
         let popup_height = (item_count as f64 * 38.0 + 7.5).min(202.0);
         let above = below < popup_height + 2.0 && bounds.top() > below;
