@@ -224,6 +224,58 @@ fn ordinary_ipc_payload_keeps_safe_summary_and_defaults_restricted_fields() {
     }
 }
 
+#[test]
+fn cached_unverified_session_preserves_saved_config_until_permission_sync() {
+    let directory = tempfile::tempdir().unwrap();
+    let config_path = directory.path().join("agent.toml");
+    let raw = concat!(
+        "transport_mode = \"tcp\"\n",
+        "connect_timeout_secs = 77\n",
+        "compression_mode = \"zstd\"\n",
+        "log_level = \"debug\"\n",
+        "runtime_threads = 8\n",
+    );
+    fs::write(&config_path, raw).unwrap();
+    let runtime = AgentRuntime::new();
+    runtime
+        .set_authenticated_session(AuthenticatedAgentSession::new(
+            AgentAuthAccount {
+                username: "alice".to_string(),
+                display_name: None,
+                avatar_url: None,
+                role: "admin".to_string(),
+                permissions: vec![
+                    "agent.packet_capture".to_string(),
+                    "agent.egress.edit".to_string(),
+                    "agent.runtime_threads.edit".to_string(),
+                ],
+                key_version: 1,
+                expires_at: None,
+            },
+            AgentAuthAccountStatus::Active,
+            vec!["proxy.example.com:443".to_string()],
+            AgentSessionCredentials::new(
+                PathBuf::from("managed/alice.pem"),
+                "https://proxy.example.com".to_string(),
+                None,
+            ),
+            AgentPermissionTrust::CachedUnverified,
+        ))
+        .unwrap();
+
+    let loaded =
+        load_agent_config_inner(&runtime, Some(config_path.to_string_lossy().to_string())).unwrap();
+
+    assert_eq!(loaded.summary.transport_mode, "tcp");
+    assert_eq!(loaded.summary.connect_timeout_secs, 77);
+    assert_eq!(loaded.summary.compression_mode, "zstd");
+    assert_eq!(loaded.summary.log_level, "debug");
+    assert!(loaded.raw.is_empty());
+    assert_eq!(fs::read_to_string(&config_path).unwrap(), raw);
+    let auth_state = agent_auth_state(&runtime).unwrap();
+    assert_eq!(auth_state.config.unwrap().summary.transport_mode, "tcp");
+}
+
 fn authenticated_runtime_with_baseline(
     path: &Path,
     role: &str,

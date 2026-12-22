@@ -23,7 +23,7 @@ pub async fn boot(state: AppState) {
 }
 
 pub async fn refresh_config_from_disk(state: AppState) {
-    if state.dirty.get() || !state.can_view_raw_config() {
+    if state.dirty.get() {
         return;
     }
     let Some(current) = state.config.get() else {
@@ -40,7 +40,10 @@ pub async fn refresh_config_from_disk(state: AppState) {
         {
             return;
         }
-        if current.raw != loaded.raw || current.path != loaded.path {
+        if current.raw != loaded.raw
+            || current.path != loaded.path
+            || current.summary != loaded.summary
+        {
             state.config.set(Some(loaded));
             state.diagnostics.set(None);
         }

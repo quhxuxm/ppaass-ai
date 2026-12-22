@@ -12,11 +12,17 @@ pub fn load_agent_config_inner(
             .ok_or_else(|| "找不到 Agent 配置文件。请确认 agent.toml 存在。".to_string())?,
     };
 
-    let (loaded, _) = enforce_managed_config_path_for_account(&config_path, &session.account)?;
-    validate_config_candidate_against_trusted_baseline(runtime, &session.account, &loaded)?;
+    let permissions_verified = session.permissions_verified();
+    let loaded = if permissions_verified {
+        let (loaded, _) = enforce_managed_config_path_for_account(&config_path, &session.account)?;
+        validate_config_candidate_against_trusted_baseline(runtime, &session.account, &loaded)?;
+        loaded
+    } else {
+        load_config_from_path(&config_path)?
+    };
     apply_ui_log_level(runtime, &loaded.summary.log_level);
     remember_trusted_ui_config(runtime, &loaded)?;
-    prepare_config_for_account(loaded, &session.account)
+    prepare_config_for_account_with_trust(loaded, &session.account, permissions_verified)
 }
 
 pub(crate) fn save_agent_config_inner(
@@ -49,6 +55,9 @@ fn save_agent_config_candidate(
     raw: String,
     session: &crate::runtime::AuthenticatedAgentSession,
 ) -> Result<LoadedAgentConfig, String> {
+    if !session.permissions_verified() {
+        return Err("账户权限尚未完成同步，请稍后再保存配置".to_string());
+    }
     let config_path = make_absolute_path(Path::new(&path));
     let candidate = loaded_config_from_raw(config_path.clone(), raw.clone())?;
     let (candidate, _) = enforce_loaded_config_for_account(candidate, &session.account)?;
@@ -87,10 +96,15 @@ pub fn remember_trusted_ui_config(
 pub fn agent_auth_state(runtime: &AgentRuntime) -> Result<AgentAuthState, String> {
     let session = runtime.authenticated_session()?;
     let config = if let Some(authenticated) = session.as_ref() {
+        let permissions_verified = authenticated.permissions_verified();
         match current_ui_config_path(runtime).or_else(locate_config_path) {
-            Some(path) => match load_config_from_path(&path)
-                .and_then(|loaded| prepare_config_for_account(loaded, &authenticated.account))
-            {
+            Some(path) => match load_config_from_path(&path).and_then(|loaded| {
+                prepare_config_for_account_with_trust(
+                    loaded,
+                    &authenticated.account,
+                    permissions_verified,
+                )
+            }) {
                 Ok(config) => Some(config),
                 Err(error) => {
                     let message =
