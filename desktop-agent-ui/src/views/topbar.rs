@@ -143,152 +143,153 @@ fn Topbar() -> Element {
                         })}
                     }
                     div { class: "topbar-more-panel",
-                        section { class: "topbar-more-section topbar-runtime-info",
-                            div { class: "topbar-more-heading",
-                                div {
+                        div { class: "topbar-menu-col",
+                            section { class: "topbar-more-section topbar-runtime-info",
+                                div { class: "topbar-more-heading",
+                                    div {
 
-                                    strong { "运行信息" }
-                                    span { "当前代理进程与配置" }
-                                }
-                                i { class: classes("", &[("running", state.agent.get().running)]) }
-                            }
-                            dl { class: "topbar-runtime-facts",
-                                div {
-
-                                    dt { "服务状态" }
-                                    dd { class: classes("", &[("running", state.agent.get().running)]),
-                                        {if state.agent.get().running { "运行中" } else { "已停止" }}
+                                        strong { "运行信息" }
+                                        span { "当前代理进程与配置" }
                                     }
+                                    i { class: classes("", &[("running", state.agent.get().running)]) }
                                 }
-                                div {
+                                dl { class: "topbar-runtime-facts",
+                                    div {
+                                        dt { "服务状态" }
+                                        dd { class: classes("", &[("running", state.agent.get().running)]),
+                                            {if state.agent.get().running { "运行中" } else { "已停止" }}
+                                        }
+                                    }
+                                    div {
+                                        dt { "进程 ID" }
+                                        dd {
 
-                                    dt { "进程 ID" }
-                                    dd {
-
-                                        {
                                             {
-                                                let agent = state.agent.get();
-                                                if agent.running {
-                                                    agent.pid.map(|pid| pid.to_string()).unwrap_or_else(|| "—".to_string())
-                                                } else {
-                                                    "—".to_string()
+                                                {
+                                                    let agent = state.agent.get();
+                                                    if agent.running {
+                                                        agent.pid.map(|pid| pid.to_string()).unwrap_or_else(|| "—".to_string())
+                                                    } else {
+                                                        "—".to_string()
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                    div { class: "wide",
+                                        dt { "配置文件" }
+                                        dd {
+
+                                            {
+                                                {
+                                                    let path = state.config.get().map(|config| config.path);
+                                                    short_path(path.as_deref())
                                                 }
                                             }
                                         }
                                     }
                                 }
-                                div {
+                            }
+                            section { class: "topbar-more-section",
+                                div { class: "topbar-more-heading",
+                                    div {
 
-                                    dt { "配置文件" }
-                                    dd {
+                                        strong { "配置管理" }
+                                        span {
 
-                                        {
-                                            {
-                                                let path = state.config.get().map(|config| config.path);
-                                                short_path(path.as_deref())
-                                            }
+                                            {if state.dirty.get() { "有未保存的更改" } else { "配置已同步" }}
+                                        }
+                                    }
+                                    i { class: classes("", &[("dirty", state.dirty.get())]) }
+                                }
+                                div { class: "topbar-config-actions",
+                                    div { class: "topbar-config-primary",
+                                        button {
+                                            disabled: {state.config_locked() || !state.dirty.get() || state.busy.get()},
+                                            onclick: move |event: MouseEvent| (save)(event.data().as_web_event()),
+                                            class: classes("p-button", &[("p-button-outlined", !state.dirty.get())]),
+                                            {icon("save", "")}
+                                            span { "保存更改" }
+                                        }
+                                    }
+                                    div { class: "topbar-config-secondary",
+                                        button {
+                                            disabled: state.busy.get(),
+                                            onclick: move |event: MouseEvent| (reload)(event.data().as_web_event()),
+                                            class: "p-button p-button-text p-button-secondary",
+                                            {icon("refresh", "")}
+                                            span { "重新载入" }
+                                        }
+                                        button {
+                                            title: "恢复默认",
+                                            disabled: {
+                                                !state.can_view_raw_config() || state.config.with(Option::is_none)
+                                                    || state.config_locked() || state.busy.get()
+                                            },
+                                            onclick: move |event: MouseEvent| (restore)(event.data().as_web_event()),
+                                            class: "p-button p-button-text p-button-secondary",
+                                            {icon("restore", "")}
+                                            span { "恢复默认" }
                                         }
                                     }
                                 }
                             }
                         }
-                        section { class: "topbar-more-section",
-                            div { class: "topbar-more-heading",
-                                div {
+                        div { class: "topbar-menu-col",
+                            {update_section()}
+                            section { class: "topbar-more-section",
+                                div { class: "topbar-more-heading",
+                                    div {
 
-                                    strong { "配置管理" }
-                                    span {
-
-                                        {if state.dirty.get() { "有未保存的更改" } else { "配置已同步" }}
+                                        strong { "界面设置" }
+                                        span { "语言与外观" }
                                     }
                                 }
-                                i { class: classes("", &[("dirty", state.dirty.get())]) }
-                            }
-                            div { class: "topbar-config-primary",
-                                button {
-                                    disabled: {state.config_locked() || !state.dirty.get() || state.busy.get()},
-                                    onclick: move |event: MouseEvent| (save)(event.data().as_web_event()),
-                                    class: classes("p-button", &[("p-button-outlined", !state.dirty.get())]),
-                                    {icon("save", "")}
-                                    span { "保存更改" }
-                                }
-                            }
-                            div { class: "topbar-config-secondary",
-                                button {
-                                    disabled: state.busy.get(),
-                                    onclick: move |event: MouseEvent| (reload)(event.data().as_web_event()),
-                                    class: "p-button p-button-text p-button-secondary",
-                                    {icon("refresh", "")}
-                                    span { "重新载入" }
-                                }
-                                button {
-                                    title: "恢复默认",
-                                    disabled: {
-                                        !state.can_view_raw_config() || state.config.with(Option::is_none)
-                                            || state.config_locked() || state.busy.get()
-                                    },
-                                    onclick: move |event: MouseEvent| (restore)(event.data().as_web_event()),
-                                    class: "p-button p-button-text p-button-secondary",
-                                    {icon("restore", "")}
-                                    span { "恢复默认" }
-                                }
-                            }
-                        }
-                        section { class: "topbar-more-section",
-                            div { class: "topbar-more-heading",
-                                div {
+                                div { class: "topbar-settings-fields",
+                                    label {
+                                        title: "选择界面配色",
+                                        class: "theme-picker",
+                                        span {
+                                            "aria-hidden": "true",
+                                            class: "theme-picker-dot",
 
-                                    strong { "界面设置" }
-                                    span { "语言与外观" }
-                                }
-                            }
-                            div { class: "topbar-settings-fields",
-                                label {
-                                    title: "选择界面配色",
-                                    class: "theme-picker",
-                                    span {
-                                        "aria-hidden": "true",
-                                        class: "theme-picker-dot",
-
+                                        }
+                                        {
+                                            crate::components::ui::select_input(
+                                                "配色风格",
+                                                move || state.theme.get(),
+                                                theme::THEMES
+                                                    .iter()
+                                                    .map(|theme| (theme.value.into(), theme.label.into()))
+                                                    .collect(),
+                                                Callback::new(move |value: String| {
+                                                    theme::apply_theme(&value);
+                                                    state.theme.set(value);
+                                                }),
+                                                || false,
+                                            )
+                                        }
                                     }
-                                    span { class: "theme-picker-label", "配色" }
-                                    {
-                                        crate::components::ui::select_input(
-                                            "配色风格",
-                                            move || state.theme.get(),
-                                            theme::THEMES
-                                                .iter()
-                                                .map(|theme| (theme.value.into(), theme.label.into()))
-                                                .collect(),
-                                            Callback::new(move |value: String| {
-                                                theme::apply_theme(&value);
-                                                state.theme.set(value);
-                                            }),
-                                            || false,
-                                        )
-                                    }
-                                }
-                                label {
-                                    title: "选择界面语言",
-                                    class: "theme-picker",
-                                    {icon("languages", "")}
-                                    span { class: "theme-picker-label", "语言" }
-                                    {
-                                        crate::components::ui::select_input(
-                                            "选择界面语言",
-                                            move || state.locale.get(),
-                                            vec![("zh-CN".into(), "中文".into()), ("en".into(), "English".into())],
-                                            Callback::new(move |value: String| {
-                                                i18n::set_locale(&value);
-                                                state.locale.set(value);
-                                            }),
-                                            || false,
-                                        )
+                                    label {
+                                        title: "选择界面语言",
+                                        class: "theme-picker",
+                                        {icon("languages", "")}
+                                        {
+                                            crate::components::ui::select_input(
+                                                "选择界面语言",
+                                                move || state.locale.get(),
+                                                vec![("zh-CN".into(), "中文".into()), ("en".into(), "English".into())],
+                                                Callback::new(move |value: String| {
+                                                    i18n::set_locale(&value);
+                                                    state.locale.set(value);
+                                                }),
+                                                || false,
+                                            )
+                                        }
                                     }
                                 }
                             }
                         }
-                        {update_section()}
                     }
                 }
             }
