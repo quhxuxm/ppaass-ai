@@ -19,6 +19,8 @@ Entry 负责认证与目标中继，Proxy Registry 不承载代理数据。
 | [项目学习导览](docs/PROJECT_WALKTHROUGH.md) | 从入口流量到控制面、转发、TUN、桌面/Android、测试和部署的 Mermaid 流程图导览 |
 | [测试指南](docs/TESTING.md) | CI 矩阵、本地验证、集成测试、性能/QUIC 测试和 Android 测试 |
 | [GitHub Actions 部署](docs/GITHUB_ACTIONS_DEPLOYMENT.md) | Environment 配置、Secrets/Variables、构建发布、Caddy、Entry 扩缩容、验收与回滚边界 |
+| [Desktop Agent 自动更新](docs/DESKTOP_AUTO_UPDATE.md) | 更新检查/自动安装、签名密钥、发布工作流、环境变量与回滚 |
+| [Desktop Agent 自动更新操作步骤（中文）](docs/DESKTOP_AUTO_UPDATE_zh-CN.md) | 用户执行更新、维护者脚本化发布版本、草稿产物检查、端点验证、客户端升级验证与排查 |
 | [安全策略](docs/SECURITY.md) | 支持版本与安全问题报告策略 |
 
 子项目的专用说明：

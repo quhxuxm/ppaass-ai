@@ -75,6 +75,7 @@ mod proxy_entries;
 mod server_events;
 mod state;
 mod telemetry_commands;
+mod update;
 
 pub(crate) use admin_key_requests::*;
 pub use bootstrap::*;
@@ -86,3 +87,4 @@ pub(crate) use proxy_entries::*;
 pub use server_events::*;
 pub use state::*;
 pub(crate) use telemetry_commands::*;
+pub(crate) use update::*;

@@ -119,6 +119,33 @@ pub struct AgentAuthState {
     pub config: Option<LoadedAgentConfig>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum AgentUpdatePhase {
+    #[default]
+    Idle,
+    Checking,
+    UpToDate,
+    Available,
+    Downloading,
+    Installing,
+    Failed,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(default)]
+pub struct AgentUpdateStatus {
+    pub phase: AgentUpdatePhase,
+    pub current_version: String,
+    pub latest_version: Option<String>,
+    pub notes: Option<String>,
+    pub published_at: Option<String>,
+    pub downloaded_bytes: u64,
+    pub total_bytes: Option<u64>,
+    pub error: Option<String>,
+    pub checked_at: Option<u64>,
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct AgentDeviceLoginProgress {
     pub status: String,

@@ -96,6 +96,10 @@ pub struct AppState {
     pub admin_error: UiSignal<String>,
     pub admin_busy: UiSignal<Option<String>>,
     pub rotate_dialog: UiSignal<bool>,
+    pub update_status: UiSignal<AgentUpdateStatus>,
+    pub update_auto_install: UiSignal<bool>,
+    pub update_busy: UiSignal<bool>,
+    pub update_dismissed_version: UiSignal<Option<String>>,
 }
 
 impl AppState {
@@ -131,6 +135,10 @@ impl AppState {
             admin_error: UiSignal::new(String::new()),
             admin_busy: UiSignal::new(None),
             rotate_dialog: UiSignal::new(false),
+            update_status: UiSignal::new(AgentUpdateStatus::default()),
+            update_auto_install: UiSignal::new(true),
+            update_busy: UiSignal::new(false),
+            update_dismissed_version: UiSignal::new(None),
         }
     }
 

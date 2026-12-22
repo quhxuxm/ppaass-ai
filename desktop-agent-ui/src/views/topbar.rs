@@ -6,6 +6,8 @@ use crate::formatters::short_path;
 use crate::state::expect_state;
 use crate::{desktop, i18n, theme};
 
+use super::update::update_section;
+
 pub fn topbar() -> Element {
     rsx! {
         Topbar {}
@@ -286,6 +288,7 @@ fn Topbar() -> Element {
                                 }
                             }
                         }
+                        {update_section()}
                     }
                 }
             }

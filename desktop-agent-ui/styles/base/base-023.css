@@ -338,6 +338,7 @@
   border-radius: 16px;
   background: color-mix(in srgb, var(--app-surface) 97%, transparent);
   box-shadow: 0 24px 56px rgba(18, 27, 45, 0.2);
-  overflow: visible;
+  max-height: calc(100vh - 112px);
+  overflow: auto;
   backdrop-filter: blur(18px);
 }
