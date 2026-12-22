@@ -16,6 +16,10 @@ pub struct AgentProxyEntry {
     pub address: String,
     pub description: String,
     pub icon_key: String,
+    #[serde(default)]
+    pub outbound_source_ips: Vec<String>,
+    #[serde(default)]
+    pub selected_outbound_source_ip: Option<String>,
     pub entry_id: Option<String>,
     pub online: Option<bool>,
 }
@@ -24,6 +28,7 @@ pub struct AgentProxyEntry {
 pub struct AgentProxyEntrySelection {
     pub entries: Vec<AgentProxyEntry>,
     pub selected_proxy_entry_ids: Vec<String>,
+    pub proxy_entry_source_ips: std::collections::BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
@@ -112,6 +117,33 @@ pub struct AgentAuthState {
     pub account_status: Option<AgentAuthAccountStatus>,
     pub permission_sync_error: Option<String>,
     pub config: Option<LoadedAgentConfig>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum AgentUpdatePhase {
+    #[default]
+    Idle,
+    Checking,
+    UpToDate,
+    Available,
+    Downloading,
+    Installing,
+    Failed,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(default)]
+pub struct AgentUpdateStatus {
+    pub phase: AgentUpdatePhase,
+    pub current_version: String,
+    pub latest_version: Option<String>,
+    pub notes: Option<String>,
+    pub published_at: Option<String>,
+    pub downloaded_bytes: u64,
+    pub total_bytes: Option<u64>,
+    pub error: Option<String>,
+    pub checked_at: Option<u64>,
 }
 
 #[derive(Debug, Clone, Serialize)]

@@ -1,5 +1,7 @@
 use super::*;
-use crate::store::{ProxyEntryRegistration, normalize_proxy_address};
+use crate::store::{
+    ProxyEntryRegistration, normalize_outbound_source_ips, normalize_proxy_address,
+};
 use proxy_control_protocol::{
     CONTROL_PROTOCOL_VERSION, EntryRegistrationRequest, EntryRegistrationResponse,
     MAX_ENTRY_VERSION_BYTES,
@@ -21,6 +23,8 @@ pub(super) async fn register_entry(
     }
     let advertised_address = normalize_proxy_address(&request.advertised_address)
         .map_err(|error| ControlApiError::bad_request(error.to_string()))?;
+    let outbound_source_ips = normalize_outbound_source_ips(&request.outbound_source_ips)
+        .map_err(|error| ControlApiError::bad_request(error.to_string()))?;
     let received_at = OffsetDateTime::now_utc().unix_timestamp();
     state
         .proxy_entries
@@ -28,6 +32,7 @@ pub(super) async fn register_entry(
             entry_id: request.entry_id.clone(),
             version: request.version,
             advertised_address,
+            outbound_source_ips,
             received_at,
         })
         .await?;

@@ -22,7 +22,7 @@ pub use auth::{GENERIC_AUTH_FAILURE_MESSAGE, terminal_auth_failure_response};
 pub use authorization::ConnectionAuthorization;
 pub use egress::{
     EgressState, ExplicitDnsResolver, default_route, parse_response, parse_upstream,
-    should_refresh_routes, split_domain_target,
+    should_refresh_routes, source_ip_matches_target_family, split_domain_target,
 };
 pub use relay::{RelayActivity, RelayCopyIo, TcpRelayTimeouts, relay_tcp_with_half_close};
 pub use response_sink::BytesToProxyResponseSink;

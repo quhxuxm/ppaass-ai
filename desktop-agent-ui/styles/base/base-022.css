@@ -77,7 +77,9 @@ html.app-light .rule-chip-remove {
 
 .dns-record-content .dns-selection-toolbar {
   position: static;
-  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
   min-height: 42px;
   padding: 5px 6px;
@@ -87,11 +89,16 @@ html.app-light .rule-chip-remove {
 }
 
 .dns-record-content .dns-selection-toolbar > span {
+  flex: 1 1 160px;
+  min-width: 0;
   padding-left: 4px;
   text-align: left;
+  overflow-wrap: normal;
+  word-break: keep-all;
 }
 
 .dns-record-content .dns-selection-toolbar .p-button {
+  flex: 0 0 auto;
   min-width: 72px;
   min-height: 32px;
   padding: 5px 11px;
@@ -233,6 +240,7 @@ html.app-dark .dns-record-frame .dns-record-row:last-child {
 .dns-record-tags,
 .dns-record-result {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: 5px;
@@ -240,9 +248,17 @@ html.app-dark .dns-record-frame .dns-record-row:last-child {
 }
 
 .dns-record-tags .p-tag {
+  flex: 0 0 auto;
+  min-height: 18px;
   padding: 2px 7px;
   font-size: 10px;
   line-height: 1.15;
+}
+
+.dns-record-tags .p-tag .p-tag-label {
+  padding-block: 1px;
+  white-space: nowrap;
+  overflow-wrap: normal;
 }
 
 .dns-record-result > span {
@@ -274,12 +290,8 @@ html.app-dark .dns-record-frame .dns-record-row {
     padding-left: 4px;
   }
 
-  .dns-record-content .dns-selection-toolbar {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
   .dns-record-content .dns-selection-toolbar > span {
-    grid-column: 1 / -1;
+    flex-basis: 100%;
   }
 
   .dns-record-content .dns-selection-toolbar .p-button {

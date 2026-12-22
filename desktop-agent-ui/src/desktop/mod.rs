@@ -2,11 +2,13 @@ mod agent;
 mod config;
 mod rules;
 mod traffic;
+mod update;
 
 pub use agent::*;
 pub use config::*;
 pub use rules::*;
 pub use traffic::*;
+pub use update::*;
 
 use std::cell::Cell;
 

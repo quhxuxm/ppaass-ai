@@ -5,7 +5,7 @@ use sqlx::{Row, SqlitePool};
 use super::database_config_error;
 use crate::error::{ProxyError, Result};
 
-const SCHEMA_VERSION: i64 = 1;
+const SCHEMA_VERSION: i64 = 2;
 
 pub(super) struct StoredMetadata {
     pub revision: Option<u64>,
@@ -30,12 +30,14 @@ pub(super) async fn initialize_schema(pool: &SqlitePool, path: &Path) -> Result<
         "CREATE TABLE authorization_snapshot_users (username TEXT PRIMARY KEY NOT NULL, \
          public_key_pem TEXT NOT NULL, permissions_json TEXT NOT NULL, \
          enabled INTEGER NOT NULL CHECK(enabled IN (0, 1)), \
-         key_version INTEGER NOT NULL CHECK(key_version >= 1), expires_at INTEGER)",
+         key_version INTEGER NOT NULL CHECK(key_version >= 1), expires_at INTEGER, \
+         outbound_source_ip TEXT)",
         "CREATE TABLE authorization_snapshot_staging (username TEXT PRIMARY KEY NOT NULL, \
          public_key_pem TEXT NOT NULL, permissions_json TEXT NOT NULL, \
          enabled INTEGER NOT NULL CHECK(enabled IN (0, 1)), \
-         key_version INTEGER NOT NULL CHECK(key_version >= 1), expires_at INTEGER)",
-        "INSERT INTO authorization_schema_version (singleton, version) VALUES (1, 1)",
+         key_version INTEGER NOT NULL CHECK(key_version >= 1), expires_at INTEGER, \
+         outbound_source_ip TEXT)",
+        "INSERT INTO authorization_schema_version (singleton, version) VALUES (1, 2)",
         "INSERT INTO authorization_snapshot_metadata \
          (singleton, revision, registry_url, entry_id) VALUES (1, NULL, NULL, NULL)",
     ] {
@@ -58,7 +60,9 @@ pub(super) async fn validate_existing_database(pool: &SqlitePool, path: &Path) -
     .fetch_one(pool)
     .await
     .map_err(|error| database_config_error(path, "读取 schema 版本", error))?;
-    if version != SCHEMA_VERSION {
+    if version == 1 {
+        migrate_v1_to_v2(pool, path).await?;
+    } else if version != SCHEMA_VERSION {
         return Err(ProxyError::Configuration(format!(
             "Entry 授权数据库 schema 版本不兼容：期望 {SCHEMA_VERSION}，实际 {version}"
         )));
@@ -77,6 +81,32 @@ pub(super) async fn validate_existing_database(pool: &SqlitePool, path: &Path) -
         ));
     }
     validate_table_shape(pool, path, "authorization_snapshot_staging").await
+}
+
+async fn migrate_v1_to_v2(pool: &SqlitePool, path: &Path) -> Result<()> {
+    let mut transaction = pool
+        .begin()
+        .await
+        .map_err(|error| database_config_error(path, "开始授权 schema 迁移", error))?;
+    for table in [
+        "authorization_snapshot_users",
+        "authorization_snapshot_staging",
+    ] {
+        let statement = format!("ALTER TABLE {table} ADD COLUMN outbound_source_ip TEXT");
+        sqlx::query(sqlx::AssertSqlSafe(statement))
+            .execute(&mut *transaction)
+            .await
+            .map_err(|error| database_config_error(path, "迁移授权 schema 到 v2", error))?;
+    }
+    sqlx::query("UPDATE authorization_schema_version SET version = 2 WHERE singleton = 1")
+        .execute(&mut *transaction)
+        .await
+        .map_err(|error| database_config_error(path, "更新授权 schema 版本", error))?;
+    transaction
+        .commit()
+        .await
+        .map_err(|error| database_config_error(path, "提交授权 schema 迁移", error))?;
+    Ok(())
 }
 
 pub(super) async fn load_metadata(pool: &SqlitePool, path: &Path) -> Result<StoredMetadata> {
@@ -108,8 +138,8 @@ pub(super) async fn load_metadata(pool: &SqlitePool, path: &Path) -> Result<Stor
 
 async fn validate_table_shape(pool: &SqlitePool, path: &Path, table: &str) -> Result<()> {
     let statement = format!(
-        "SELECT username, public_key_pem, permissions_json, enabled, key_version, expires_at \
-         FROM {table} LIMIT 0"
+        "SELECT username, public_key_pem, permissions_json, enabled, key_version, expires_at, \
+         outbound_source_ip FROM {table} LIMIT 0"
     );
     sqlx::query(sqlx::AssertSqlSafe(statement))
         .execute(pool)

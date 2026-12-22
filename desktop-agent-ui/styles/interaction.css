@@ -160,7 +160,7 @@ html[data-color-theme] :is(.metric-tile, .endpoint-row, .kv-row, .switch-row, .m
   border-color: var(--interaction-border);
 }
 
-html[data-color-theme] :is(.rule-table-row:hover, .log-line:hover, .capture-table tbody tr:hover,
+html[data-color-theme] :is(.rule-table-row:hover, .capture-table tbody tr:hover,
   .capture-table tbody tr:focus-visible, .dns-record-row.interactive:hover,
   .dns-record-row.interactive:focus-visible, .proxy-entry-option:hover,
   .proxy-entry-option:focus-visible) {

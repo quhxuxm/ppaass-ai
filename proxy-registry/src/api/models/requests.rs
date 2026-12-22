@@ -70,6 +70,8 @@ pub(crate) struct AgentDeviceTokenRequest {
 #[serde(deny_unknown_fields)]
 pub(crate) struct SelectAgentProxyEntriesRequest {
     pub(crate) proxy_entry_ids: Vec<String>,
+    #[serde(default)]
+    pub(crate) proxy_entry_source_ips: std::collections::BTreeMap<String, String>,
 }
 
 #[derive(Deserialize)]

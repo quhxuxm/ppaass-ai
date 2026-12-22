@@ -39,6 +39,7 @@ pub fn run() {
 
     tauri::Builder::default()
         .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             restore_main_window(app);
         }))
@@ -57,6 +58,9 @@ pub fn run() {
             }
             start_agent_server_events(app.handle().clone(), setup_runtime.clone());
             start_verified_proxy_auth_status_listener(app.handle().clone(), setup_runtime.clone());
+            let update_manager = AgentUpdateManager::new(app.package_info().version.to_string());
+            app.manage(update_manager.clone());
+            start_update_checker(app.handle().clone(), update_manager);
             #[cfg(windows)]
             start_windows_service_auth_failure_listener(
                 app.handle().clone(),
@@ -132,6 +136,9 @@ pub fn run() {
             get_agent_proxy_entries,
             select_agent_proxy_entry_command,
             speed_test_agent_proxy_entry,
+            get_agent_update_status,
+            check_agent_update,
+            install_agent_update,
         ])
         .run(tauri::generate_context!())
         .expect("error while running PPAASS Desktop Agent UI");

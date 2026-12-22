@@ -188,14 +188,31 @@ pub(crate) async fn agent_profile_response_for_account(
     response.proxy_entries = Some(
         assigned
             .into_iter()
-            .map(agent_proxy_entry_response)
+            .map(|address| {
+                let source_ips = managed
+                    .proxy_entry_source_ips
+                    .get(&address.proxy_address_id)
+                    .cloned()
+                    .unwrap_or_default();
+                let selected = managed
+                    .selected_proxy_entry_source_ips
+                    .get(&address.proxy_address_id)
+                    .filter(|source_ip| source_ips.contains(source_ip))
+                    .cloned()
+                    .or_else(|| source_ips.first().cloned());
+                agent_proxy_entry_response(address, source_ips, selected)
+            })
             .collect(),
     );
     response.selected_proxy_entry_ids = Some(selected);
     Ok(response)
 }
 
-fn agent_proxy_entry_response(address: ProxyAddress) -> AgentProxyEntryResponse {
+fn agent_proxy_entry_response(
+    address: ProxyAddress,
+    outbound_source_ips: Vec<String>,
+    selected_outbound_source_ip: Option<String>,
+) -> AgentProxyEntryResponse {
     let icon_key = address
         .entry_id
         .clone()
@@ -214,6 +231,8 @@ fn agent_proxy_entry_response(address: ProxyAddress) -> AgentProxyEntryResponse 
         address: address.address,
         description,
         icon_key,
+        outbound_source_ips,
+        selected_outbound_source_ip,
         entry_id: address.entry_id,
         online,
     }
@@ -233,6 +252,7 @@ pub(crate) async fn select_agent_proxy_entry(
         .select_proxy_addresses(
             &account.account_id,
             &request.proxy_entry_ids,
+            &request.proxy_entry_source_ips,
             PROXY_ENTRY_SELECT_PERMISSION,
         )
         .await?;

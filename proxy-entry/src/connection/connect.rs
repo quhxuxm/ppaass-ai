@@ -126,8 +126,16 @@ impl ServerConnection {
         // 通过启动时共享的出站状态连接目标，避免每次请求重新读取路由表。
         // 超时只包 connect 阶段；连接建立后的空闲控制交给 relay 层。
         let connect_timeout = Duration::from_secs(self.proxy_config.connect_timeout_secs);
-        match tokio::time::timeout(connect_timeout, self.egress_state.connect_tcp(target_addr))
-            .await
+        let preferred_source = self
+            .user_config
+            .as_ref()
+            .and_then(|user| user.outbound_source_ip);
+        match tokio::time::timeout(
+            connect_timeout,
+            self.egress_state
+                .connect_tcp_from(target_addr, preferred_source),
+        )
+        .await
         {
             Ok(Ok(mut target_stream)) => {
                 debug!(
@@ -193,7 +201,15 @@ impl ServerConnection {
 
         // UDP 也复用同一份出站状态，保持 TCP/UDP 的出口选择一致。
         // tokio 的 UDP connect 只是固定默认对端，后续 send/recv 不需要每包携带地址。
-        match self.egress_state.connect_udp(target_addr).await {
+        let preferred_source = self
+            .user_config
+            .as_ref()
+            .and_then(|user| user.outbound_source_ip);
+        match self
+            .egress_state
+            .connect_udp_from(target_addr, preferred_source)
+            .await
+        {
             Ok(socket) => {
                 debug!(
                     "已连接到目标（UDP）：{}，出站设备={}",

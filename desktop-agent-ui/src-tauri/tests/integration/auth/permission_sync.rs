@@ -126,9 +126,15 @@ async fn proxy_entry_selection_sends_and_accepts_multiple_ids() {
     .to_string();
     let (base_url, server) = respond_once("200 OK", body).await;
     let ids = vec!["pxy_a".to_string(), "pxy_b".to_string()];
-    let snapshot = select_agent_proxy_entry_snapshot(&base_url, &"A".repeat(43), "alice", &ids)
-        .await
-        .unwrap();
+    let snapshot = select_agent_proxy_entry_snapshot(
+        &base_url,
+        &"A".repeat(43),
+        "alice",
+        &ids,
+        &std::collections::BTreeMap::new(),
+    )
+    .await
+    .unwrap();
     let request = server.await.unwrap();
     assert!(request.starts_with("PUT /api/v1/agent/proxy-entry HTTP/1.1"));
     assert!(request.contains(r#""proxy_entry_ids":["pxy_a","pxy_b"]"#));

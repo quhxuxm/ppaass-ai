@@ -11,10 +11,14 @@ use crate::state::expect_state;
 
 use super::icon::icon;
 
+mod proxy_entry_option;
+use proxy_entry_option::entry_option;
+
 #[derive(Clone, Copy)]
 struct Selection {
     entries: UiSignal<ProxyEntrySelection>,
     pending: UiSignal<Vec<String>>,
+    pending_sources: UiSignal<HashMap<String, String>>,
     loading: UiSignal<bool>,
     switching: UiSignal<bool>,
     testing: UiSignal<Option<String>>,
@@ -27,6 +31,7 @@ impl Selection {
         Self {
             entries: UiSignal::new(ProxyEntrySelection::default()),
             pending: UiSignal::new(Vec::new()),
+            pending_sources: UiSignal::new(HashMap::new()),
             loading: UiSignal::new(false),
             switching: UiSignal::new(false),
             testing: UiSignal::new(None),
@@ -41,10 +46,13 @@ impl Selection {
         match invoke::<ProxyEntrySelection>("get_agent_proxy_entries", json!({})).await {
             Ok(entries) => {
                 self.pending.set(entries.selected_proxy_entry_ids.clone());
+                self.pending_sources
+                    .set(entries.proxy_entry_source_ips.clone().into_iter().collect());
                 self.entries.set(entries);
             }
             Err(error) => {
                 self.pending.set(Vec::new());
+                self.pending_sources.set(HashMap::new());
                 self.entries.set(ProxyEntrySelection::default());
                 self.error.set(error);
             }
@@ -62,11 +70,24 @@ impl Selection {
                     let selected = &entries.selected_proxy_entry_ids;
                     pending.len() != selected.len()
                         || pending.iter().any(|id| !selected.contains(id))
+                        || self.pending_sources.with(|sources| {
+                            pending.iter().any(|id| {
+                                let current =
+                                    entries.proxy_entry_source_ips.get(id).cloned().or_else(|| {
+                                        entries
+                                            .entries
+                                            .iter()
+                                            .find(|entry| &entry.proxy_entry_id == id)
+                                            .map(default_source)
+                                    });
+                                sources.get(id).cloned() != current
+                            })
+                        })
                 })
         })
     }
 
-    fn toggle(self, id: &str) {
+    fn toggle(self, id: &str, source_ip: &str) {
         if self.switching.get_untracked() {
             return;
         }
@@ -76,6 +97,22 @@ impl Selection {
             } else {
                 ids.push(id.to_string());
             }
+        });
+        self.pending_sources.update(|sources| {
+            if sources.contains_key(id) {
+                sources.remove(id);
+            } else if !source_ip.is_empty() {
+                sources.insert(id.to_string(), source_ip.to_string());
+            }
+        });
+    }
+
+    fn set_source(self, id: &str, source_ip: String) {
+        if source_ip.is_empty() {
+            return;
+        }
+        self.pending_sources.update(|sources| {
+            sources.insert(id.to_string(), source_ip);
         });
     }
 
@@ -134,10 +171,14 @@ fn ProxyEntrySelector() -> Element {
         selection.error.set(String::new());
         selection.switching.set(true);
         let pending = selection.pending.get_untracked();
+        let pending_sources = selection.pending_sources.get_untracked();
         spawn(async move {
             let result = invoke::<ProxyEntrySelection>(
                 "select_agent_proxy_entry_command",
-                json!({ "proxyEntryIds": pending }),
+                json!({
+                    "proxyEntryIds": pending,
+                    "proxyEntrySourceIps": pending_sources,
+                }),
             )
             .await;
             selection.switching.set(false);
@@ -260,86 +301,12 @@ fn ProxyEntrySelector() -> Element {
     }
 }
 
-fn entry_option(entry: ProxyEntry, active: bool, selection: Selection) -> Element {
-    let id = entry.proxy_entry_id;
-    let key_id = id.clone();
-    let speed_test_id = id.clone();
-    let checked = selection.pending.with(|pending| pending.contains(&id));
-    let testing = selection.testing.with(|value| value.as_ref() == Some(&id));
-    let speed = selection.speeds.with(|speeds| speeds.get(&id).cloned());
-    let show_speed = testing || speed.is_some();
-    let online = entry.online != Some(false);
-    let icons = [
-        "building",
-        "globe",
-        "cloud",
-        "radio-tower",
-        "map-pin",
-        "server",
-    ];
-    let hash = entry.icon_key.chars().fold(0i32, |hash, glyph| {
-        hash.wrapping_mul(31).wrapping_add(glyph as i32)
-    });
-    let glyph = icons[hash.unsigned_abs() as usize % icons.len()];
-    rsx! {
-        div {
-            role: "checkbox",
-            "aria-checked": checked.to_string(),
-            tabindex: "0",
-            onclick: move |_| { selection.toggle(&id) },
-            onkeydown: move |event: KeyboardEvent| {
-                let event = event.data().as_web_event();
-                {
-                    if matches!(event.key().as_str(), "Enter" | " ") {
-                        event.prevent_default();
-                        selection.toggle(&key_id);
-                    }
-                }
-            },
-            class: classes(
-                "proxy-entry-option",
-                &[("current", active), ("pending", checked != active)],
-            ),
-            span { class: "proxy-entry-icon large", {icon(glyph, "")} }
-            span { class: "proxy-entry-option-copy",
-                strong { {entry.label} }
-                span { {entry.description} }
-                span { class: "proxy-entry-meta-line",
-                    i { class: classes("", &[("offline", !online)]) }
-                    {if online { "在线" } else { "状态未知" }}
-                    em { class: classes("", &[("visible", active || checked)]),
-                        {
-                            match (active, checked) {
-                                (true, true) => "当前",
-                                (true, false) => "待停用",
-                                (false, true) => "待启用",
-                                (false, false) => "节点状态",
-                            }
-                        }
-                    }
-                }
-                span { class: classes("proxy-entry-speed-result", &[("visible", show_speed)]),
-                    {
-                        if testing {
-                            "正在测速…".into()
-                        } else {
-                            speed.unwrap_or_else(|| "测速结果".into())
-                        }
-                    }
-                }
-            }
-            span { class: "proxy-entry-actions",
-                button {
-                    disabled: selection.switching.get() || selection.testing.with(Option::is_some),
-                    onkeydown: move |event: KeyboardEvent| event.stop_propagation(),
-                    onclick: move |event: MouseEvent| {
-                        event.stop_propagation();
-                        spawn(selection.test(speed_test_id.clone()));
-                    },
-                    class: "p-button p-button-sm p-button-secondary p-button-outlined",
-                    {if testing { "测速中" } else { "测速" }}
-                }
-            }
-        }
-    }
+fn default_source(entry: &ProxyEntry) -> String {
+    entry
+        .selected_outbound_source_ip
+        .as_ref()
+        .filter(|source_ip| entry.outbound_source_ips.contains(source_ip))
+        .cloned()
+        .or_else(|| entry.outbound_source_ips.first().cloned())
+        .unwrap_or_default()
 }

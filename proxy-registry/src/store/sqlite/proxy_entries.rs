@@ -14,6 +14,7 @@ fn generated_proxy_address_id(entry_id: &str) -> String {
 impl ProxyEntryRepository for SqliteUserRepository {
     async fn register_proxy_entry(&self, registration: ProxyEntryRegistration) -> Result<()> {
         let address = normalize_proxy_address(&registration.advertised_address)?;
+        let source_ips = normalize_outbound_source_ips(&registration.outbound_source_ips)?;
         let mut transaction = self.pool.begin_with("BEGIN IMMEDIATE").await?;
         let existing_by_entry: Option<(String, String)> = sqlx::query_as(
             "SELECT proxy_address_id, address FROM proxy_addresses WHERE entry_id = ?",
@@ -64,6 +65,22 @@ impl ProxyEntryRepository for SqliteUserRepository {
                 .execute(&mut *transaction)
                 .await?;
             }
+            let source_ips_changed = sync_proxy_entry_source_ips(
+                &mut transaction,
+                &proxy_address_id,
+                &source_ips,
+                registration.received_at,
+            )
+            .await?;
+            if source_ips_changed && current_address == address {
+                insert_agent_event(
+                    &mut transaction,
+                    PROFILES_CHANGED_EVENT,
+                    None,
+                    registration.received_at,
+                )
+                .await?;
+            }
             transaction.commit().await?;
             return Ok(());
         }
@@ -89,8 +106,15 @@ impl ProxyEntryRepository for SqliteUserRepository {
                 .bind(registration.received_at)
                 .bind(registration.received_at)
                 .bind(registration.received_at)
-                .bind(proxy_address_id)
+                .bind(&proxy_address_id)
                 .execute(&mut *transaction)
+                .await?;
+                sync_proxy_entry_source_ips(
+                    &mut transaction,
+                    &proxy_address_id,
+                    &source_ips,
+                    registration.received_at,
+                )
                 .await?;
                 transaction.commit().await?;
                 return Ok(());
@@ -104,13 +128,14 @@ impl ProxyEntryRepository for SqliteUserRepository {
         if count >= MAX_PROXY_ADDRESS_CATALOG_SIZE {
             return Err(UserRepositoryError::ProxyAddressCapacity);
         }
+        let proxy_address_id = generated_proxy_address_id(&registration.entry_id);
         sqlx::query(
             "INSERT INTO proxy_addresses \
              (proxy_address_id, label, address, enabled, created_at, updated_at, entry_id, \
               entry_version, entry_first_registered_at, entry_last_heartbeat_at) \
              VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?, ?)",
         )
-        .bind(generated_proxy_address_id(&registration.entry_id))
+        .bind(&proxy_address_id)
         .bind(&registration.entry_id)
         .bind(&address)
         .bind(registration.received_at)
@@ -120,6 +145,13 @@ impl ProxyEntryRepository for SqliteUserRepository {
         .bind(registration.received_at)
         .bind(registration.received_at)
         .execute(&mut *transaction)
+        .await?;
+        sync_proxy_entry_source_ips(
+            &mut transaction,
+            &proxy_address_id,
+            &source_ips,
+            registration.received_at,
+        )
         .await?;
         insert_agent_event(
             &mut transaction,

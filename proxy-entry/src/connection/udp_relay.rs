@@ -56,6 +56,9 @@ impl ServerConnection {
                 .as_ref()
                 .map(|user| user.username.clone())
                 .unwrap_or_default(),
+            self.user_config
+                .as_ref()
+                .and_then(|user| user.outbound_source_ip),
             UdpRelayFlowChannels {
                 response_tx: response_tx.clone(),
                 flow_done_tx: flow_done_tx.clone(),

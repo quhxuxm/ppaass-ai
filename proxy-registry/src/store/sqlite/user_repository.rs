@@ -120,6 +120,8 @@ impl SqliteUserRepository {
             .into_iter()
             .map(row_to_user)
             .collect::<Result<Vec<_>>>()?;
+        let outbound_source_ips =
+            fetch_authorization_source_ips(&mut transaction, &users, &query.entry_id).await?;
         transaction.commit().await?;
         let has_more = users.len() > usize::from(query.limit);
         users.truncate(usize::from(query.limit));
@@ -133,6 +135,7 @@ impl SqliteUserRepository {
         Ok(UserAuthorizationSnapshotPage {
             revision,
             users,
+            outbound_source_ips,
             next_cursor,
         })
     }

@@ -206,6 +206,8 @@ impl SqliteUserRepository {
                 providers: Vec::new(),
                 assigned_proxy_addresses: Vec::new(),
                 selected_proxy_addresses: Vec::new(),
+                proxy_entry_source_ips: std::collections::BTreeMap::new(),
+                selected_proxy_entry_source_ips: std::collections::BTreeMap::new(),
             });
         }
         Ok(users)
@@ -258,6 +260,8 @@ impl SqliteUserRepository {
                 providers: Vec::new(),
                 assigned_proxy_addresses: Vec::new(),
                 selected_proxy_addresses: Vec::new(),
+                proxy_entry_source_ips: std::collections::BTreeMap::new(),
+                selected_proxy_entry_source_ips: std::collections::BTreeMap::new(),
             }))
         }
     }

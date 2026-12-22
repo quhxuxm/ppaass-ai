@@ -10,6 +10,8 @@ bundle="${1:?bundle directory is required}"
 . "$bundle/configure-firewall.sh"
 # shellcheck disable=SC1091
 . "$bundle/check-ports.sh"
+# shellcheck disable=SC1091
+. "$bundle/detect-egress.sh"
 
 : "${RELEASE_SHA:?}"
 : "${ENTRY_ID:?}"
@@ -28,7 +30,7 @@ if [ "$(id -u)" -ne 0 ]; then
     echo "Entry installation must run as root." >&2
     exit 1
 fi
-for command in find readlink sort ss stat systemctl; do
+for command in find ip readlink sort ss stat systemctl; do
     command -v "$command" >/dev/null 2>&1 || {
         echo "$command is required on the Entry host." >&2
         exit 1
@@ -100,6 +102,30 @@ show_entry_diagnostics() {
     done
 }
 
+resolve_outbound_settings "${OUTBOUND_INTERFACE:-}" "${OUTBOUND_SOURCE_IPS:-}"
+outbound_interface="$RESOLVED_OUTBOUND_INTERFACE"
+outbound_source_ips=()
+if [ "${#RESOLVED_OUTBOUND_SOURCE_IPS[@]}" -gt 0 ]; then
+    outbound_source_ips=("${RESOLVED_OUTBOUND_SOURCE_IPS[@]}")
+fi
+outbound_auto="$RESOLVED_OUTBOUND_SOURCE_IPS_AUTO"
+outbound_sed_args=(-e "")
+if [ -n "$outbound_interface" ]; then
+    outbound_sed_args+=(-e "s|^# outbound_interface = .*|outbound_interface = \"$outbound_interface\"|")
+fi
+if [ "$outbound_auto" = "true" ]; then
+    outbound_sed_args+=(-e "s|^# outbound_source_ips_auto = .*|outbound_source_ips_auto = true|")
+fi
+if [ "${#outbound_source_ips[@]}" -gt 0 ]; then
+    outbound_source_list=""
+    for source_ip in "${outbound_source_ips[@]}"; do
+        if [ -n "$outbound_source_list" ]; then
+            outbound_source_list="$outbound_source_list, "
+        fi
+        outbound_source_list="$outbound_source_list\"$source_ip\""
+    done
+    outbound_sed_args+=(-e "s|^# outbound_source_ips = .*|outbound_source_ips = [$outbound_source_list]|")
+fi
 mapfile -t current_entry_pids < <(managed_entry_pids)
 if ! check_entry_ports_available "$INSTANCE_COUNT" "${current_entry_pids[@]}"; then
     echo "Deployment stopped before changing the running Proxy Entry services." >&2
@@ -141,6 +167,7 @@ for instance in $(seq 1 "$INSTANCE_COUNT"); do
         -e "s|^registry_url = .*|registry_url = \"$REGISTRY_URL\"|" \
         -e "s|^registry_control_token_path = .*|registry_control_token_path = \"$secret_root/registry-control-token\"|" \
         -e "s|^authorization_database_path = .*|authorization_database_path = \"$authorization_database\"|" \
+        "${outbound_sed_args[@]}" \
         "$bundle/proxy-entry.toml" >"$instance_release/proxy-entry.toml"
     chmod 0644 "$instance_release/proxy-entry.toml"
 done
@@ -222,5 +249,13 @@ if [ "$stable_checks" -lt 5 ]; then
 fi
 printf '%s\n' "$INSTANCE_COUNT" >"$instance_count_file"
 prune_old_releases
+if [ -n "$outbound_interface" ]; then
+    echo "Entry outbound interface: $outbound_interface"
+fi
+if [ "$outbound_auto" = "true" ]; then
+    echo "Entry outbound source IP pool: auto-discover on $outbound_interface"
+elif [ "${#outbound_source_ips[@]}" -gt 0 ]; then
+    echo "Entry outbound source IP pool: ${outbound_source_ips[*]}"
+fi
 echo "Entry $ENTRY_ID deployed with $INSTANCE_COUNT instance(s) at release $RELEASE_SHA."
 echo "TCP and UDP ports: $(entry_port_list "$INSTANCE_COUNT")"

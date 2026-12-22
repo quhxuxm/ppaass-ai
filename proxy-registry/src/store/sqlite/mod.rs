@@ -18,7 +18,8 @@ use crate::{
     ProxyEntryRegistration, ProxyEntryRepository, Result, UserAuthorizationSnapshotPage,
     UserAuthorizationSnapshotQuery, UserOrigin, UserRecord, UserRepository, UserRepositoryError,
     UserUpdate, ValidationError, WebAccount, normalize_audit_reason, normalize_key_request_message,
-    normalize_key_request_rejection_reason, normalize_permissions, normalize_proxy_address,
+    normalize_key_request_rejection_reason, normalize_outbound_source_ip,
+    normalize_outbound_source_ips, normalize_permissions, normalize_proxy_address,
     normalize_proxy_address_id, normalize_proxy_address_ids, normalize_proxy_address_label,
     normalize_public_key_pem, normalize_username, validate_user,
 };
@@ -42,7 +43,7 @@ use tracing::{info, instrument, warn};
 const ACCESS_LOG_RETENTION_DAYS_KEY: &str = "access_log_retention_days";
 // Persisted metadata key retained across the Proxy Registry rename.
 const KEY_ENCRYPTION_VERIFIER_KEY: &str = "proxy_web_key_encryption_verifier_v1";
-const SQLITE_SCHEMA_VERSION: i64 = 15;
+const SQLITE_SCHEMA_VERSION: i64 = 16;
 const MAX_ACCOUNT_ID_BYTES: usize = 128;
 const MAX_PROVIDER_BYTES: usize = 64;
 const MAX_PROVIDER_SUBJECT_BYTES: usize = 512;
@@ -170,12 +171,14 @@ mod migration_permissions;
 mod migration_proxy_addresses;
 mod migration_proxy_entries;
 mod migration_proxy_selection;
+mod migration_proxy_source_ips;
 mod migration_users;
 mod migration_validation;
 mod normalization;
 mod proxy_addresses;
 mod proxy_entries;
 mod proxy_selection;
+mod proxy_source_ips;
 mod rows;
 mod user_repository;
 
@@ -194,9 +197,11 @@ use migration_permissions::*;
 use migration_proxy_addresses::*;
 use migration_proxy_entries::*;
 use migration_proxy_selection::*;
+use migration_proxy_source_ips::*;
 use migration_users::*;
 use migration_validation::*;
 use normalization::*;
 use proxy_addresses::*;
 use proxy_selection::*;
+use proxy_source_ips::*;
 use rows::*;

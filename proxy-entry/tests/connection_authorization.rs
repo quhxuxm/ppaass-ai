@@ -21,6 +21,7 @@ fn test_user(
         permissions: vec![PERMISSION_PROXY_CONNECT_TCP.to_string()],
         enabled,
         key_version: Some(key_version),
+        outbound_source_ip: None,
     }
 }
 

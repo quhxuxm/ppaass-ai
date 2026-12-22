@@ -16,6 +16,7 @@ pub(super) struct PreparedSession {
     pub(super) authenticated_public_key_pem: String,
     pub(super) authenticated_key_version: Option<i64>,
     pub(super) expires_at: Option<i64>,
+    pub(super) outbound_source_ip: Option<std::net::IpAddr>,
 }
 
 pub(super) async fn prepare_session(
@@ -89,6 +90,7 @@ pub(super) async fn prepare_session(
         authenticated_public_key_pem: user.public_key_pem,
         authenticated_key_version: user.key_version,
         expires_at,
+        outbound_source_ip: user.outbound_source_ip,
     })
 }
 

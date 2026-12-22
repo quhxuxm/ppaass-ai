@@ -62,6 +62,11 @@
   overflow-wrap: anywhere;
 }
 
+.log-line:hover,
+.log-line:focus-visible {
+  background: rgba(255, 255, 255, 0.08);
+}
+
 .log-line-trace {
   border-left-color: #94a3b8;
 }
@@ -200,6 +205,8 @@
 }
 
 .toml-editor-shell textarea.toml-editor.p-textarea {
+  padding: 14px !important;
+  border: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
   color: transparent !important;

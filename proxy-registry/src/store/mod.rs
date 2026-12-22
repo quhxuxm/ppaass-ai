@@ -5,6 +5,7 @@ mod model;
 mod repository;
 mod sqlite;
 mod validation;
+mod validation_source_ip;
 
 pub use access_sqlite::{SqliteAccessLogRepository, access_pool_options};
 pub use model::{
@@ -42,6 +43,7 @@ pub use validation::{
     normalize_proxy_address_id, normalize_proxy_address_ids, normalize_proxy_address_label,
     normalize_public_key_pem, normalize_username, parse_expires_at, validate_user,
 };
+pub use validation_source_ip::{normalize_outbound_source_ip, normalize_outbound_source_ips};
 
 use thiserror::Error;
 
@@ -156,6 +158,12 @@ pub enum UserRepositoryError {
 
     #[error("Proxy Entry 未分配给账号：{0}")]
     ProxyEntryNotAssigned(String),
+
+    #[error("出口源 IP {source_ip} 不属于 Proxy Entry {proxy_address_id} 的可用池")]
+    ProxyEntrySourceIpNotAllowed {
+        proxy_address_id: String,
+        source_ip: String,
+    },
 
     #[error("授权快照修订号冲突：期望 {expected}，实际 {actual}")]
     AuthorizationSnapshotRevisionConflict { expected: u64, actual: u64 },

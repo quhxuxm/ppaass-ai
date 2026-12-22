@@ -5,6 +5,7 @@ fn heartbeat(entry_id: &str, address: &str, received_at: i64) -> ProxyEntryRegis
         entry_id: entry_id.to_string(),
         version: "1.2.3".to_string(),
         advertised_address: address.to_string(),
+        outbound_source_ips: Vec::new(),
         received_at,
     }
 }

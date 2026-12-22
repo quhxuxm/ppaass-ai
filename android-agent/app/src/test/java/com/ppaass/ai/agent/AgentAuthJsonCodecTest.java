@@ -163,6 +163,36 @@ public class AgentAuthJsonCodecTest {
         assertEquals(Long.valueOf(90), response.expires_in);
     }
 
+    @Test
+    public void proxyEntrySourcesDecodeFromRegistryProfile() throws Exception {
+        byte[] body = ("{\"outbound_source_ips\":"
+                + "[\"140.82.30.214\",\"144.202.40.10\"],"
+                + "\"selected_outbound_source_ip\":\"144.202.40.10\"}")
+                .getBytes(StandardCharsets.UTF_8);
+
+        AgentAuthDtos.ProxyEntry entry = AgentAuthJsonCodec.decode(
+                body,
+                AgentAuthDtos.ProxyEntry.class);
+
+        assertEquals(
+                java.util.List.of("140.82.30.214", "144.202.40.10"),
+                entry.outbound_source_ips);
+        assertEquals("144.202.40.10", entry.selected_outbound_source_ip);
+    }
+
+    @Test
+    public void proxyEntrySelectionCarriesPerEntrySources() throws Exception {
+        byte[] body = AgentAuthJsonCodec.encode(
+                new AgentAuthDtos.SelectProxyEntryRequest(
+                        java.util.List.of("pxy_vultr"),
+                        java.util.Map.of("pxy_vultr", "144.202.40.10")));
+        String json = new String(body, StandardCharsets.UTF_8);
+
+        assertTrue(json.contains("\"proxy_entry_ids\":[\"pxy_vultr\"]"));
+        assertTrue(json.contains(
+                "\"proxy_entry_source_ips\":{\"pxy_vultr\":\"144.202.40.10\"}"));
+    }
+
     private static String loginJson() {
         return "{"
                 + "\"account\":{\"role\":\"admin\",\"status\":\"active\","

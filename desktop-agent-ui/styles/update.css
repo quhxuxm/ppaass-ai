@@ -1,0 +1,199 @@
+.update-banner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: -6px 0 18px;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--app-primary) 28%, var(--app-border-soft));
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--app-primary) 6%, var(--app-surface));
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
+}
+
+.update-banner-icon {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--app-primary) 14%, transparent);
+  color: var(--app-primary-strong);
+}
+
+.update-banner-icon .app-icon {
+  width: 19px;
+  height: 19px;
+}
+
+.update-banner-copy {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 4px;
+  min-width: 0;
+}
+
+.update-banner-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.update-banner-title strong {
+  color: var(--app-text-strong);
+  font-size: 13px;
+}
+
+.update-banner-title span {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--app-primary) 12%, transparent);
+  color: var(--app-primary-strong);
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.update-banner-copy p {
+  margin: 0;
+  color: var(--app-text-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.update-banner-copy .update-banner-notes {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--app-text);
+  overflow-wrap: anywhere;
+}
+
+.update-banner-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.update-banner-actions .p-button {
+  min-width: 0;
+  padding-inline: 12px;
+  font-size: 12px;
+}
+
+.update-progress {
+  display: grid;
+  gap: 5px;
+  margin-top: 4px;
+}
+
+.update-progress-track {
+  position: relative;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--app-primary) 14%, var(--app-muted-surface));
+}
+
+.update-progress-bar {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--app-primary);
+  transition: width 240ms ease;
+}
+
+.update-progress-bar.indeterminate {
+  animation: update-indeterminate 1.3s ease-in-out infinite;
+}
+
+.update-progress-text {
+  color: var(--app-text-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes update-indeterminate {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+
+.topbar-more-heading > i.idle {
+  background: var(--app-text-muted);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--app-text-muted) 12%, transparent);
+}
+
+.topbar-more-heading > i.available {
+  background: var(--app-warning);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--app-warning) 14%, transparent);
+}
+
+.topbar-more-heading > i.busy {
+  background: var(--app-primary);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--app-primary) 14%, transparent);
+}
+
+.topbar-more-heading > i.failed {
+  background: var(--app-coral);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--app-coral) 14%, transparent);
+}
+
+.update-panel-error {
+  margin: 0;
+  color: var(--app-coral);
+  font-size: 11px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.topbar-update-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+}
+
+.topbar-update-actions .p-button {
+  min-width: 0;
+  padding-inline: 10px;
+  font-size: 11px;
+}
+
+.update-auto-install {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--app-border-soft);
+}
+
+.update-auto-install > div {
+  display: grid;
+  gap: 2px;
+}
+
+.update-auto-install strong {
+  color: var(--app-text);
+  font-size: 12px;
+}
+
+.update-auto-install span {
+  color: var(--app-text-muted);
+  font-size: 11px;
+}
+
+@media (max-width: 760px) {
+  .update-banner {
+    flex-wrap: wrap;
+  }
+
+  .update-banner-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}

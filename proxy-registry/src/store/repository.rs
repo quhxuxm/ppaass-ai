@@ -148,6 +148,7 @@ pub trait AccountRepository: Send + Sync {
         &self,
         account_id: &str,
         proxy_address_ids: &[String],
+        proxy_entry_source_ips: &std::collections::BTreeMap<String, String>,
         required_permission: &str,
     ) -> Result<ManagedUser>;
 

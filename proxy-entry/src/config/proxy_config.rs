@@ -69,6 +69,16 @@ pub struct ProxyConfig {
     #[serde(default)]
     pub outbound_interface: Option<String>,
 
+    /// 允许用户选择的出站源 IP 池。配置后必须同时指定明确的 outbound_interface。
+    /// 用户未选择时使用池中第一个地址；池为空时保持原有自动源地址选择。
+    #[serde(default)]
+    pub outbound_source_ips: Vec<String>,
+
+    /// 运行期自动发现 outbound_interface 上的出站源 IP。
+    /// 启用后不能再配置静态 outbound_source_ips，且 outbound_interface 必须是明确网卡名。
+    #[serde(default)]
+    pub outbound_source_ips_auto: bool,
+
     /// proxy 端处理 DNS 请求时使用的上游 DNS。
     /// 为空时读取系统默认 DNS。
     #[serde(default)]

@@ -243,6 +243,10 @@ pub(super) async fn fetch_managed_for_account(
         fetch_assigned_proxy_addresses(connection, &account.account_id).await?;
     let selected_proxy_addresses =
         fetch_selected_proxy_addresses(connection, &account.account_id).await?;
+    let proxy_entry_source_ips =
+        fetch_account_proxy_entry_source_ips(connection, &account.account_id).await?;
+    let selected_proxy_entry_source_ips =
+        fetch_account_selected_proxy_entry_source_ips(connection, &account.account_id).await?;
     Ok(ManagedUser {
         account: Some(account),
         profile,
@@ -250,5 +254,7 @@ pub(super) async fn fetch_managed_for_account(
         providers,
         assigned_proxy_addresses,
         selected_proxy_addresses,
+        proxy_entry_source_ips,
+        selected_proxy_entry_source_ips,
     })
 }

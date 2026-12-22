@@ -68,8 +68,8 @@ impl AuthorizationStore {
             ));
         }
         let row = sqlx::query(
-            "SELECT username, public_key_pem, permissions_json, enabled, key_version, expires_at \
-             FROM authorization_snapshot_users WHERE username = ?",
+            "SELECT username, public_key_pem, permissions_json, enabled, key_version, expires_at, \
+             outbound_source_ip FROM authorization_snapshot_users WHERE username = ?",
         )
         .bind(username)
         .fetch_optional(&self.pool)
@@ -126,9 +126,10 @@ impl AuthorizationStore {
             .map_err(|error| database_runtime_error(&self.path, "清理旧授权快照", error))?;
         sqlx::query(
             "INSERT INTO authorization_snapshot_users \
-             (username, public_key_pem, permissions_json, enabled, key_version, expires_at) \
-             SELECT username, public_key_pem, permissions_json, enabled, key_version, expires_at \
-             FROM authorization_snapshot_staging",
+             (username, public_key_pem, permissions_json, enabled, key_version, expires_at, \
+              outbound_source_ip) \
+             SELECT username, public_key_pem, permissions_json, enabled, key_version, expires_at, \
+                    outbound_source_ip FROM authorization_snapshot_staging",
         )
         .execute(&mut *transaction)
         .await
@@ -169,8 +170,9 @@ async fn insert_authorization(
 ) -> Result<()> {
     sqlx::query(
         "INSERT INTO authorization_snapshot_staging \
-         (username, public_key_pem, permissions_json, enabled, key_version, expires_at) \
-         VALUES (?, ?, ?, ?, ?, ?)",
+         (username, public_key_pem, permissions_json, enabled, key_version, expires_at, \
+          outbound_source_ip) \
+         VALUES (?, ?, ?, ?, ?, ?, ?)",
     )
     .bind(&authorization.username)
     .bind(&authorization.public_key_pem)
@@ -178,6 +180,7 @@ async fn insert_authorization(
     .bind(authorization.enabled)
     .bind(authorization.key_version)
     .bind(authorization.expires_at)
+    .bind(authorization.outbound_source_ip.as_deref())
     .execute(&mut **transaction)
     .await
     .map_err(|error| database_runtime_error(path, "写入用户授权分页", error))?;

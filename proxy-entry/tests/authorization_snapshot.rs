@@ -89,6 +89,7 @@ fn authorization(username: &str, public_key_pem: &str, key_version: i64) -> Auth
         enabled: true,
         key_version,
         expires_at: None,
+        outbound_source_ip: None,
     }
 }
 

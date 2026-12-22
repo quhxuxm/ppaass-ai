@@ -11,6 +11,7 @@ pub mod routing;
 pub mod sidebar;
 pub mod toml;
 pub mod topbar;
+pub mod update;
 pub mod workspace;
 
 mod highlight;

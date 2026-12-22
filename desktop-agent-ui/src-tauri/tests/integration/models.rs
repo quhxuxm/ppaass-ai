@@ -152,10 +152,13 @@ fn proxy_entry_selection_never_serializes_connection_addresses() {
             address: "127.0.0.1:18881".to_string(),
             description: "低延迟线路".to_string(),
             icon_key: "building".to_string(),
+            outbound_source_ips: Vec::new(),
+            selected_outbound_source_ip: None,
             entry_id: Some("entry_shanghai".to_string()),
             online: Some(true),
         }],
         selected_proxy_entry_ids: vec!["pxy_shanghai".to_string()],
+        proxy_entry_source_ips: std::collections::BTreeMap::new(),
     };
 
     let serialized = serde_json::to_string(&selection).unwrap();
@@ -163,4 +166,32 @@ fn proxy_entry_selection_never_serializes_connection_addresses() {
     assert!(serialized.contains("building"));
     assert!(!serialized.contains("127.0.0.1"));
     assert!(!serialized.contains("address"));
+}
+
+#[test]
+fn update_status_round_trips_phase_and_progress() {
+    use desktop_agent_ui::models::{AgentUpdatePhase, AgentUpdateStatus};
+
+    let status = AgentUpdateStatus {
+        phase: AgentUpdatePhase::Downloading,
+        current_version: "0.1.5".to_string(),
+        latest_version: Some("0.2.0".to_string()),
+        notes: Some("修复传输策略保存问题".to_string()),
+        published_at: Some("2026-12-22T00:00:00Z".to_string()),
+        downloaded_bytes: 512,
+        total_bytes: Some(1024),
+        error: None,
+        checked_at: Some(1_800_000_000_000),
+    };
+    let value = serde_json::to_value(&status).unwrap();
+    assert_eq!(value["phase"], "downloading");
+    assert_eq!(value["downloaded_bytes"], 512);
+    let decoded: AgentUpdateStatus = serde_json::from_value(value).unwrap();
+    assert_eq!(decoded, status);
+
+    let failed: AgentUpdateStatus =
+        serde_json::from_value(serde_json::json!({"phase": "failed", "error": "离线"})).unwrap();
+    assert_eq!(failed.phase, AgentUpdatePhase::Failed);
+    assert_eq!(failed.current_version, "");
+    assert_eq!(failed.latest_version, None);
 }

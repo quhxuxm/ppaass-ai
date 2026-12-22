@@ -11,7 +11,19 @@ pub fn prepare_config_for_account(
     loaded: LoadedAgentConfig,
     account: &AgentAuthAccount,
 ) -> Result<LoadedAgentConfig, String> {
-    let (loaded, _) = enforce_loaded_config_for_account(loaded, account)?;
+    prepare_config_for_account_with_trust(loaded, account, true)
+}
+
+pub(crate) fn prepare_config_for_account_with_trust(
+    loaded: LoadedAgentConfig,
+    account: &AgentAuthAccount,
+    permissions_verified: bool,
+) -> Result<LoadedAgentConfig, String> {
+    let loaded = if permissions_verified {
+        enforce_loaded_config_for_account(loaded, account)?.0
+    } else {
+        loaded
+    };
     let mut loaded = redact_managed_identity(loaded)?;
     if account.role != "admin" {
         loaded.raw.clear();

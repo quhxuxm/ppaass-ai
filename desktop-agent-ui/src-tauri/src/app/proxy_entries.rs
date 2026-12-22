@@ -32,6 +32,7 @@ pub(crate) async fn select_agent_proxy_entry_command(
     app: tauri::AppHandle,
     runtime: tauri::State<'_, Arc<AgentRuntime>>,
     proxy_entry_ids: Vec<String>,
+    proxy_entry_source_ips: std::collections::HashMap<String, String>,
 ) -> Result<AgentProxyEntrySelection, String> {
     let session = require_proxy_entry_session(runtime.inner())?;
     let token = session
@@ -39,15 +40,26 @@ pub(crate) async fn select_agent_proxy_entry_command(
         .as_ref()
         .ok_or_else(|| "节点切换凭据缺失，请重新登录".to_string())?;
     let expected_token = token.value.to_string();
+    let proxy_entry_source_ips: std::collections::BTreeMap<String, String> =
+        proxy_entry_source_ips.into_iter().collect();
     let snapshot = select_agent_proxy_entry_snapshot(
         &session.proxy_registry_url,
         &expected_token,
         &session.account.username,
         &proxy_entry_ids,
+        &proxy_entry_source_ips,
     )
     .await?;
     ensure_selectable_snapshot(&snapshot)?;
-    apply_selected_proxy_entry(&app, runtime.inner(), &session, &expected_token, &snapshot).await?;
+    apply_selected_proxy_entry(
+        &app,
+        runtime.inner(),
+        &session,
+        &expected_token,
+        &snapshot,
+        !proxy_entry_source_ips.is_empty(),
+    )
+    .await?;
     Ok(snapshot.proxy_entry_selection())
 }
 
@@ -114,6 +126,7 @@ async fn apply_selected_proxy_entry(
     expected: &AuthenticatedAgentSession,
     expected_token: &str,
     snapshot: &crate::auth::AgentPermissionSnapshot,
+    force_restart: bool,
 ) -> Result<(), String> {
     let _operation = runtime.auth_operation.lock().await;
     let current = runtime.require_authenticated_session()?;
@@ -125,7 +138,7 @@ async fn apply_selected_proxy_entry(
     {
         return Err("登录状态已更新，请重新打开节点列表".to_string());
     }
-    let addresses_changed = current.proxy_addresses != snapshot.proxy_addresses;
+    let addresses_changed = current.proxy_addresses != snapshot.proxy_addresses || force_restart;
     persist_agent_login(
         app,
         &current.account,
