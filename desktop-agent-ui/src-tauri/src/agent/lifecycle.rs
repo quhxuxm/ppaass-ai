@@ -2,7 +2,7 @@ use super::*;
 
 pub(crate) fn get_agent_state_inner(runtime: &AgentRuntime) -> Result<AgentState, String> {
     #[cfg(windows)]
-    if windows_service_matches_current_exe().unwrap_or(false) {
+    if windows_service_is_active() {
         match windows_service_state() {
             Ok(state) => return Ok(state),
             Err(err) if windows_service_is_running().unwrap_or(false) => return Err(err),
@@ -33,7 +33,20 @@ pub(crate) fn start_agent_command(
 
     #[cfg(windows)]
     {
-        start_agent_via_windows_service(config_path, &runtime.logs)
+        if windows_service_required_for_config(Path::new(&config_path))? {
+            stop_embedded_agent(runtime)?;
+            start_agent_via_windows_service(config_path, &runtime.logs)
+        } else {
+            if windows_service_is_running()? {
+                stop_agent_via_windows_service()?;
+            }
+            start_agent_inner(
+                runtime,
+                PathBuf::from(config_path),
+                session.proxy_addresses,
+                false,
+            )
+        }
     }
 
     #[cfg(not(windows))]
@@ -99,8 +112,9 @@ pub(crate) fn stop_agent_inner_command(runtime: &AgentRuntime) -> Result<AgentSt
     #[cfg(windows)]
     {
         if windows_service_is_running()? {
-            return stop_agent_via_windows_service();
+            stop_agent_via_windows_service()?;
         }
+        stop_embedded_agent(runtime)?;
         agent_state(runtime)
     }
 
@@ -128,7 +142,20 @@ pub(crate) fn restart_agent_after_managed_config_update(
     }
     #[cfg(windows)]
     {
-        start_agent_via_windows_service(config_path.to_string_lossy().to_string(), &runtime.logs)
+        if windows_service_required_for_config(config_path)? {
+            start_agent_via_windows_service(
+                config_path.to_string_lossy().to_string(),
+                &runtime.logs,
+            )
+        } else {
+            let session = runtime.require_authenticated_session()?;
+            start_agent_inner(
+                runtime,
+                config_path.to_path_buf(),
+                session.proxy_addresses,
+                false,
+            )
+        }
     }
     #[cfg(not(windows))]
     {
@@ -268,7 +295,7 @@ pub(crate) fn spawn_embedded_agent(
         .map_err(|err| format!("加载 Agent 配置失败：{err}"))?;
     normalize_agent_config_paths(&mut config, &agent_base_dir);
     #[cfg(windows)]
-    if enforce_trusted_windows_assets {
+    if enforce_trusted_windows_assets && config.tun.enabled {
         config.tun.wintun_file = Some(
             trusted_windows_wintun_path()?
                 .to_string_lossy()

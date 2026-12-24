@@ -4,14 +4,16 @@ use crate::process_util::current_time_millis;
 #[cfg(windows)]
 use crate::models::ServiceRequest;
 #[cfg(windows)]
-use crate::windows_service::send_service_request;
+use crate::windows_service::{send_service_request, windows_service_is_active};
 
 pub(crate) fn get_network_traffic_snapshot_inner() -> Result<NetworkTrafficSnapshot, String> {
     #[cfg(windows)]
-    if let Ok(response) = send_service_request(&ServiceRequest::Traffic) {
-        if response.ok {
-            if let Some(traffic) = response.traffic {
-                return Ok(traffic);
+    if windows_service_is_active() {
+        if let Ok(response) = send_service_request(&ServiceRequest::Traffic) {
+            if response.ok {
+                if let Some(traffic) = response.traffic {
+                    return Ok(traffic);
+                }
             }
         }
     }
@@ -22,17 +24,16 @@ pub(crate) fn get_network_traffic_snapshot_inner() -> Result<NetworkTrafficSnaps
 pub(crate) fn get_dns_resolution_records_inner(
 ) -> Result<Vec<desktop_agent_be::telemetry::DnsResolutionRecord>, String> {
     #[cfg(windows)]
-    {
+    if windows_service_is_active() {
         let response = send_service_request(&ServiceRequest::DnsRecords)?;
         if response.ok {
             return Ok(response.dns_records.unwrap_or_default());
         }
-        Err(response
+        return Err(response
             .error
-            .unwrap_or_else(|| "Agent 服务 DNS 解析记录请求失败".to_string()))
+            .unwrap_or_else(|| "Agent 服务 DNS 解析记录请求失败".to_string()));
     }
 
-    #[cfg(not(windows))]
     Ok(desktop_agent_be::telemetry::dns_resolution_records())
 }
 

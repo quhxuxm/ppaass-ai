@@ -25,9 +25,7 @@ pub(crate) fn windows_service_state() -> Result<AgentState, String> {
 }
 
 pub(crate) fn windows_service_auth_status() -> Result<Option<VerifiedProxyAuthStatus>, String> {
-    if !windows_service_matches_current_exe().unwrap_or(false)
-        || !windows_service_is_running().unwrap_or(false)
-    {
+    if !windows_service_is_active() {
         return Ok(None);
     }
     let response = send_service_request(&ServiceRequest::State)?;
@@ -38,6 +36,17 @@ pub(crate) fn windows_service_auth_status() -> Result<Option<VerifiedProxyAuthSt
             .error
             .unwrap_or_else(|| "Agent 服务请求失败".to_string()))
     }
+}
+
+pub(crate) fn windows_service_is_active() -> bool {
+    windows_service_is_running().unwrap_or(false)
+        && windows_service_matches_current_exe().unwrap_or(false)
+}
+
+pub fn windows_service_required_for_config(config_path: &Path) -> Result<bool, String> {
+    let raw =
+        fs::read_to_string(config_path).map_err(|err| format!("读取 Agent 配置失败：{err}"))?;
+    Ok(crate::config::summarize_config(&raw)?.tun_enabled)
 }
 
 pub(crate) fn windows_service_is_running() -> Result<bool, String> {

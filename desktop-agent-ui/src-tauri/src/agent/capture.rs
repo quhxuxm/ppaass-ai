@@ -4,7 +4,7 @@ pub fn packet_capture_runtime_status(
     runtime: &AgentRuntime,
 ) -> Result<PacketCaptureRuntimeStatus, String> {
     #[cfg(windows)]
-    if windows_service_matches_current_exe().unwrap_or(false) {
+    if windows_service_is_active() {
         return packet_capture_service_request(&ServiceRequest::PacketCaptureStatus);
     }
 
@@ -37,7 +37,7 @@ pub fn set_packet_capture_runtime_enabled(
     enabled: bool,
 ) -> Result<PacketCaptureRuntimeStatus, String> {
     #[cfg(windows)]
-    if windows_service_matches_current_exe().unwrap_or(false) {
+    if windows_service_is_active() {
         return packet_capture_service_request(&ServiceRequest::SetPacketCapture { enabled });
     }
 
@@ -76,7 +76,7 @@ pub fn clear_packet_capture_runtime(
     config_path: Option<String>,
 ) -> Result<PacketCaptureRuntimeStatus, String> {
     #[cfg(windows)]
-    if windows_service_matches_current_exe().unwrap_or(false) {
+    if windows_service_is_active() {
         return packet_capture_service_request(&ServiceRequest::ClearPacketCapture {
             config_path: config_path.clone(),
         });

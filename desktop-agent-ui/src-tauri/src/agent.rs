@@ -31,8 +31,8 @@ use crate::runtime::{AgentRuntime, EmbeddedAgent};
 #[cfg(windows)]
 use crate::windows_service::{
     send_service_request, start_agent_via_windows_service, stop_agent_via_windows_service,
-    trusted_windows_wintun_path, windows_service_is_running, windows_service_matches_current_exe,
-    windows_service_state,
+    trusted_windows_wintun_path, windows_service_is_active, windows_service_is_running,
+    windows_service_required_for_config, windows_service_state,
 };
 
 #[cfg(windows)]

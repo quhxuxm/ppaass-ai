@@ -182,6 +182,23 @@ fn service_command_extracts_pinned_config_root() {
 }
 
 #[test]
+fn service_is_required_only_when_tun_is_enabled() {
+    let temp = tempfile::tempdir().unwrap();
+    let config = temp.path().join("agent.toml");
+
+    fs::write(&config, "listen_addr = \"0.0.0.0:10080\"\n").unwrap();
+    assert!(!windows_service_required_for_config(&config).unwrap());
+
+    fs::write(&config, "[tun]\nenabled = false\n").unwrap();
+    assert!(!windows_service_required_for_config(&config).unwrap());
+
+    fs::write(&config, "[tun]\nenabled = true\n").unwrap();
+    assert!(windows_service_required_for_config(&config).unwrap());
+
+    assert!(windows_service_required_for_config(&temp.path().join("missing.toml")).is_err());
+}
+
+#[test]
 fn service_request_encoder_rejects_oversized_payloads() {
     let request = ServiceRequest::Start {
         config_path: "a".repeat(MAX_SERVICE_IPC_REQUEST_BYTES as usize),
